@@ -85,7 +85,7 @@ def suivi():
         else:
             st.caption("Pas de prévision disponible pour cette date.")
         st.markdown("**Dernières exécutions de la chaîne**")
-        st.dataframe(lots.assign(debut=pd.to_datetime(lots.debut).dt.strftime("%d/%m %H:%M")), hide_index=True, width="stretch", height=240,
+        st.dataframe(lots.assign(debut=pd.to_datetime(lots.debut).dt.strftime("%d/%m %H:%M")), hide_index=True, use_container_width=True, height=240,
                      column_config={"job": "Job", "flux": "Flux", "debut": "Début (UTC)", "statut": "Statut", "duree_s": "Durée (s)",
                                     "lignes_lues": "Lues", "lignes_chargees": "Chargées", "lignes_rejetees": "Rejetées"})
 

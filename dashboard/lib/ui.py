@@ -124,7 +124,7 @@ def decision(titre: str, html: str):
 
 def figure(fig, hauteur=340, **kw):
     fig.update_layout(height=hauteur, **kw)
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "locale": "fr"})
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "locale": "fr"})
 
 
 def style_carte():

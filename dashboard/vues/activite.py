@@ -92,7 +92,7 @@ mj["date_jour"] = pd.to_datetime(mj.date_jour)
 top = top.merge(mj, on=["date_jour", "zone_code"], how="left")
 st.dataframe(top.assign(date_jour=top.date_jour.dt.strftime("%d/%m/%Y"), zone_code=top.zone_code.map(nom_zone),
                         probabilite_feu=100 * top.probabilite_feu.astype(float)),
-             hide_index=True, width="stretch",
+             hide_index=True, use_container_width=True,
              column_config={"date_jour": "Date", "zone_code": "Zone", "detections": "Détections",
                             "frp_total_mw": st.column_config.NumberColumn("FRP totale (MW)", format="%.0f"),
                             "frp_max_mw": st.column_config.NumberColumn("FRP max (MW)", format="%.1f"),

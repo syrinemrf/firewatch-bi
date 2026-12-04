@@ -46,13 +46,13 @@ with g1:
            "(torchère, usine). R12 : point hors du contour officiel du pays (geoBoundaries).")
 with g2:
     st.markdown("**Contrôles croisés (dernière exécution)**")
-    st.dataframe(ctl[["controle", "statut", "ecarts", "total"]], hide_index=True, width="stretch",
+    st.dataframe(ctl[["controle", "statut", "ecarts", "total"]], hide_index=True, use_container_width=True,
                  column_config={"controle": "Contrôle", "ecarts": "Écarts", "total": "Lignes", "statut": "Statut"})
     if len(ctl):
         source(f"Exécutés par le job J4 le {pd.Timestamp(ctl.execute_le.max()):%d/%m/%Y à %H:%M} UTC. Tolérance : 0,1 % d'écart.")
     st.markdown("**Rejets par cause**")
     if len(rej):
-        st.dataframe(rej, hide_index=True, width="stretch")
+        st.dataframe(rej, hide_index=True, use_container_width=True)
     else:
         st.caption("Aucune ligne rejetée lors du dernier chargement.")
 
@@ -69,4 +69,4 @@ fig.update_layout(title="Chaque point est un lot Talend ; un échec apparaîtrai
                   legend=dict(orientation="h", y=1.1, x=0))
 figure(fig, 280)
 with st.expander("Détail des lots"):
-    st.dataframe(lots.assign(debut=lots.debut.dt.strftime("%d/%m/%Y %H:%M")), hide_index=True, width="stretch")
+    st.dataframe(lots.assign(debut=lots.debut.dt.strftime("%d/%m/%Y %H:%M")), hide_index=True, use_container_width=True)
