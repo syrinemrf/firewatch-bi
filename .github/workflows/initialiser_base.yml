@@ -1,0 +1,27 @@
+name: Initialisation de la base Neon
+
+# À lancer une seule fois (onglet Actions > Run workflow) : crée les schémas stg / dwh / ops,
+# les dimensions, les vues et les simulations à partir de base/firewatch_bi_init.sql.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Tapez INITIALISER pour remplacer le contenu de la base Neon"
+        required: true
+
+jobs:
+  initialiser:
+    if: ${{ inputs.confirmation == 'INITIALISER' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Client PostgreSQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Chargement du schéma et des données de référence
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+        run: |
+          psql "$NEON_URL" -v ON_ERROR_STOP=1 -q -c "DROP SCHEMA IF EXISTS dwh CASCADE; DROP SCHEMA IF EXISTS stg CASCADE; DROP SCHEMA IF EXISTS ops CASCADE;"
+          psql "$NEON_URL" -v ON_ERROR_STOP=1 -q -f base/firewatch_bi_init.sql
+          psql "$NEON_URL" -c "SELECT (SELECT count(*) FROM dwh.f_detection) AS detections, (SELECT count(*) FROM dwh.f_meteo_jour) AS meteo, (SELECT count(*) FROM dwh.f_simulation_pas) AS simulation;"

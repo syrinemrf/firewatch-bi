@@ -1,0 +1,2 @@
+modele_code,nom,mode_execution,git_commit,poids_sha256,taille_cellule_km,seuil_surface,seuil_contour,unite_pas
+UNET_ATT,U-Net + Attention (FireSpreadNet),inference CPU hors ligne,8ee19840d0821d2b229d811bc9be6264d995ddd2,1e9c92e50f25cae4636cf879d5c096523f1691aef8d303118bc9c96ac381cb2c,1.0,0.85,0.85,jour

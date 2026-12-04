@@ -1,0 +1,6 @@
+scenario_code,libelle,description,rayon_initial_km,meteo_mode,parametres_json,version_contrat
+OBS,Météo observée,Météo réelle de l'entrepôt (Open-Meteo / ERA5) pour chaque jour simulé,,observee,{},1.0
+VENT_FORT,Vent fort,"Météo observée avec un vent multiplié par 1,6",,observee_modifiee,"{""vent_x"": 1.6}",1.0
+VENT_TRES_FORT,Vent très fort,"Météo observée avec un vent multiplié par 2,2",,observee_modifiee,"{""vent_x"": 2.2}",1.0
+CANICULE,Canicule et air sec,"Températures +5 °C, humidité -20 points",,observee_modifiee,"{""temp_plus"": 5, ""hum_moins"": 20}",1.0
+HUMIDE,Après la pluie,"Humidité +20 points, 5 mm de pluie par jour, vent x 0,7",,observee_modifiee,"{""hum_plus"": 20, ""pluie"": 5, ""vent_x"": 0.7}",1.0

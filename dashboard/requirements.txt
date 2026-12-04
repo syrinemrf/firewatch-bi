@@ -1,0 +1,8 @@
+streamlit>=1.40
+pandas
+plotly
+pydeck
+sqlalchemy>=2.0
+psycopg2-binary
+shapely
+matplotlib

@@ -1,0 +1,63 @@
+{
+  "intercept": -2.9302280096707114,
+  "variables": {
+    "tmax_c": {
+      "moyenne": 24.367441860465117,
+      "ecart_type": 7.1710289222221455,
+      "coef": 0.08456287622945263
+    },
+    "humidite_min_pct": {
+      "moyenne": 51.18741450068399,
+      "ecart_type": 14.745425785371205,
+      "coef": -0.327537252855788
+    },
+    "vent_max_kmh": {
+      "moyenne": 15.965709074327407,
+      "ecart_type": 5.8758835458718375,
+      "coef": -0.10845628002473175
+    },
+    "saison_cos": {
+      "moyenne": -0.0005992368094732673,
+      "ecart_type": 0.7073165363009393,
+      "coef": 0.8606896007905525
+    }
+  },
+  "zones": {
+    "N1": 0.0,
+    "N2": 0.500754744465222,
+    "N3": 0.8573392505456205,
+    "N4": 0.10391843000155061,
+    "N5": 1.2513189526489894,
+    "N6": -1.0661078386970366
+  },
+  "evaluation_2026": [
+    {
+      "indicateur": "Score de vigilance (0-4)",
+      "AUC": 0.636,
+      "AP": 0.267
+    },
+    {
+      "indicateur": "Indice HDW",
+      "AUC": 0.76,
+      "AP": 0.375
+    },
+    {
+      "indicateur": "Tmax seule",
+      "AUC": 0.798,
+      "AP": 0.415
+    },
+    {
+      "indicateur": "IDF (calibré)",
+      "AUC": 0.82,
+      "AP": 0.463
+    }
+  ],
+  "brier": 0.1264791963325934,
+  "brier_reference": 0.15789127301892664,
+  "seuils_classes": {
+    "faible": 0.05,
+    "modere": 0.15,
+    "eleve": 0.3,
+    "tres_eleve": 0.5
+  }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<talendfile:ContextType xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd" xmi:id="_Cj93cN7jEfGfDpwbuctm-Q" confirmationNeeded="false" name="Default">
+  <contextParameter xmi:id="_Cj93cd7jEfGfDpwbuctm-Q" comment="" name="db_host" prompt="db_host?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="localhost"/>
+  <contextParameter xmi:id="_Cj93ct7jEfGfDpwbuctm-Q" comment="" name="db_port" prompt="db_port?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="5432"/>
+  <contextParameter xmi:id="_Cj93c97jEfGfDpwbuctm-Q" comment="" name="db_name" prompt="db_name?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="firewatch_bi"/>
+  <contextParameter xmi:id="_vLHW8N7jEfGfDpwbuctm-Q" comment="" name="db_user" prompt="db_user?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="postgres"/>
+  <contextParameter xmi:id="_vLHW8d7jEfGfDpwbuctm-Q" comment="" name="db_pass" prompt="db_pass?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value=""/>
+  <contextParameter xmi:id="_vLHW8t7jEfGfDpwbuctm-Q" comment="" name="dossier_nasa" prompt="dossier_nasa?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="D:/FireWatchBI/data/nord"/>
+  <contextParameter xmi:id="_vLHW897jEfGfDpwbuctm-Q" comment="" name="dossier_meteo" prompt="dossier_meteo?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="D:/FireWatchBI/data/nord"/>
+  <contextParameter xmi:id="_vLHW9N7jEfGfDpwbuctm-Q" comment="" name="dossier_geo" prompt="dossier_geo?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="D:/FireWatchBI/data/raw/geographie"/>
+  <contextParameter xmi:id="_vLHW9d7jEfGfDpwbuctm-Q" comment="" name="max_lignes" prompt="max_lignes?" promptNeeded="false" repositoryContextId="built-in" type="id_Integer" value="1000000"/>
+  <contextParameter xmi:id="_vLHW9t7jEfGfDpwbuctm-Q" comment="" name="masque_test" prompt="masque_test?" promptNeeded="false" repositoryContextId="built-in" type="id_String" value="aucun.csv"/>
+</talendfile:ContextType>

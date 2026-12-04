@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<talendfile:ContextType xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd" xmi:id="_sL1s8N7kEfGfDpwbuctm-Q" confirmationNeeded="false" name="Default">
+  <contextParameter xmi:id="_sL1s8d7kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Server" prompt="firewatch_pg_Server?" promptNeeded="false" repositoryContextId="" type="id_String" value="localhost"/>
+  <contextParameter xmi:id="_sL1s8t7kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Schema" prompt="firewatch_pg_Schema?" promptNeeded="false" repositoryContextId="" type="id_String" value="public"/>
+  <contextParameter xmi:id="_sL1s897kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_AdditionalParams" prompt="firewatch_pg_AdditionalParams?" promptNeeded="false" repositoryContextId="" type="id_String" value=""/>
+  <contextParameter xmi:id="_sL1s9N7kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Password" prompt="firewatch_pg_Password?" promptNeeded="false" repositoryContextId="" type="id_Password" value=""/>
+  <contextParameter xmi:id="_sL1s9d7kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Login" prompt="firewatch_pg_Login?" promptNeeded="false" repositoryContextId="" type="id_String" value="postgres"/>
+  <contextParameter xmi:id="_sL1s9t7kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Port" prompt="firewatch_pg_Port?" promptNeeded="false" repositoryContextId="" type="id_String" value="5432"/>
+  <contextParameter xmi:id="_sL1s997kEfGfDpwbuctm-Q" comment="" name="firewatch_pg_Database" prompt="firewatch_pg_Database?" promptNeeded="false" repositoryContextId="" type="id_String" value="firewatch_bi"/>
+</talendfile:ContextType>

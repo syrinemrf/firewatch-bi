@@ -1,0 +1,120 @@
+execution_code,variable,libelle,valeur_entree,shap_ha,valeur_base_ha
+SIM-20240702-N2-OBS,vent_kmh,Vent max (km/h),27.7,354.89,0.0
+SIM-20240702-N2-OBS,direction,Direction du vent (°),305.0,1.47,0.0
+SIM-20240702-N2-OBS,tmax,Température max (°C),28.7,44.8,0.0
+SIM-20240702-N2-OBS,tmin,Température min (°C),21.1,2.53,0.0
+SIM-20240702-N2-OBS,hmoy,Humidité moyenne (%),62.0,-29.49,0.0
+SIM-20240702-N2-OBS,pluie,Pluie (mm),0.0,26.06,0.0
+SIM-20240702-N2-OBS,pdsi,Indice de sécheresse,-1.482,-26.99,0.0
+SIM-20250723-N2-OBS,vent_kmh,Vent max (km/h),9.7,0.0,0.0
+SIM-20250723-N2-OBS,direction,Direction du vent (°),141.0,0.0,0.0
+SIM-20250723-N2-OBS,tmax,Température max (°C),42.2,0.0,0.0
+SIM-20250723-N2-OBS,tmin,Température min (°C),23.3,0.0,0.0
+SIM-20250723-N2-OBS,hmoy,Humidité moyenne (%),45.0,0.0,0.0
+SIM-20250723-N2-OBS,pluie,Pluie (mm),2.5,0.0,0.0
+SIM-20250723-N2-OBS,pdsi,Indice de sécheresse,-0.166,0.0,0.0
+SIM-20250809-N4-OBS,vent_kmh,Vent max (km/h),14.6,0.0,0.0
+SIM-20250809-N4-OBS,direction,Direction du vent (°),86.0,0.0,0.0
+SIM-20250809-N4-OBS,tmax,Température max (°C),32.8,0.0,0.0
+SIM-20250809-N4-OBS,tmin,Température min (°C),19.4,0.0,0.0
+SIM-20250809-N4-OBS,hmoy,Humidité moyenne (%),54.0,0.0,0.0
+SIM-20250809-N4-OBS,pluie,Pluie (mm),0.0,0.0,0.0
+SIM-20250809-N4-OBS,pdsi,Indice de sécheresse,-2.44,0.0,0.0
+SIM-20240808-N5-OBS,vent_kmh,Vent max (km/h),12.9,0.0,0.0
+SIM-20240808-N5-OBS,direction,Direction du vent (°),77.0,0.0,0.0
+SIM-20240808-N5-OBS,tmax,Température max (°C),35.8,0.0,0.0
+SIM-20240808-N5-OBS,tmin,Température min (°C),21.1,0.0,0.0
+SIM-20240808-N5-OBS,hmoy,Humidité moyenne (%),58.0,0.0,0.0
+SIM-20240808-N5-OBS,pluie,Pluie (mm),0.0,0.0,0.0
+SIM-20240808-N5-OBS,pdsi,Indice de sécheresse,-2.998,0.0,0.0
+SIM-20250630-N3-OBS,vent_kmh,Vent max (km/h),11.8,0.0,0.0
+SIM-20250630-N3-OBS,direction,Direction du vent (°),37.0,0.0,0.0
+SIM-20250630-N3-OBS,tmax,Température max (°C),31.4,0.0,0.0
+SIM-20250630-N3-OBS,tmin,Température min (°C),22.8,0.0,0.0
+SIM-20250630-N3-OBS,hmoy,Humidité moyenne (%),74.0,0.0,0.0
+SIM-20250630-N3-OBS,pluie,Pluie (mm),0.0,0.0,0.0
+SIM-20250630-N3-OBS,pdsi,Indice de sécheresse,-0.161,0.0,0.0
+SIM-20240702-N2-VENT_FORT,vent_kmh,Vent max (km/h),44.32,5272.42,0.0
+SIM-20240702-N2-VENT_FORT,direction,Direction du vent (°),305.0,2.62,0.0
+SIM-20240702-N2-VENT_FORT,tmax,Température max (°C),28.7,32.37,0.0
+SIM-20240702-N2-VENT_FORT,tmin,Température min (°C),21.1,-6.01,0.0
+SIM-20240702-N2-VENT_FORT,hmoy,Humidité moyenne (%),62.0,7.68,0.0
+SIM-20240702-N2-VENT_FORT,pluie,Pluie (mm),0.0,48.25,0.0
+SIM-20240702-N2-VENT_FORT,pdsi,Indice de sécheresse,-1.482,2.16,0.0
+SIM-20240702-N2-VENT_TRES_FORT,vent_kmh,Vent max (km/h),60.94,6537.43,0.0
+SIM-20240702-N2-VENT_TRES_FORT,direction,Direction du vent (°),305.0,9.96,0.0
+SIM-20240702-N2-VENT_TRES_FORT,tmax,Température max (°C),28.7,-155.96,0.0
+SIM-20240702-N2-VENT_TRES_FORT,tmin,Température min (°C),21.1,-31.17,0.0
+SIM-20240702-N2-VENT_TRES_FORT,hmoy,Humidité moyenne (%),62.0,131.6,0.0
+SIM-20240702-N2-VENT_TRES_FORT,pluie,Pluie (mm),0.0,77.68,0.0
+SIM-20240702-N2-VENT_TRES_FORT,pdsi,Indice de sécheresse,-1.482,8.32,0.0
+SIM-20240702-N2-CANICULE,vent_kmh,Vent max (km/h),27.7,398.49,0.0
+SIM-20240702-N2-CANICULE,direction,Direction du vent (°),305.0,1.58,0.0
+SIM-20240702-N2-CANICULE,tmax,Température max (°C),33.7,12.21,0.0
+SIM-20240702-N2-CANICULE,tmin,Température min (°C),24.1,-4.95,0.0
+SIM-20240702-N2-CANICULE,hmoy,Humidité moyenne (%),42.0,61.23,0.0
+SIM-20240702-N2-CANICULE,pluie,Pluie (mm),0.0,31.65,0.0
+SIM-20240702-N2-CANICULE,pdsi,Indice de sécheresse,-1.482,-24.7,0.0
+SIM-20240702-N2-HUMIDE,vent_kmh,Vent max (km/h),19.39,0.0,0.0
+SIM-20240702-N2-HUMIDE,direction,Direction du vent (°),305.0,0.0,0.0
+SIM-20240702-N2-HUMIDE,tmax,Température max (°C),28.7,0.0,0.0
+SIM-20240702-N2-HUMIDE,tmin,Température min (°C),21.1,0.0,0.0
+SIM-20240702-N2-HUMIDE,hmoy,Humidité moyenne (%),82.0,0.0,0.0
+SIM-20240702-N2-HUMIDE,pluie,Pluie (mm),5.0,0.0,0.0
+SIM-20240702-N2-HUMIDE,pdsi,Indice de sécheresse,-1.482,0.0,0.0
+SIM-20250723-N2-VENT_FORT,vent_kmh,Vent max (km/h),15.52,0.0,0.0
+SIM-20250723-N2-VENT_FORT,direction,Direction du vent (°),141.0,0.0,0.0
+SIM-20250723-N2-VENT_FORT,tmax,Température max (°C),42.2,0.0,0.0
+SIM-20250723-N2-VENT_FORT,tmin,Température min (°C),23.3,0.0,0.0
+SIM-20250723-N2-VENT_FORT,hmoy,Humidité moyenne (%),45.0,0.0,0.0
+SIM-20250723-N2-VENT_FORT,pluie,Pluie (mm),2.5,0.0,0.0
+SIM-20250723-N2-VENT_FORT,pdsi,Indice de sécheresse,-0.166,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,vent_kmh,Vent max (km/h),21.34,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,direction,Direction du vent (°),141.0,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,tmax,Température max (°C),42.2,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,tmin,Température min (°C),23.3,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,hmoy,Humidité moyenne (%),45.0,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,pluie,Pluie (mm),2.5,0.0,0.0
+SIM-20250723-N2-VENT_TRES_FORT,pdsi,Indice de sécheresse,-0.166,0.0,0.0
+SIM-20250723-N2-CANICULE,vent_kmh,Vent max (km/h),9.7,0.0,0.0
+SIM-20250723-N2-CANICULE,direction,Direction du vent (°),141.0,0.0,0.0
+SIM-20250723-N2-CANICULE,tmax,Température max (°C),47.2,0.0,0.0
+SIM-20250723-N2-CANICULE,tmin,Température min (°C),26.3,0.0,0.0
+SIM-20250723-N2-CANICULE,hmoy,Humidité moyenne (%),25.0,0.0,0.0
+SIM-20250723-N2-CANICULE,pluie,Pluie (mm),2.5,0.0,0.0
+SIM-20250723-N2-CANICULE,pdsi,Indice de sécheresse,-0.166,0.0,0.0
+SIM-20250723-N2-HUMIDE,vent_kmh,Vent max (km/h),6.79,0.0,0.0
+SIM-20250723-N2-HUMIDE,direction,Direction du vent (°),141.0,0.0,0.0
+SIM-20250723-N2-HUMIDE,tmax,Température max (°C),42.2,0.0,0.0
+SIM-20250723-N2-HUMIDE,tmin,Température min (°C),23.3,0.0,0.0
+SIM-20250723-N2-HUMIDE,hmoy,Humidité moyenne (%),65.0,0.0,0.0
+SIM-20250723-N2-HUMIDE,pluie,Pluie (mm),7.5,0.0,0.0
+SIM-20250723-N2-HUMIDE,pdsi,Indice de sécheresse,-0.166,0.0,0.0
+SIM-20250809-N4-VENT_FORT,vent_kmh,Vent max (km/h),23.36,0.0,0.0
+SIM-20250809-N4-VENT_FORT,direction,Direction du vent (°),86.0,0.0,0.0
+SIM-20250809-N4-VENT_FORT,tmax,Température max (°C),32.8,0.0,0.0
+SIM-20250809-N4-VENT_FORT,tmin,Température min (°C),19.4,0.0,0.0
+SIM-20250809-N4-VENT_FORT,hmoy,Humidité moyenne (%),54.0,0.0,0.0
+SIM-20250809-N4-VENT_FORT,pluie,Pluie (mm),0.0,0.0,0.0
+SIM-20250809-N4-VENT_FORT,pdsi,Indice de sécheresse,-2.44,0.0,0.0
+SIM-20250809-N4-VENT_TRES_FORT,vent_kmh,Vent max (km/h),32.12,3112.29,0.0
+SIM-20250809-N4-VENT_TRES_FORT,direction,Direction du vent (°),86.0,1.52,0.0
+SIM-20250809-N4-VENT_TRES_FORT,tmax,Température max (°C),32.8,0.8,0.0
+SIM-20250809-N4-VENT_TRES_FORT,tmin,Température min (°C),19.4,0.53,0.0
+SIM-20250809-N4-VENT_TRES_FORT,hmoy,Humidité moyenne (%),54.0,19.75,0.0
+SIM-20250809-N4-VENT_TRES_FORT,pluie,Pluie (mm),0.0,-8.59,0.0
+SIM-20250809-N4-VENT_TRES_FORT,pdsi,Indice de sécheresse,-2.44,-11.74,0.0
+SIM-20250809-N4-CANICULE,vent_kmh,Vent max (km/h),14.6,0.0,0.0
+SIM-20250809-N4-CANICULE,direction,Direction du vent (°),86.0,0.0,0.0
+SIM-20250809-N4-CANICULE,tmax,Température max (°C),37.8,0.0,0.0
+SIM-20250809-N4-CANICULE,tmin,Température min (°C),22.4,0.0,0.0
+SIM-20250809-N4-CANICULE,hmoy,Humidité moyenne (%),34.0,0.0,0.0
+SIM-20250809-N4-CANICULE,pluie,Pluie (mm),0.0,0.0,0.0
+SIM-20250809-N4-CANICULE,pdsi,Indice de sécheresse,-2.44,0.0,0.0
+SIM-20250809-N4-HUMIDE,vent_kmh,Vent max (km/h),10.22,0.0,0.0
+SIM-20250809-N4-HUMIDE,direction,Direction du vent (°),86.0,0.0,0.0
+SIM-20250809-N4-HUMIDE,tmax,Température max (°C),32.8,0.0,0.0
+SIM-20250809-N4-HUMIDE,tmin,Température min (°C),19.4,0.0,0.0
+SIM-20250809-N4-HUMIDE,hmoy,Humidité moyenne (%),74.0,0.0,0.0
+SIM-20250809-N4-HUMIDE,pluie,Pluie (mm),5.0,0.0,0.0
+SIM-20250809-N4-HUMIDE,pdsi,Indice de sécheresse,-2.44,0.0,0.0

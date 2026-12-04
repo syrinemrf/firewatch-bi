@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<talendfile:ProcessType xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd" defaultContext="Default" jobType="Standard">
+  <context confirmationNeeded="false" name="Default">
+    <contextParameter comment="" name="db_host" prompt="db_host?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="localhost" internalId="_k2GLMOIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="db_name" prompt="db_name?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="firewatch_bi" internalId="_k2GLMeIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="db_pass" prompt="db_pass?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="" internalId="_k2GLMuIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="db_port" prompt="db_port?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="5432" internalId="_k2GLM-IVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="db_user" prompt="db_user?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="postgres" internalId="_k2GLNOIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="dossier_geo" prompt="dossier_geo?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="D:/FireWatchBI/data/raw/geographie" internalId="_k2GLNeIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="dossier_meteo" prompt="dossier_meteo?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="D:/FireWatchBI/data/nord" internalId="_k2GLNuIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="dossier_nasa" prompt="dossier_nasa?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="D:/FireWatchBI/data/nord" internalId="_k2GLN-IVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="masque_test" prompt="masque_test?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_String" value="aucun.csv" internalId="_k2GLOOIVEfGTdawXQ-LElg"/>
+    <contextParameter comment="" name="max_lignes" prompt="max_lignes?" promptNeeded="false" repositoryContextId="_Cjk14N7jEfGfDpwbuctm-Q" type="id_Integer" value="1000000" internalId="_k2GLOeIVEfGTdawXQ-LElg"/>
+  </context>
+  <parameters>
+    <elementParameter field="CLOSED_LIST" name="LOG4J_RUN_LEVEL" value="Info" show="false"/>
+    <elementParameter field="TEXT" name="SCREEN_OFFSET_X" value="0" show="false"/>
+    <elementParameter field="TEXT" name="SCREEN_OFFSET_Y" value="0" show="false"/>
+    <elementParameter field="TEXT" name="REPOSITORY_CONNECTION_ID" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_PROPERTY_TYPENAME" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_HADOOP_DISTRIBUTION" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_HADOOP_VERSION" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_ENABLE_KERBEROS" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_NAME_NODE_PRINCIPAL" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_USERNAME" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_GROUP" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_USE_KEYTAB" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_KT_PRINCIPAL" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_KEY_TAB" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_ENABLE_OO_KERBEROS" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_NAME_NODE_END_POINT" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_JOB_TRACKER_ENDPOINT" value="" show="false"/>
+    <elementParameter field="TEXT" name="OOZIE_END_POINT" value="" show="false"/>
+    <elementParameter field="CHECK" name="IMPLICITCONTEXT_USE_PROJECT_SETTINGS" value="true" show="false"/>
+    <elementParameter field="CHECK" name="STATANDLOG_USE_PROJECT_SETTINGS" value="true" show="false"/>
+    <elementParameter field="CHECK" name="MULTI_THREAD_EXECATION" value="false"/>
+    <elementParameter field="CHECK" name="IMPLICIT_TCONTEXTLOAD" value="false"/>
+    <elementParameter field="RADIO" name="FROM_FILE_FLAG_IMPLICIT_CONTEXT" value="false" show="false"/>
+    <elementParameter field="RADIO" name="FROM_DATABASE_FLAG_IMPLICIT_CONTEXT" value="false" show="false"/>
+    <elementParameter field="FILE" name="IMPLICIT_TCONTEXTLOAD_FILE" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="FIELDSEPARATOR" value="&quot;&quot;" show="false"/>
+    <elementParameter field="CHECK" name="OVERRIDE_ENCODING_FLAG" value="false" show="false"/>
+    <elementParameter field="ENCODING_TYPE" name="OVERRIDE_ENCODING_IN_EXTRA" value="ISO-8859-15" show="false"/>
+    <elementParameter field="TECHNICAL" name="OVERRIDE_ENCODING_IN_EXTRA:ENCODING_TYPE" value="ISO-8859-15" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="DB_TYPE_IMPLICIT_CONTEXT" value="" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="DB_VERSION_IMPLICIT_CONTEXT" value="" show="false"/>
+    <elementParameter field="TEXT" name="URL_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TABLE" name="DRIVER_JAR_IMPLICIT_CONTEXT" show="false"/>
+    <elementParameter field="TEXT" name="DRIVER_CLASS_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="HOST_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="PORT_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="DBNAME_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="LOCAL_SERVICE_NAME_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="PROPERTIES_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="SCHEMA_DB_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="USER_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="PASSWORD" name="PASS_IMPLICIT_CONTEXT" value="enc:system.encryption.key.v1:i6YlRTZ3pMBPEu9F0jUzaRyefMP7UoqvlXKAgc5/" show="false"/>
+    <elementParameter field="FILE" name="DBFILE_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="DBTABLE" name="DBTABLE_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="QUERY_CONDITION_IMPLICIT_CONTEXT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="LOAD_NEW_VARIABLE" value="Warning" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="NOT_LOAD_OLD_VARIABLE" value="Warning" show="false"/>
+    <elementParameter field="CHECK" name="PRINT_OPERATIONS" value="false" show="false"/>
+    <elementParameter field="CHECK" name="DISABLE_ERROR" value="false" show="false"/>
+    <elementParameter field="CHECK" name="DISABLE_WARNINGS" value="false" show="false"/>
+    <elementParameter field="CHECK" name="DISABLE_INFO" value="false" show="false"/>
+    <elementParameter field="CHECK" name="ON_STATCATCHER_FLAG" value="false"/>
+    <elementParameter field="CHECK" name="ON_LOGCATCHER_FLAG" value="false"/>
+    <elementParameter field="CHECK" name="ON_METERCATCHER_FLAG" value="false"/>
+    <elementParameter field="CHECK" name="ON_CONSOLE_FLAG" value="false" show="false"/>
+    <elementParameter field="CHECK" name="ON_FILES_FLAG" value="false" show="false"/>
+    <elementParameter field="DIRECTORY" name="FILE_PATH" value="&quot;C:/Program Files (x86)/TOS_DI-8.0.1/studio/workspace/.metadata&quot;" show="false"/>
+    <elementParameter field="TEXT" name="FILENAME_STATS" value="&quot;stats_file.txt&quot;" show="false"/>
+    <elementParameter field="TEXT" name="FILENAME_LOGS" value="&quot;logs_file.txt&quot;" show="false"/>
+    <elementParameter field="TEXT" name="FILENAME_METTER" value="&quot;meter_file.txt&quot;" show="false"/>
+    <elementParameter field="ENCODING_TYPE" name="ENCODING" value="ISO-8859-15" show="false"/>
+    <elementParameter field="TECHNICAL" name="ENCODING:ENCODING_TYPE" value="ISO-8859-15" show="false"/>
+    <elementParameter field="CHECK" name="ON_DATABASE_FLAG" value="false" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="DB_TYPE" value="tJDBCOutput" show="false"/>
+    <elementParameter field="CLOSED_LIST" name="DB_VERSION" value="ORACLE_12" show="false"/>
+    <elementParameter field="TEXT" name="URL" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TABLE" name="DRIVER_JAR" show="false"/>
+    <elementParameter field="TEXT" name="DRIVER_CLASS" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="HOST" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="PORT" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="DATASOURCE" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="DBNAME" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="LOCAL_SERVICE_NAME" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="PROPERTIES" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="SCHEMA_DB" value="&quot;&quot;" show="false"/>
+    <elementParameter field="TEXT" name="USER" value="&quot;&quot;" show="false"/>
+    <elementParameter field="PASSWORD" name="PASS" value="enc:system.encryption.key.v1:cgqxNOJFxaSeLUlw9qXc4qTufmCXC4QdUzqSTJCh" show="false"/>
+    <elementParameter field="FILE" name="DBFILE" value="&quot;&quot;" show="false"/>
+    <elementParameter field="DBTABLE" name="TABLE_STATS" value="&quot;&quot;" show="false"/>
+    <elementParameter field="DBTABLE" name="TABLE_LOGS" value="&quot;&quot;" show="false"/>
+    <elementParameter field="DBTABLE" name="TABLE_METER" value="&quot;&quot;" show="false"/>
+    <elementParameter field="CHECK" name="CATCH_RUNTIME_ERRORS" value="true" show="false"/>
+    <elementParameter field="CHECK" name="CATCH_USER_ERRORS" value="true" show="false"/>
+    <elementParameter field="CHECK" name="CATCH_USER_WARNING" value="true" show="false"/>
+    <elementParameter field="CHECK" name="CATCH_REALTIME_STATS" value="false" show="false"/>
+    <elementParameter field="TEXT" name="HEADERFOOTER_HEADERID" value="" show="false"/>
+    <elementParameter field="CHECK" name="HEADER_ENABLED" value="false" show="false"/>
+    <elementParameter field="TEXT" name="HEADER_LIBRARY" value="" show="false"/>
+    <elementParameter field="TEXT" name="HEADER_CODE" value="" show="false"/>
+    <elementParameter field="TEXT" name="HEADER_IMPORT" value="" show="false"/>
+    <elementParameter field="TEXT" name="HEADERFOOTER_FOOTERID" value="" show="false"/>
+    <elementParameter field="CHECK" name="FOOTER_ENABLED" value="false" show="false"/>
+    <elementParameter field="TEXT" name="FOOTER_LIBRARY" value="" show="false"/>
+    <elementParameter field="TEXT" name="FOOTER_CODE" value="" show="false"/>
+    <elementParameter field="TEXT" name="FOOTER_IMPORT" value="" show="false"/>
+    <routinesParameter id="_CJsO8L5lEfGXg_S19msH0g" name="DataOperation"/>
+    <routinesParameter id="_CLXp8L5lEfGXg_S19msH0g" name="Mathematical"/>
+    <routinesParameter id="_CLnhkL5lEfGXg_S19msH0g" name="Numeric"/>
+    <routinesParameter id="_CL2LEL5lEfGXg_S19msH0g" name="Relational"/>
+    <routinesParameter id="_CMDmcL5lEfGXg_S19msH0g" name="StringHandling"/>
+    <routinesParameter id="_CMaLwL5lEfGXg_S19msH0g" name="TalendDataGenerator"/>
+    <routinesParameter id="_CMqDYL5lEfGXg_S19msH0g" name="TalendDate"/>
+    <routinesParameter id="_CNTjoL5lEfGXg_S19msH0g" name="TalendStringUtil"/>
+    <routinesParameter id="_CNDsAL5lEfGXg_S19msH0g" name="TalendString"/>
+  </parameters>
+  <node componentName="tJava" componentVersion="0.101" offsetLabelX="0" offsetLabelY="0" posX="192" posY="192">
+    <elementParameter field="TEXT" name="UNIQUE_NAME" value="tJava_1" show="false"/>
+    <elementParameter field="MEMO_JAVA" name="CODE" value="java.nio.file.Path fichier = java.nio.file.Paths.get(context.dossier_meteo + &quot;/meteo_quotidienne_nord.csv&quot;);&#xA;java.util.List&lt;String> lignes = java.nio.file.Files.readAllLines(fichier, java.nio.charset.StandardCharsets.UTF_8);&#xA;String entete = lignes.get(0);&#xA;java.util.LinkedHashMap&lt;String, java.util.List&lt;String[]>> parZone = new java.util.LinkedHashMap&lt;String, java.util.List&lt;String[]>>();&#xA;for (int i = 1; i &lt; lignes.size(); i++) {&#xA;    if (lignes.get(i).trim().isEmpty()) { continue; }&#xA;    String[] f = lignes.get(i).split(&quot;,&quot;, -1);&#xA;    if (!&quot;REANALYSE&quot;.equals(f[9])) { continue; }&#xA;    if (!parZone.containsKey(f[0])) { parZone.put(f[0], new java.util.ArrayList&lt;String[]>()); }&#xA;    parZone.get(f[0]).add(f);&#xA;}&#xA;java.time.LocalDate aujourdhui = java.time.LocalDate.now(java.time.ZoneOffset.UTC);&#xA;String vars = &quot;temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,relative_humidity_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&quot;;&#xA;String commun = &quot;&amp;daily=&quot; + vars + &quot;&amp;timezone=GMT&amp;temperature_unit=celsius&amp;wind_speed_unit=kmh&amp;precipitation_unit=mm&amp;format=csv&quot;;&#xA;int nbNouv = 0, nbErr = 0, nbAppels = 0, nbIncomplet = 0;&#xA;java.util.List&lt;String> sortie = new java.util.ArrayList&lt;String>();&#xA;sortie.add(entete);&#xA;for (String zone : parZone.keySet()) {&#xA;    java.util.List&lt;String[]> exist = parZone.get(zone);&#xA;    String[] dern = exist.get(exist.size() - 1);&#xA;    String derniereRea = dern[1];&#xA;    for (String[] g : exist) { sortie.add(String.join(&quot;,&quot;, g)); if (g[1].compareTo(derniereRea) > 0) { derniereRea = g[1]; } }&#xA;    String base = &quot;latitude=&quot; + dern[10] + &quot;&amp;longitude=&quot; + dern[11] + commun;&#xA;    java.time.LocalDate debutEra = java.time.LocalDate.parse(derniereRea).plusDays(1);&#xA;    java.time.LocalDate finEra = aujourdhui.minusDays(6);&#xA;    String[] urls = new String[2];&#xA;    if (!debutEra.isAfter(finEra)) { urls[0] = &quot;https://archive-api.open-meteo.com/v1/archive?&quot; + base + &quot;&amp;start_date=&quot; + debutEra + &quot;&amp;end_date=&quot; + finEra + &quot;&amp;models=era5&quot;; }&#xA;    urls[1] = &quot;https://api.open-meteo.com/v1/forecast?&quot; + base + &quot;&amp;past_days=10&amp;forecast_days=3&amp;models=ecmwf_ifs025&quot;;&#xA;    String dernierConnu = derniereRea;&#xA;    for (int k = 0; k &lt; 2; k++) {&#xA;        if (urls[k] == null) { continue; }&#xA;        nbAppels++;&#xA;        String texte = null;&#xA;        for (int essai = 1; essai &lt;= 3 &amp;&amp; texte == null; essai++) {&#xA;            try {&#xA;                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(urls[k]).openConnection();&#xA;                c.setRequestProperty(&quot;User-Agent&quot;, &quot;FireWatchBI-projet-etudiant/2.0&quot;);&#xA;                c.setConnectTimeout(30000);&#xA;                c.setReadTimeout(120000);&#xA;                if (c.getResponseCode() == 200) { texte = new String(c.getInputStream().readAllBytes(), &quot;UTF-8&quot;); }&#xA;            } catch (Exception e) { texte = null; }&#xA;            if (texte == null) { Thread.sleep(2000L * essai); }&#xA;        }&#xA;        if (texte == null) { nbErr++; System.out.println(&quot;Echec Open-Meteo &quot; + zone + (k == 0 ? &quot; (ERA5)&quot; : &quot; (previsions)&quot;)); continue; }&#xA;        String[] l2 = texte.split(&quot;\\r?\\n&quot;);&#xA;        int deb = -1;&#xA;        for (int i = 0; i &lt; l2.length; i++) { if (l2[i].startsWith(&quot;time,&quot;)) { deb = i + 1; break; } }&#xA;        if (deb &lt; 0) { nbErr++; System.out.println(&quot;Reponse Open-Meteo non conforme &quot; + zone); continue; }&#xA;        for (int i = deb; i &lt; l2.length; i++) {&#xA;            String[] v = l2[i].split(&quot;,&quot;, -1);&#xA;            if (v.length &lt; 8 || v[0].isEmpty()) { continue; }&#xA;            boolean complet = true;&#xA;            for (int j = 1; j &lt;= 7; j++) { String x = v[j].trim(); if (x.isEmpty() || x.equalsIgnoreCase(&quot;nan&quot;) || x.equalsIgnoreCase(&quot;null&quot;)) { complet = false; } }&#xA;            if (!complet) { nbIncomplet++; continue; }&#xA;            if (v[0].compareTo(dernierConnu) &lt;= 0) { continue; }&#xA;            String statut = (k == 0) ? &quot;REANALYSE&quot; : (java.time.LocalDate.parse(v[0]).isAfter(aujourdhui) ? &quot;PREVISION&quot; : &quot;RECENT_MODELISE&quot;);&#xA;            sortie.add(zone + &quot;,&quot; + v[0] + &quot;,&quot; + v[1] + &quot;,&quot; + v[2] + &quot;,&quot; + v[3] + &quot;,&quot; + v[4] + &quot;,&quot; + v[5] + &quot;,&quot; + v[6] + &quot;,&quot; + v[7] + &quot;,&quot; + statut + &quot;,&quot; + dern[10] + &quot;,&quot; + dern[11] + &quot;,&quot; + dern[12] + &quot;,&quot; + dern[13] + &quot;,&quot; + dern[14]);&#xA;            dernierConnu = v[0];&#xA;            nbNouv++;&#xA;        }&#xA;        Thread.sleep(1500);&#xA;    }&#xA;}&#xA;if (nbErr > 0) { throw new RuntimeException(&quot;Open-Meteo : &quot; + nbErr + &quot; appel(s) en echec, fichier meteo inchange&quot;); }&#xA;java.nio.file.Path tmp = java.nio.file.Paths.get(context.dossier_meteo + &quot;/_tmp_meteo.csv&quot;);&#xA;java.nio.file.Files.write(tmp, (String.join(&quot;\n&quot;, sortie) + &quot;\n&quot;).getBytes(&quot;UTF-8&quot;));&#xA;java.nio.file.Files.move(tmp, fichier, java.nio.file.StandardCopyOption.REPLACE_EXISTING);&#xA;System.out.println(&quot;Meteo mise a jour : &quot; + nbAppels + &quot; appels, &quot; + nbNouv + &quot; lignes recentes ajoutees, &quot; + nbIncomplet + &quot; jour(s) incomplet(s) ignore(s), &quot; + (sortie.size() - 1) + &quot; lignes au total.&quot;);"/>
+    <elementParameter field="MEMO_IMPORT" name="IMPORT" value="//import java.util.List;"/>
+    <elementParameter field="TEXT" name="CONNECTION_FORMAT" value="row"/>
+    <metadata connector="FLOW" name="tJava_1"/>
+  </node>
+  <subjob>
+    <elementParameter field="TEXT" name="UNIQUE_NAME" value="tJava_1" show="false"/>
+    <elementParameter field="COLOR" name="SUBJOB_TITLE_COLOR" value="92;131;150" show="false"/>
+    <elementParameter field="COLOR" name="SUBJOB_COLOR" value="207;226;236"/>
+  </subjob>
+</talendfile:ProcessType>

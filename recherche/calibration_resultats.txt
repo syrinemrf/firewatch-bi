@@ -1,0 +1,15 @@
+              indicateur   AUC    AP
+Score de vigilance (0-4) 0.636 0.267
+              Indice HDW 0.760 0.375
+              Tmax seule 0.798 0.415
+           IDF (calibré) 0.820 0.463
+Brier IDF 0.1265 référence climatologique 0.1579 skill 0.199
+taux de base train/test 0.119 0.189 n 4386 1920
+                n  prevu  observe
+classe                           
+(0.0, 0.05]   781  0.023    0.031
+(0.05, 0.15]  480  0.093    0.142
+(0.15, 0.3]   344  0.219    0.328
+(0.3, 0.5]    270  0.373    0.493
+(0.5, 1.0]     45  0.565    0.533
+{"tmax_c": 0.085, "humidite_min_pct": -0.328, "vent_max_kmh": -0.108, "saison_cos": 0.861} {'N1': 0.0, 'N2': 0.501, 'N3': 0.857, 'N4': 0.104, 'N5': 1.251, 'N6': -1.066} -2.93

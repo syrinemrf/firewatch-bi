@@ -1,0 +1,78 @@
+{
+  "test_2026": [
+    {
+      "indicateur": "Score de vigilance (0-4)",
+      "AUC": 0.634,
+      "IC95_bas": 0.592,
+      "IC95_haut": 0.676
+    },
+    {
+      "indicateur": "Indice HDW",
+      "AUC": 0.755,
+      "IC95_bas": 0.72,
+      "IC95_haut": 0.79
+    },
+    {
+      "indicateur": "FWI canadien (brut)",
+      "AUC": 0.748,
+      "IC95_bas": 0.71,
+      "IC95_haut": 0.784
+    },
+    {
+      "indicateur": "FWI calibré (FWI + saison + zone)",
+      "AUC": 0.816,
+      "IC95_bas": 0.79,
+      "IC95_haut": 0.842
+    },
+    {
+      "indicateur": "IDF FireWatch",
+      "AUC": 0.822,
+      "IC95_bas": 0.796,
+      "IC95_haut": 0.847
+    }
+  ],
+  "ecart_idf_fwi": {
+    "moyenne": 0.005780492831606125,
+    "ic95": [
+      -0.0004919845821396484,
+      0.01240985172737704
+    ]
+  },
+  "ecart_idf_hdw": {
+    "moyenne": 0.06713824888841191,
+    "ic95": [
+      0.04288600113681461,
+      0.09350801634602354
+    ]
+  },
+  "validation_par_annee": [
+    {
+      "annee_test": 2024,
+      "Score de vigilance (0-4)": 0.606,
+      "Indice HDW": 0.712,
+      "FWI canadien (brut)": 0.721,
+      "FWI calibré (FWI + saison + zone)": 0.77,
+      "IDF FireWatch": 0.779,
+      "taux_feu": 0.096
+    },
+    {
+      "annee_test": 2025,
+      "Score de vigilance (0-4)": 0.639,
+      "Indice HDW": 0.784,
+      "FWI canadien (brut)": 0.791,
+      "FWI calibré (FWI + saison + zone)": 0.821,
+      "IDF FireWatch": 0.822,
+      "taux_feu": 0.142
+    },
+    {
+      "annee_test": 2026,
+      "Score de vigilance (0-4)": 0.634,
+      "Indice HDW": 0.755,
+      "FWI canadien (brut)": 0.748,
+      "FWI calibré (FWI + saison + zone)": 0.816,
+      "IDF FireWatch": 0.822,
+      "taux_feu": 0.185
+    }
+  ],
+  "bootstrap": 2000
+}
