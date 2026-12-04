@@ -40,10 +40,28 @@ def suivi():
     age = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(f.derniere_maj_reussie).tz_convert("UTC")).total_seconds() / 3600
     d24 = det[det.age_h <= 24]
     fort = prev[prev.classe_danger.isin(["élevé", "très élevé"])]
+    # contexte : dernier feu connu, activité sur 30 jours comparée à la même période de l'année précédente, zone la plus exposée
+    ctx = requete("""SELECT max(observation_utc) FILTER (WHERE observation_utc <= CAST(:t AS timestamptz)) AS dernier,
+                            count(*) FILTER (WHERE observation_utc >  CAST(:t AS timestamptz) - interval '30 days'
+                                               AND observation_utc <= CAST(:t AS timestamptz)) AS n30,
+                            count(*) FILTER (WHERE observation_utc >  CAST(:t AS timestamptz) - interval '1 year 30 days'
+                                               AND observation_utc <= CAST(:t AS timestamptz) - interval '1 year') AS n30_an_passe
+                     FROM dwh.v_detection_retenue""", t=maintenant.isoformat()).iloc[0]
+    dernier = pd.Timestamp(ctx.dernier) if ctx.dernier is not None else None
+    jours_sans = (maintenant - dernier.tz_convert("UTC")).days if dernier is not None else None
+    auj = prev[prev.date_jour == prev.date_jour.min()].sort_values("p", ascending=False) if len(prev) else prev
     c = st.columns(4)
-    kpi(c[0], "Feux sur 24 heures", nombre(len(d24)), f"{nombre(d24.frp.sum(), 0)} MW cumulés", accent=len(d24) > 0)
-    kpi(c[1], "Feux sur 7 jours", nombre(len(det)), f"{det.zone_code.nunique()} zone(s) touchée(s)")
-    kpi(c[2], "Zones en danger élevé", nombre(fort.zone_code.nunique()), "aujourd'hui et 3 jours suivants", accent=len(fort) > 0)
+    kpi(c[0], "Feux sur 24 heures", nombre(len(d24)),
+        f"dernier feu : {dernier:%d/%m/%Y}, il y a {jours_sans} j" if (len(d24) == 0 and dernier is not None) else f"{nombre(d24.frp.sum(), 0)} MW cumulés",
+        accent=len(d24) > 0)
+    kpi(c[1], "Feux sur 30 jours", nombre(int(ctx.n30)), f"même période l'an dernier : {int(ctx.n30_an_passe)}",
+        variation=(100 * (ctx.n30 / ctx.n30_an_passe - 1)) if ctx.n30_an_passe else None, bon_si_baisse=True)
+    if len(auj):
+        z0 = auj.iloc[0]
+        kpi(c[2], "Zone la plus exposée aujourd'hui", nom_zone(z0.zone_code), f"{z0.p * 100:.0f} % · {z0.classe_danger} · {z0.facteur_principal}",
+            accent=z0.classe_danger in ("élevé", "très élevé"))
+    else:
+        kpi(c[2], "Zone la plus exposée aujourd'hui", "–", "pas de prévision disponible")
     kpi(c[3], "Fraîcheur des données", f"{nombre(age, 1)} h" if not demo else "rejeu",
         f"{int(f.nb_lots_en_echec)} lot(s) en échec · {pd.Timestamp.now(tz='UTC'):%H:%M} UTC")
 
