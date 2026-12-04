@@ -12,7 +12,7 @@ from lib.ui import ACCENT, COULEUR_CLASSE, date_longue, decision, entete, kpi, n
 
 p = entete("Surveillance temps réel",
            "La chaîne Talend J_TEMPS_REEL interroge NASA FIRMS (feux quasi temps réel, latence de 3 h environ) et Open-Meteo toutes les "
-           "30 minutes, recalcule les mesures et l'indice de danger. Cette page se met à jour seule chaque minute.")
+           "3 heures, recalcule les mesures et l'indice de danger. Cette page se met à jour seule chaque minute.")
 
 c1, c2 = st.columns([1, 3])
 demo = c1.toggle("Rejouer un épisode passé", value=False, help="Affiche la situation telle qu'elle était à une date passée, avec les données réelles de l'entrepôt.")
