@@ -6,6 +6,7 @@ import pydeck as pdk
 import streamlit as st
 
 from lib.db import requete
+from lib.idf import carte_zones
 from lib.geo import contour_tunisie, hex_rgb, nom_zone, zones_voronoi
 from lib.ui import ACCENT, COULEUR_CLASSE, date_longue, decision, entete, kpi, nombre, palette, pastille, source, style_carte
 
@@ -58,19 +59,18 @@ def suivi():
 
     g1, g2 = st.columns([3, 2])
     with g1:
-        _, fc = zones_voronoi()
-        det["r"] = det.age_h.apply(lambda a: 255 if a <= 24 else 110)
-        det["couleur"] = det.r.apply(lambda a: hex_rgb(ACCENT, a))
-        det["quand"] = det.observation_utc.apply(lambda t: f"{pd.Timestamp(t):%d/%m %H:%M} UTC")
-        couches = [pdk.Layer("GeoJsonLayer", fc, filled=False, stroked=True, get_line_color=hex_rgb(p["doux"], 150), line_width_min_pixels=1),
-                   pdk.Layer("ScatterplotLayer", det, get_position="[lon, lat]", get_radius=1500, radius_min_pixels=4, get_fill_color="couleur",
-                             stroked=True, get_line_color=hex_rgb(p["fond"], 255), line_width_min_pixels=1, pickable=True)]
-        ct = contour_tunisie()
-        if ct:
-            couches.insert(0, pdk.Layer("GeoJsonLayer", ct, filled=False, stroked=True, get_line_color=hex_rgb(p["doux"], 120), line_width_min_pixels=1))
-        st.pydeck_chart(pdk.Deck(layers=couches, map_style=style_carte(), initial_view_state=pdk.ViewState(latitude=36.75, longitude=9.6, zoom=7.2),
-                                 tooltip={"text": "{zone_code} · {quand}\nFRP {frp} MW · confiance {confiance_niveau}"}), height=420)
-        source("Points pleins : moins de 24 h. Points pâles : 1 à 7 jours.")
+        auj = prev[prev.date_jour == prev.date_jour.min()] if len(prev) else prev
+        if len(det):
+            pts, titre = det[["lat", "lon"]], "feux des 7 derniers jours"
+        else:
+            dern = requete("SELECT max(date_jour) AS d FROM dwh.v_detection_retenue WHERE observation_utc <= CAST(:t AS timestamptz)",
+                           t=maintenant.isoformat()).iloc[0].d
+            pts = requete("SELECT latitude::float8 AS lat, longitude::float8 AS lon FROM dwh.v_detection_retenue WHERE date_jour = :d", d=dern) \
+                if dern is not None else det[["lat", "lon"]]
+            titre = f"derniers feux détectés ({pd.Timestamp(dern):%d/%m/%Y})" if dern is not None else "aucun feu"
+        st.markdown(f"**Danger du jour et {titre}**")
+        carte_zones(auj, pts, hauteur=420, zoom=7.0)
+        source("Zones colorées par classe de danger du jour (Indice de Danger FireWatch). Points noirs : détections retenues.")
     with g2:
         st.markdown("**Danger prévu**")
         if len(prev):
