@@ -6,6 +6,7 @@ import pydeck as pdk
 import streamlit as st
 
 from lib.db import requete
+from lib.etat import bandeau, duree, etat_donnees, libelle_etat
 from lib.idf import carte_zones
 from lib.geo import contour_tunisie, hex_rgb, nom_zone, zones_voronoi
 from lib.ui import ACCENT, COULEUR_CLASSE, date_longue, decision, entete, kpi, nombre, palette, pastille, source, style_carte
@@ -24,6 +25,9 @@ if demo:
 @st.fragment(run_every="60s")
 def suivi():
     maintenant = pd.Timestamp(jour, tz="UTC") + pd.Timedelta(hours=14) if demo else pd.Timestamp.now(tz="UTC")
+    e = etat_donnees()
+    if not demo:
+        bandeau(e, "surveiller")
     f = requete("SELECT * FROM dwh.v_fraicheur").iloc[0]
     det = requete("""SELECT observation_utc, latitude::float8 AS lat, longitude::float8 AS lon, zone_code, frp_mw::float8 AS frp,
                             confiance_niveau, jour_nuit, flux_origine
@@ -37,7 +41,6 @@ def suivi():
     lots = requete("""SELECT job, flux, debut, statut, duree_s, lignes_lues, lignes_chargees, lignes_rejetees FROM dwh.v_kpi_technique
                       ORDER BY debut DESC LIMIT 12""")
 
-    age = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(f.derniere_maj_reussie).tz_convert("UTC")).total_seconds() / 3600
     d24 = det[det.age_h <= 24]
     fort = prev[prev.classe_danger.isin(["élevé", "très élevé"])]
     # contexte : dernier feu connu, activité sur 30 jours comparée à la même période de l'année précédente, zone la plus exposée
@@ -62,10 +65,17 @@ def suivi():
             accent=z0.classe_danger in ("élevé", "très élevé"))
     else:
         kpi(c[2], "Zone la plus exposée aujourd'hui", "–", "pas de prévision disponible")
-    kpi(c[3], "Fraîcheur des données", f"{nombre(age, 1)} h" if not demo else "rejeu",
-        f"{int(f.nb_lots_en_echec)} lot(s) en échec · {pd.Timestamp.now(tz='UTC'):%H:%M} UTC")
+    etat_txt, etat_coul = libelle_etat(e)
+    kpi(c[3], "Dernière collecte", duree(e["age_h"]) if not demo else "rejeu",
+        (f"<b style='color:{etat_coul}'>données {etat_txt.split(' (')[0]}</b> · " if not demo else "")
+        + f"{int(f.nb_lots_en_echec)} lot(s) en échec · vérifié à {pd.Timestamp.now(tz='UTC'):%H:%M} UTC",
+        accent=(not demo and e["niveau"] != "ok"))
 
-    if len(d24):
+    if not demo and e["niveau"] == "perime":
+        decision("Situation", "<b>Surveillance impossible depuis ce tableau : la chaîne de collecte ne tourne plus</b> "
+                 f"(dernière exécution réussie il y a {duree(e['age_h'])}). L'absence de feu affichée ne prouve rien : "
+                 "relancer la chaîne avant toute conclusion.")
+    elif len(d24):
         z = d24.groupby("zone_code").size().sort_values(ascending=False)
         decision("Action immédiate", f"{len(d24)} feu(x) actif(s) détecté(s) en 24 h, principalement en <b>{nom_zone(z.index[0])}</b>. "
                  "Vérifier sur place les détections de confiance élevée et informer la protection civile du secteur.")
@@ -73,7 +83,8 @@ def suivi():
         decision("Action préventive", "Aucun feu actif en 24 h, mais danger élevé prévu en "
                  + ", ".join(f"<b>{nom_zone(z)}</b>" for z in fort.zone_code.unique()) + " : maintenir les patrouilles.")
     else:
-        decision("Situation", "Aucun feu actif détecté en 24 h et aucun danger élevé prévu : surveillance normale.")
+        depuis = f" Dernier feu détecté le {dernier:%d/%m/%Y} ({jours_sans} jours)." if (dernier is not None and jours_sans) else ""
+        decision("Situation", "Aucun feu actif détecté en 24 h et aucun danger élevé prévu : surveillance normale." + depuis)
 
     g1, g2 = st.columns([3, 2])
     with g1:
@@ -103,7 +114,7 @@ def suivi():
         else:
             st.caption("Pas de prévision disponible pour cette date.")
         st.markdown("**Dernières exécutions de la chaîne**")
-        st.dataframe(lots.assign(debut=pd.to_datetime(lots.debut).dt.strftime("%d/%m %H:%M")), hide_index=True, use_container_width=True, height=240,
+        st.dataframe(lots.assign(debut=pd.to_datetime(lots.debut).dt.strftime("%d/%m %H:%M")), hide_index=True, width="stretch", height=240,
                      column_config={"job": "Job", "flux": "Flux", "debut": "Début (UTC)", "statut": "Statut", "duree_s": "Durée (s)",
                                     "lignes_lues": "Lues", "lignes_chargees": "Chargées", "lignes_rejetees": "Rejetées"})
 

@@ -8510,6 +8510,8 @@ valide = null;
 rejet = null;
 
 
+/* FW-PATCH filtre valide/rejet */
+if (Var.cause == null) {
 // # Output table : 'valide'
 valide_tmp.nk = Var.nk;
 valide_tmp.date_key = FireRoutines.dateKey(FireRoutines.horodatage(row1.acq_date, row1.acq_time));
@@ -8543,6 +8545,15 @@ valide_tmp.surface_pixel_km2 = FireRoutines.produit(FireRoutines.dec(row1.scan),
 valide_tmp.densite_frp_mw_km2 = FireRoutines.ratio(FireRoutines.dec(row1.frp), FireRoutines.produit(FireRoutines.dec(row1.scan), FireRoutines.dec(row1.track)));
 valide_tmp.ecart_ti4_ti5_k = FireRoutines.difference(FireRoutines.dec(row1.bright_ti4), FireRoutines.dec(row1.bright_ti5));
 valide = valide_tmp;
+} else {
+// # Output table : 'rejet' (cause renseignée)
+rejet_tmp.lot_id = row1.lot_id;
+rejet_tmp.job = "J2";
+rejet_tmp.cible = "f_detection";
+rejet_tmp.cause = Var.cause;
+rejet_tmp.ligne_brute = String.join(";", row1.latitude, row1.longitude, row1.acq_date, row1.acq_time, row1.confidence, row1.bright_ti4, row1.frp, row1.daynight, row1.type);
+rejet = rejet_tmp;
+}
 // ###### START REJECTS ##### 
 // ###############################
 

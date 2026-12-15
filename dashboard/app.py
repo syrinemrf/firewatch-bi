@@ -6,14 +6,13 @@ Thème : clair par défaut ; le thème sombre se choisit dans le menu Paramètre
 """
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 ICI = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="FireWatch BI", page_icon=str(ICI / "assets/logo/favicon_64.png"), layout="wide", initial_sidebar_state="expanded")
 
-from lib.db import requete  # noqa: E402
+from lib.etat import etat_donnees, libelle_etat  # noqa: E402
 from lib.ui import palette, sombre  # noqa: E402
 
 pages = {
@@ -39,16 +38,20 @@ with st.sidebar:
     st.markdown(f"<div style='color:{p['doux']};font-size:.82rem;margin-bottom:.6rem'>Feux de végétation et météo · nord de la Tunisie</div>",
                 unsafe_allow_html=True)
     try:
-        r = requete("SELECT derniere_maj_reussie, derniere_detection, derniere_reanalyse, nb_lots_en_echec FROM dwh.v_fraicheur").iloc[0]
-        age = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(r.derniere_maj_reussie).tz_convert("UTC")).total_seconds() / 3600
-        etat = "à jour" if age < 2 else f"dernière mise à jour il y a {age:.0f} h"
+        e = etat_donnees()
+        texte, couleur = libelle_etat(e)
+        fin = f"{e['fin_meteo']:%d/%m/%Y}" if e["fin_meteo"] else "–"
+        feu = (f"{e['derniere_detection']:%d/%m/%Y} (il y a {e['jours_sans_feu']} j)" if e["jours_sans_feu"] else
+               f"{e['derniere_detection']:%d/%m/%Y %H:%M} UTC") if e["derniere_detection"] is not None else "–"
         st.markdown(f"<div style='font-size:.8rem;line-height:1.7;color:{p['doux']}'>"
-                    f"Chaîne de données : <b style='color:{p['texte']}'>{etat}</b><br>"
-                    f"Mise à jour : {pd.Timestamp(r.derniere_maj_reussie):%d/%m/%Y %H:%M} UTC<br>"
-                    f"Dernière détection : {pd.Timestamp(r.derniere_detection):%d/%m/%Y}<br>"
-                    f"Météo réanalysée jusqu'au {pd.Timestamp(r.derniere_reanalyse):%d/%m/%Y}</div>", unsafe_allow_html=True)
-    except Exception as e:
-        st.error(f"Base de données injoignable ({e.__class__.__name__}).")
+                    f"Données : <b style='color:{couleur}'>● {texte}</b><br>"
+                    f"Mise à jour : {e['maj']:%d/%m/%Y %H:%M} UTC<br>"
+                    f"Dernier feu détecté : {feu}<br>"
+                    f"Météo disponible jusqu'au {fin}"
+                    + (f"<br><b style='color:#8C1C13'>{e['lots_en_echec']} lot(s) en échec</b>" if e["lots_en_echec"] else "")
+                    + "</div>", unsafe_allow_html=True)
+    except Exception as ex:
+        st.error(f"Base de données injoignable ({ex.__class__.__name__}).")
     st.divider()
     st.caption("Sources : NASA FIRMS (VIIRS S-NPP 375 m), Open-Meteo (ERA5, ECMWF IFS), modèle FireSpreadNet (U-Net + Attention). "
                "Chaîne ETL Talend Open Studio, entrepôt PostgreSQL. Indice de Danger FireWatch calibré sur 2024-2025, testé sur 2026.")

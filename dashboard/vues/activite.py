@@ -5,6 +5,7 @@ import pydeck as pdk
 import streamlit as st
 
 from lib.db import requete
+from lib.etat import etat_donnees
 from lib.geo import NOMS_ZONES, contour_tunisie, hex_rgb, nom_zone, zones_voronoi
 from lib.ui import MOIS, ACCENT, NEUTRE, entete, figure, kpi, nombre, note, palette, source, style_carte
 
@@ -22,6 +23,12 @@ per = f3.select_slider("Mois", options=list(range(1, 13)), value=(1, 12),
                        format_func=lambda m: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][m - 1])
 d = det[(det.annee == an) & det.zone_code.isin(zs) & det.mois.between(*per)]
 d0 = det[(det.annee == an - 1) & det.zone_code.isin(zs) & det.mois.between(*per)]
+# année en cours : on compare à la même période de l'année précédente (sinon l'écart mélange année partielle et année complète)
+maj = etat_donnees()["maj"]
+en_cours = maj is not None and an == maj.year
+if en_cours:
+    d0 = d0[d0.date_jour.dt.strftime("%m%d") <= f"{maj:%m%d}"]
+ref0 = f"{an - 1} au {maj:%d/%m}" if en_cours else str(an - 1)
 
 
 def var(a, b):
@@ -29,8 +36,8 @@ def var(a, b):
 
 
 c = st.columns(4)
-kpi(c[0], "Détections retenues", nombre(len(d)), f"{an - 1} : {nombre(len(d0))}", accent=True, variation=var(len(d), len(d0)), bon_si_baisse=True)
-kpi(c[1], "Jours avec au moins un feu", nombre(d.date_jour.nunique()), f"{an - 1} : {nombre(d0.date_jour.nunique())}",
+kpi(c[0], "Détections retenues", nombre(len(d)), f"{ref0} : {nombre(len(d0))}", accent=True, variation=var(len(d), len(d0)), bon_si_baisse=True)
+kpi(c[1], "Jours avec au moins un feu", nombre(d.date_jour.nunique()), f"{ref0} : {nombre(d0.date_jour.nunique())}",
     variation=var(d.date_jour.nunique(), d0.date_jour.nunique()), bon_si_baisse=True)
 kpi(c[2], "Puissance radiative médiane", f"{nombre(d.frp.median(), 1)} MW", "par détection (FRP)")
 kpi(c[3], "Détections de nuit", f"{nombre(100 * d.est_nuit.mean() if len(d) else 0)} %", "feux actifs après le coucher du soleil")
@@ -92,7 +99,7 @@ mj["date_jour"] = pd.to_datetime(mj.date_jour)
 top = top.merge(mj, on=["date_jour", "zone_code"], how="left")
 st.dataframe(top.assign(date_jour=top.date_jour.dt.strftime("%d/%m/%Y"), zone_code=top.zone_code.map(nom_zone),
                         probabilite_feu=100 * top.probabilite_feu.astype(float)),
-             hide_index=True, use_container_width=True,
+             hide_index=True, width="stretch",
              column_config={"date_jour": "Date", "zone_code": "Zone", "detections": "Détections",
                             "frp_total_mw": st.column_config.NumberColumn("FRP totale (MW)", format="%.0f"),
                             "frp_max_mw": st.column_config.NumberColumn("FRP max (MW)", format="%.1f"),

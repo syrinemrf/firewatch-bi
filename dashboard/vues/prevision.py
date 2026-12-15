@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from lib.db import requete
+from lib.etat import bandeau
 from lib.geo import nom_zone
 from lib.idf import MODELE, carte_zones, decomposition, previsions
 from lib.ui import (nombre, ACCENT, CLASSES, COULEUR_CLASSE, EAU, NEUTRE, date_longue, decision, entete, figure, note, palette, pastille,
@@ -13,8 +14,9 @@ df, ref = previsions()
 p = entete("Prévision du danger de feu",
            "Indice de Danger FireWatch (IDF) : probabilité qu'au moins un feu soit détecté dans une zone un jour donné, "
            "calculée chaque jour dans le job Talend J3 à partir de la météo prévue. Contribution originale du projet.")
+bandeau(contexte="planifier")
 
-jours = sorted(d for d in df.date_jour.unique() if d >= ref)[:4]
+jours =sorted(d for d in df.date_jour.unique() if d >= ref)[:4]
 choix = st.segmented_control("Jour", jours, default=jours[min(1, len(jours) - 1)],
                              format_func=lambda d: ("aujourd'hui" if d == ref else date_longue(d)))
 choix = choix or jours[0]
@@ -112,8 +114,14 @@ with e3:
                       yaxis_title="part des jours à feu couverts (%)", legend=dict(orientation="h", y=1.1, x=0))
     figure(fig, 320)
 
+tb = requete("""SELECT (annee >= 2026) AS test, avg(jour_avec_feu::int)::float8 AS taux, avg(probabilite_feu)::float8 AS annonce
+                 FROM dwh.v_jour_zone WHERE statut_meteo <> 'PREVISION' AND probabilite_feu IS NOT NULL GROUP BY 1""").set_index("test")
+t_app, t_test = (tb.loc[False, "taux"] if False in tb.index else None), (tb.loc[True, "taux"] if True in tb.index else None)
+sens = ("sous-estimé" if (t_test or 0) > tb.loc[True, "annonce"] else "surestimé") if t_test is not None else "suivi"
 decision("Comment l'utiliser", "Classe <b>élevé</b> ou <b>très élevé</b> (probabilité ≥ 30 %) : patrouilles et moyens pré-positionnés. "
-         "Classe <b>modéré</b> : vigilance renforcée, interdiction des brûlages. En 2026, la probabilité annoncée a "
-         f"sous-estimé la fréquence réelle (taux de base 18,9 % contre 11,9 % en 2024-2025) : l'indice classe bien les jours mais "
-         f"doit être recalibré chaque année. Score de Brier {nombre(MODELE['brier'], 3)} contre {nombre(MODELE['brier_reference'], 3)} pour la climatologie "
+         "Classe <b>modéré</b> : vigilance renforcée, interdiction des brûlages. "
+         + (f"Depuis 2026, la probabilité annoncée a {sens} la fréquence réelle (jours-zone avec feu : {nombre(100 * t_test, 1)} % "
+            f"contre {nombre(100 * t_app, 1)} % en 2024-2025) : l'indice classe bien les jours mais doit être recalibré chaque année. "
+            if t_test is not None and t_app is not None else "")
+         + f"Score de Brier {nombre(MODELE['brier'], 3)} contre {nombre(MODELE['brier_reference'], 3)} pour la climatologie "
          f"(gain de {100 * (1 - MODELE['brier'] / MODELE['brier_reference']):.0f} %).")

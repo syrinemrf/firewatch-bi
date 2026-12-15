@@ -5159,7 +5159,7 @@ int count_tDBOutput_1=0;
 // # Vars initialization
 class  Var__tMap_1__Struct  {
 	String cause;
-	int dk;
+	Integer dk;
 	Double tmax;
 	Double hmin;
 	Double vent;
@@ -5468,6 +5468,8 @@ valide = null;
 rejet = null;
 
 
+/* FW-PATCH filtre valide/rejet */
+if (Var.cause == null) {
 // # Output table : 'valide'
 valide_tmp.zone_code = row1.zone_code.trim();
 valide_tmp.date_key = Var.dk;
@@ -5501,6 +5503,15 @@ valide_tmp.classe_danger = FireRoutines.classeDanger(FireRoutines.probabiliteFeu
 valide_tmp.facteur_principal = FireRoutines.facteurPrincipal(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs);
 valide_tmp.contribution_principale = FireRoutines.contributionPrincipale(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs);
 valide = valide_tmp;
+} else {
+// # Output table : 'rejet' (cause renseignée)
+rejet_tmp.lot_id = row1.lot_id;
+rejet_tmp.job = "J3";
+rejet_tmp.cible = "f_meteo_jour";
+rejet_tmp.cause = Var.cause;
+rejet_tmp.ligne_brute = String.join(";", row1.zone_code, row1.date_utc, row1.temperature_2m_max, row1.temperature_2m_min, row1.relative_humidity_2m_min, row1.precipitation_sum, row1.wind_speed_10m_max, row1.wind_direction_10m_dominant, row1.statut_meteo);
+rejet = rejet_tmp;
+}
 // ###### START REJECTS ##### 
 // ###############################
 

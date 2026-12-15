@@ -1,1 +1,6 @@
-latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_ti5,frp,daynight,flux_nasa
+latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_ti5,frp,daynight,type,flux_nasa
+36.67696,9.92114,299.54,0.43,0.46,2026-11-01,58,N,VIIRS,n,2.0NRT,282.18,0.63,N,,NRT
+36.77752,10.20183,297.75,0.42,0.45,2026-11-01,58,N,VIIRS,n,2.0NRT,284.8,0.63,N,,NRT
+36.63506,9.2099,336.55,0.48,0.4,2026-11-01,1218,N,VIIRS,n,2.0NRT,294.33,7.54,D,,NRT
+36.78428,9.92606,339.69,0.5,0.49,2026-11-02,1159,N,VIIRS,n,2.0NRT,293.16,5.54,D,,NRT
+36.78617,9.92867,337.44,0.5,0.49,2026-11-02,1159,N,VIIRS,n,2.0NRT,292.6,3.9,D,,NRT

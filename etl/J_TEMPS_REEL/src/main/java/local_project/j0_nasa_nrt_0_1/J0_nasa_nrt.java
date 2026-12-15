@@ -495,10 +495,10 @@ for (java.time.LocalDate d = debut; !d.isAfter(aujourdhui); d = d.plusDays(5)) {
         for (int i = 0; i < lignes.length; i++) {
             String l = lignes[i].trim();
             if (l.isEmpty()) { continue; }
-            if (i == 0) { if (entete == null) { entete = l + ",flux_nasa"; } continue; }
+            if (i == 0) { if (entete == null) { entete = l + ",type,flux_nasa"; } continue; }
             String[] v = l.split(",", -1);
             if (v.length < 7) { continue; }
-            lignesParCle.put(v[0] + "|" + v[1] + "|" + v[5] + "|" + v[6], l + ",NRT");  // la version la plus recente remplace l'ancienne
+            lignesParCle.put(v[0] + "|" + v[1] + "|" + v[5] + "|" + v[6], l + ",,NRT");  // la version la plus recente remplace l'ancienne
             recues++;
         }
         ok++;

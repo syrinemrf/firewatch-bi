@@ -5947,6 +5947,8 @@ valide = null;
 rejet = null;
 
 
+/* FW-PATCH filtre valide/rejet */
+if (Var.cause == null) {
 // # Output table : 'valide'
 valide_tmp.execution_code = row1.execution_code.trim();
 valide_tmp.indice_pas = FireRoutines.entier(row1.indice_pas);
@@ -5976,6 +5978,15 @@ valide_tmp.lot_id = row1.lot_id;
 valide_tmp.export_brut_uri = row1.fichier_source;
 valide_tmp.geojson_uri = row1.geojson_uri;
 valide = valide_tmp;
+} else {
+// # Output table : 'rejet' (cause renseignée)
+rejet_tmp.lot_id = row1.lot_id;
+rejet_tmp.job = "J5";
+rejet_tmp.cible = "f_simulation_pas";
+rejet_tmp.cause = Var.cause;
+rejet_tmp.ligne_brute = String.join(";", row1.execution_code, row1.indice_pas, row1.date_ref, row1.zone_depart_code, row1.scenario_code);
+rejet = rejet_tmp;
+}
 // ###### START REJECTS ##### 
 // ###############################
 
