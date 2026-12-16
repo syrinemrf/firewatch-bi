@@ -1,0 +1,123 @@
+table Simulations
+	lineageTag: 5a26693a-8471-5654-bd4a-b281ca06e9ec
+
+	column execution_code
+		dataType: string
+		isHidden
+		lineageTag: 11d8b34b-c73c-5143-bad8-718b35f47369
+		summarizeBy: none
+		sourceColumn: execution_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_code
+		dataType: string
+		lineageTag: c305ab5b-ec13-56cc-be2a-92d765fa609f
+		summarizeBy: none
+		sourceColumn: scenario_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_libelle
+		dataType: string
+		lineageTag: 708765e7-e055-59c9-9afe-50fdee174741
+		summarizeBy: none
+		sourceColumn: scenario_libelle
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone_depart
+		dataType: string
+		lineageTag: 3621e8aa-7284-5403-abb2-0e958812c634
+		summarizeBy: none
+		sourceColumn: zone_depart
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_ref
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b32546f1-c2b4-5afb-b663-a88faf7017cb
+		summarizeBy: none
+		sourceColumn: date_ref
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column nb_detections_depart
+		dataType: int64
+		formatString: 0
+		lineageTag: e90137b6-957c-54ca-9e92-f0c4da632131
+		summarizeBy: none
+		sourceColumn: nb_detections_depart
+
+		annotation SummarizationSetBy = Automatic
+
+	column surface_finale_ha
+		dataType: double
+		formatString: #,0
+		lineageTag: e76042a6-2620-511c-a103-5fa76df6c67c
+		summarizeBy: none
+		sourceColumn: surface_finale_ha
+
+		annotation SummarizationSetBy = Automatic
+
+	column facteur_croissance_final
+		dataType: double
+		formatString: 0.0
+		lineageTag: 51db87a1-131b-5636-bacd-b368dfe08e0e
+		summarizeBy: none
+		sourceColumn: facteur_croissance_final
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_max_km
+		dataType: double
+		formatString: 0.0
+		lineageTag: ec12c71f-b8e0-5371-ac4a-e6153acac5fe
+		summarizeBy: none
+		sourceColumn: distance_max_km
+
+		annotation SummarizationSetBy = Automatic
+
+	column perimetre_km
+		dataType: double
+		formatString: 0.0
+		lineageTag: 689b9b3c-12f1-5d9f-b3b7-529406417370
+		summarizeBy: none
+		sourceColumn: perimetre_km
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour_extinction
+		dataType: int64
+		formatString: 0
+		lineageTag: 04d85e44-6afe-52d2-8388-d8baf7338739
+		summarizeBy: none
+		sourceColumn: jour_extinction
+
+		annotation SummarizationSetBy = Automatic
+
+	column depart
+		dataType: string
+		lineageTag: bf2b143a-8c65-5d5a-938d-936b012c3ce9
+		summarizeBy: none
+		sourceColumn: depart
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Simulations = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_simulation_resume"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"execution_code", "scenario_code", "scenario_libelle", "zone_depart", "date_ref", "nb_detections_depart", "surface_finale_ha", "facteur_croissance_final", "distance_max_km", "perimetre_km", "jour_extinction"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"date_ref", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"execution_code", type text}, {"scenario_code", type text}, {"scenario_libelle", type text}, {"zone_depart", type text}, {"nb_detections_depart", Int64.Type}, {"surface_finale_ha", type number}, {"facteur_croissance_final", type number}, {"distance_max_km", type number}, {"perimetre_km", type number}, {"jour_extinction", Int64.Type}}),
+				    Ajout0 = Table.AddColumn(Types, "depart", each Date.ToText([date_ref], "dd/MM/yyyy") & " · " & [zone_depart], type text)
+				in
+				    Ajout0
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,55 @@
+table Fraicheur
+	lineageTag: f92e48ef-6b4f-59d3-b828-1221ad729e34
+
+	column derniere_maj_reussie
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 362de545-a63c-5279-9d03-4eb5438b75be
+		summarizeBy: none
+		sourceColumn: derniere_maj_reussie
+
+		annotation SummarizationSetBy = Automatic
+
+	column derniere_detection
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: c55e21cf-c27c-51af-a144-1e4124b1323b
+		summarizeBy: none
+		sourceColumn: derniere_detection
+
+		annotation SummarizationSetBy = Automatic
+
+	column derniere_reanalyse
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: aa535660-ddf2-51e1-bc6a-0b21c4d926ca
+		summarizeBy: none
+		sourceColumn: derniere_reanalyse
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column nb_lots_en_echec
+		dataType: int64
+		formatString: 0
+		lineageTag: 85f3a381-3eb6-56f2-a372-61d1aead5d2e
+		summarizeBy: none
+		sourceColumn: nb_lots_en_echec
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Fraicheur = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_fraicheur"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"derniere_maj_reussie", "derniere_detection", "derniere_reanalyse", "nb_lots_en_echec"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"derniere_maj_reussie", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}, {"derniere_detection", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    TypesDates = Table.TransformColumns(Heures, {{"derniere_reanalyse", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_lots_en_echec", Int64.Type}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

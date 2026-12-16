@@ -1,0 +1,106 @@
+table Dates
+	lineageTag: cdf8d22b-01ed-5e0f-af94-b37a744fbc5a
+	dataCategory: Time
+
+	column date_jour
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 123246e1-5ad7-5722-ba89-f77efd43e4a0
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 086a7453-5fbb-50d0-a021-b5128f4a776f
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre
+		dataType: int64
+		formatString: 0
+		lineageTag: 590a0505-0cb7-5df7-b56a-0fc6b13a4747
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column mois
+		dataType: int64
+		formatString: 0
+		lineageTag: ac05b276-dfea-537e-ae85-742d6699e3f6
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom_mois
+		dataType: string
+		lineageTag: d0725b34-89cf-5dba-b95c-67a58ea70fc7
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour_mois
+		dataType: int64
+		formatString: 0
+		lineageTag: abdb44e0-028c-5248-b8c7-479ab5a3c004
+		summarizeBy: none
+		sourceColumn: jour_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour
+		dataType: string
+		lineageTag: a1ea5f08-f509-5b40-8ee9-bb4f8d44063e
+		summarizeBy: none
+		sourceColumn: jour
+		sortByColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+	column mois_annee
+		dataType: string
+		lineageTag: 859952a0-289e-5f75-a4ce-6470b96a3b77
+		summarizeBy: none
+		sourceColumn: mois_annee
+		sortByColumn: cle_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_mois
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 10f24f98-8394-55e5-9875-f6f124af854b
+		summarizeBy: none
+		sourceColumn: cle_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dates = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="d_date"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"date_jour", "annee", "trimestre", "mois", "nom_mois", "jour_mois"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"date_jour", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"annee", Int64.Type}, {"trimestre", Int64.Type}, {"mois", Int64.Type}, {"nom_mois", type text}, {"jour_mois", Int64.Type}}),
+				    Filtre = Table.SelectRows(Types, each [date_jour] <= Date.AddDays(Date.From(DateTimeZone.UtcNow()), 20)),
+				    Ajout0 = Table.AddColumn(Filtre, "jour", each Date.ToText([date_jour], "ddd dd/MM/yy", "fr-FR"), type text),
+				    Ajout1 = Table.AddColumn(Ajout0, "mois_annee", each Date.ToText([date_jour], "MMM yyyy", "fr-FR"), type text),
+				    Ajout2 = Table.AddColumn(Ajout1, "cle_mois", each [annee] * 100 + [mois], Int64.Type)
+				in
+				    Ajout2
+
+	annotation PBI_ResultType = Table

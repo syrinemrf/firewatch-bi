@@ -1,0 +1,11 @@
+expression Serveur = "ep-royal-wave-bewv1q0q-pooler.c-9.us-east-2.aws.neon.tech" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: f39cbd4f-640a-59b2-83ac-60bc8d39cb3a
+	queryGroup: Parametres
+
+	annotation PBI_ResultType = Text
+
+expression Base = "neondb" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 1abc5bfd-186d-55ef-b0a0-7fade75ee4a3
+	queryGroup: Parametres
+
+	annotation PBI_ResultType = Text

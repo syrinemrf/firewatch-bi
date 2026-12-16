@@ -1,0 +1,59 @@
+table Controles
+	lineageTag: 4754fe89-912d-5e42-8562-4c9890316f6d
+
+	column controle
+		dataType: string
+		lineageTag: 3151ed06-1c41-55e3-8997-10971938f59c
+		summarizeBy: none
+		sourceColumn: controle
+
+		annotation SummarizationSetBy = Automatic
+
+	column execute_le
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 4fc28666-01e1-5a72-8f5a-cd346b2a7df9
+		summarizeBy: none
+		sourceColumn: execute_le
+
+		annotation SummarizationSetBy = Automatic
+
+	column ecarts
+		dataType: int64
+		formatString: 0
+		lineageTag: 51b1cba8-a93e-5ae8-b8ac-872c0d60458a
+		summarizeBy: none
+		sourceColumn: ecarts
+
+		annotation SummarizationSetBy = Automatic
+
+	column total
+		dataType: int64
+		formatString: #,0
+		lineageTag: 86b7af8e-6386-54f3-ae64-c1765b4fd5ea
+		summarizeBy: none
+		sourceColumn: total
+
+		annotation SummarizationSetBy = Automatic
+
+	column statut
+		dataType: string
+		lineageTag: 54c619ca-e5f4-5f19-83b0-9cafd7ec475f
+		summarizeBy: none
+		sourceColumn: statut
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Controles = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_controle_qualite"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"controle", "execute_le", "ecarts", "total", "statut"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"execute_le", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Types = Table.TransformColumnTypes(Heures, {{"controle", type text}, {"ecarts", Int64.Type}, {"total", Int64.Type}, {"statut", type text}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

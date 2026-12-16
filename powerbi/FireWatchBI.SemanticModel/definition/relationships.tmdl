@@ -1,0 +1,23 @@
+relationship 022253fa-9d0a-5b81-9026-32c6e1cf530f
+	fromColumn: Detections.date_jour
+	toColumn: Dates.date_jour
+
+relationship 7cdfa950-b89e-52f0-beda-d9d268c9be76
+	fromColumn: Detections.zone_code
+	toColumn: Zones.zone_code
+
+relationship ba1025b8-30ba-56e7-b0f3-bbd96fbb2b6c
+	fromColumn: JourZone.date_jour
+	toColumn: Dates.date_jour
+
+relationship 02de4714-dede-50cd-9787-e2661d8558e3
+	fromColumn: JourZone.zone_code
+	toColumn: Zones.zone_code
+
+relationship 0aea68b3-b592-52d0-a7e8-4cb06951f6b0
+	fromColumn: SimulationPas.execution_code
+	toColumn: Simulations.execution_code
+
+relationship f1f2dfa0-a226-5cb4-aba0-e37edbe2a912
+	fromColumn: SimulationShap.execution_code
+	toColumn: Simulations.execution_code

@@ -1,0 +1,69 @@
+table Rejets
+	lineageTag: ca3393a0-5962-5719-a7a8-5add1f838583
+
+	column rejet_id
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: cd9d443e-0491-574a-9b96-e60321597dfd
+		summarizeBy: none
+		sourceColumn: rejet_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column lot_id
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: f0b2d3a5-24a6-5e83-bac1-17cc7555b793
+		summarizeBy: none
+		sourceColumn: lot_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column job
+		dataType: string
+		lineageTag: 546fc0c6-04a3-54a4-9ed6-f5ba660042f0
+		summarizeBy: none
+		sourceColumn: job
+
+		annotation SummarizationSetBy = Automatic
+
+	column cible
+		dataType: string
+		lineageTag: d3b70663-1fff-58b0-a82e-28014599fcbd
+		summarizeBy: none
+		sourceColumn: cible
+
+		annotation SummarizationSetBy = Automatic
+
+	column cause
+		dataType: string
+		lineageTag: 66db902b-cffd-5d24-b65d-f0d6dbe01125
+		summarizeBy: none
+		sourceColumn: cause
+
+		annotation SummarizationSetBy = Automatic
+
+	column rejete_le
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 88f3311f-4061-5511-9e0b-c70ec04889ae
+		summarizeBy: none
+		sourceColumn: rejete_le
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Rejets = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="ops", Item="rejet"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"rejet_id", "lot_id", "job", "cible", "cause", "rejete_le"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"rejete_le", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Types = Table.TransformColumnTypes(Heures, {{"rejet_id", Int64.Type}, {"lot_id", Int64.Type}, {"job", type text}, {"cible", type text}, {"cause", type text}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

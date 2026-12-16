@@ -1,7 +1,13 @@
+secrets/
+data/
 __pycache__/
 *.pyc
+*.log
 .streamlit/secrets.toml
 dashboard/.streamlit/secrets.toml
-journal_temps_reel.txt
-secrets/
-*.log
+_hors_projet/
+firewatch_bi_dump.sql
+deploy/J_TEMPS_REEL/
+deploy/lib/
+deploy/*.zip
+deploy/jobInfo.properties

@@ -1,0 +1,71 @@
+{
+  "name": "FireWatch",
+  "dataColors": [
+    "#B4441B",
+    "#3B7E8C",
+    "#F2A600",
+    "#6B8E23",
+    "#8E5EA2",
+    "#5A6B7B",
+    "#EE7FAC",
+    "#257DE0",
+    "#00B894",
+    "#99301F"
+  ],
+  "foreground": "#2B2B2B",
+  "background": "#FFFFFF",
+  "tableAccent": "#B4441B",
+  "good": "#2E7D5B",
+  "neutral": "#C77700",
+  "bad": "#B3261E",
+  "maximum": "#6B1A12",
+  "center": "#D46F33",
+  "minimum": "#F3D9C4",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#2B2B2B"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#2B2B2B"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#2B2B2B"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#2B2B2B"
+    }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F6F3EF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F6F3EF"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

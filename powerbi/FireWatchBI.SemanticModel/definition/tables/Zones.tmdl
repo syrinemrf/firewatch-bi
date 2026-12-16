@@ -1,0 +1,62 @@
+table Zones
+	lineageTag: 933f8cf9-0a7b-5ae2-ba0c-bc5d8eabbf85
+
+	column zone_code
+		dataType: string
+		lineageTag: 1bd887e5-ab26-5fd1-8b24-54d555b09d52
+		summarizeBy: none
+		sourceColumn: zone_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude_meteo
+		dataType: double
+		formatString: 0.00
+		dataCategory: Latitude
+		lineageTag: b16bc526-81ae-5063-842a-c877c2509914
+		summarizeBy: none
+		sourceColumn: latitude_meteo
+
+		annotation SummarizationSetBy = Automatic
+
+	column longitude_meteo
+		dataType: double
+		formatString: 0.00
+		dataCategory: Longitude
+		lineageTag: 70baaa41-68fd-5a0a-8773-6ec1ec90e9e9
+		summarizeBy: none
+		sourceColumn: longitude_meteo
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom
+		dataType: string
+		lineageTag: f381f886-4708-5fa4-8fda-8fb2317cd66d
+		summarizeBy: none
+		sourceColumn: nom
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone
+		dataType: string
+		lineageTag: e1c5e34a-fddf-5cb1-b1fa-82129315805d
+		summarizeBy: none
+		sourceColumn: zone
+		sortByColumn: zone_code
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Zones = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="d_zone"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"zone_code", "latitude_meteo", "longitude_meteo"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"zone_code", type text}, {"latitude_meteo", type number}, {"longitude_meteo", type number}}),
+				    Ajout0 = Table.AddColumn(Types, "nom", each if [zone_code] = "N1" then "Jendouba sud" else if [zone_code] = "N2" then "Béja" else if [zone_code] = "N3" then "Nabeul ouest" else if [zone_code] = "N4" then "Jendouba nord" else if [zone_code] = "N5" then "Bizerte" else if [zone_code] = "N6" then "Cap Bon" else [zone_code], type text),
+				    Ajout1 = Table.AddColumn(Ajout0, "zone", each [zone_code] & " · " & [nom], type text)
+				in
+				    Ajout1
+
+	annotation PBI_ResultType = Table

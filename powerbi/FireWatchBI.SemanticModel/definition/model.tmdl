@@ -1,0 +1,31 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup Parametres
+
+	annotation PBI_QueryGroupOrder = 0
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Serveur", "Base", "Dates", "Zones", "Detections", "JourZone", "Fiabilite", "Simulations", "SimulationPas", "SimulationShap", "Fraicheur", "Lots", "Rejets", "Controles", "QualiteDetections", "Mesures"]
+
+ref table Dates
+ref table Zones
+ref table Detections
+ref table JourZone
+ref table Fiabilite
+ref table Simulations
+ref table SimulationPas
+ref table SimulationShap
+ref table Fraicheur
+ref table Lots
+ref table Rejets
+ref table Controles
+ref table QualiteDetections
+ref table Mesures

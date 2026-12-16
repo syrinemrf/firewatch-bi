@@ -1,0 +1,68 @@
+table SimulationShap
+	lineageTag: 8db8b333-a9e8-5b23-95e8-a09a3b88e337
+
+	column execution_code
+		dataType: string
+		isHidden
+		lineageTag: d5bc5a49-641a-5fee-aac5-391ed1b98591
+		summarizeBy: none
+		sourceColumn: execution_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column libelle
+		dataType: string
+		lineageTag: 7fd8bf3b-0be4-5d94-adcd-82cc8952c695
+		summarizeBy: none
+		sourceColumn: libelle
+
+		annotation SummarizationSetBy = Automatic
+
+	column valeur_entree
+		dataType: double
+		formatString: 0.0
+		lineageTag: b509a254-5b13-5acb-827a-70f32da4b339
+		summarizeBy: none
+		sourceColumn: valeur_entree
+
+		annotation SummarizationSetBy = Automatic
+
+	column shap_ha
+		dataType: double
+		formatString: #,0
+		lineageTag: af96b99f-0cd4-5b11-8bf9-c84314f2246f
+		summarizeBy: none
+		sourceColumn: shap_ha
+
+		annotation SummarizationSetBy = Automatic
+
+	column abs_shap_ha
+		dataType: double
+		formatString: #,0
+		lineageTag: d1d7a643-ccca-5788-ad3a-47a36a8cbd6c
+		summarizeBy: none
+		sourceColumn: abs_shap_ha
+
+		annotation SummarizationSetBy = Automatic
+
+	column rang
+		dataType: int64
+		formatString: 0
+		lineageTag: 66c7e162-da42-5bf0-8a16-dbdd1d73a045
+		summarizeBy: none
+		sourceColumn: rang
+
+		annotation SummarizationSetBy = Automatic
+
+	partition SimulationShap = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_simulation_shap"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"execution_code", "libelle", "valeur_entree", "shap_ha", "abs_shap_ha", "rang"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"execution_code", type text}, {"libelle", type text}, {"valeur_entree", type number}, {"shap_ha", type number}, {"abs_shap_ha", type number}, {"rang", Int64.Type}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

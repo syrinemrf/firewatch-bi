@@ -1,0 +1,186 @@
+table JourZone
+	lineageTag: a8d27bc5-565c-501b-91e0-4fcb90a584a0
+
+	column date_jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 3b38ce8b-a868-54e4-a644-a7b7882bf6d0
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column zone_code
+		dataType: string
+		lineageTag: a6baedb2-55c5-569d-ae89-40e9739f3472
+		summarizeBy: none
+		sourceColumn: zone_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column statut_meteo
+		dataType: string
+		lineageTag: 9671cbfc-e281-506c-956f-8113f8e6cd9c
+		summarizeBy: none
+		sourceColumn: statut_meteo
+
+		annotation SummarizationSetBy = Automatic
+
+	column tmax_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: c6aef73e-44a5-53be-aed3-0572f0b41ca4
+		summarizeBy: none
+		sourceColumn: tmax_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column humidite_min_pct
+		dataType: double
+		formatString: 0
+		lineageTag: f47bd203-65c2-5f12-9f93-8122c5544429
+		summarizeBy: none
+		sourceColumn: humidite_min_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column pluie_mm
+		dataType: double
+		formatString: 0.0
+		lineageTag: c6e9303c-bf84-5a04-958e-1d45debe7bb8
+		summarizeBy: none
+		sourceColumn: pluie_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column vent_max_kmh
+		dataType: double
+		formatString: 0
+		lineageTag: c39f882a-8da8-5449-b5c8-d23a721d41db
+		summarizeBy: none
+		sourceColumn: vent_max_kmh
+
+		annotation SummarizationSetBy = Automatic
+
+	column vent_secteur
+		dataType: string
+		lineageTag: 376dec38-a5c5-5aa3-9f5f-0e6121cef933
+		summarizeBy: none
+		sourceColumn: vent_secteur
+
+		annotation SummarizationSetBy = Automatic
+
+	column score_vigilance
+		dataType: int64
+		formatString: 0
+		lineageTag: e29841f3-7b87-55ae-994f-4e2fafb9af4a
+		summarizeBy: none
+		sourceColumn: score_vigilance
+
+		annotation SummarizationSetBy = Automatic
+
+	column vpd_hpa
+		dataType: double
+		formatString: 0.0
+		lineageTag: e7f3e826-eec6-58f2-b7f2-8b435cbb7067
+		summarizeBy: none
+		sourceColumn: vpd_hpa
+
+		annotation SummarizationSetBy = Automatic
+
+	column indice_hdw
+		dataType: double
+		formatString: 0
+		lineageTag: 64b5bad6-b74d-5413-9c0d-6fb25907eb2c
+		summarizeBy: none
+		sourceColumn: indice_hdw
+
+		annotation SummarizationSetBy = Automatic
+
+	column jours_secs_consecutifs
+		dataType: int64
+		formatString: 0
+		lineageTag: e3117cbb-882d-5b1d-b741-14950fa825ac
+		summarizeBy: none
+		sourceColumn: jours_secs_consecutifs
+
+		annotation SummarizationSetBy = Automatic
+
+	column probabilite_feu
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 3b01af41-d6ea-5e2e-bc3b-964a4a036aaf
+		summarizeBy: none
+		sourceColumn: probabilite_feu
+
+		annotation SummarizationSetBy = Automatic
+
+	column classe_danger
+		dataType: string
+		lineageTag: 242cf9d8-6e6b-54fc-95b4-dcdc08e208c5
+		summarizeBy: none
+		sourceColumn: classe_danger
+		sortByColumn: ordre_classe
+
+		annotation SummarizationSetBy = Automatic
+
+	column facteur_principal
+		dataType: string
+		lineageTag: 46a6dec6-4e67-567e-800f-d00cce171046
+		summarizeBy: none
+		sourceColumn: facteur_principal
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_detections
+		dataType: int64
+		formatString: 0
+		lineageTag: 9940ecfe-3e72-5c22-9d4b-7be76d9f4b85
+		summarizeBy: none
+		sourceColumn: nb_detections
+
+		annotation SummarizationSetBy = Automatic
+
+	column frp_total_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 62c84b21-a5d2-5a19-bb34-db849c91e69c
+		summarizeBy: none
+		sourceColumn: frp_total_mw
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour_avec_feu
+		dataType: boolean
+		lineageTag: 7d3d1518-754e-5a3e-aca5-b10e9a5f0ba6
+		summarizeBy: none
+		sourceColumn: jour_avec_feu
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordre_classe
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: ec497ef4-cea9-531d-be0f-b4e353cdd44f
+		summarizeBy: none
+		sourceColumn: ordre_classe
+
+		annotation SummarizationSetBy = Automatic
+
+	partition JourZone = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_jour_zone"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"date_jour", "zone_code", "statut_meteo", "tmax_c", "humidite_min_pct", "pluie_mm", "vent_max_kmh", "vent_secteur", "score_vigilance", "vpd_hpa", "indice_hdw", "jours_secs_consecutifs", "probabilite_feu", "classe_danger", "facteur_principal", "nb_detections", "frp_total_mw", "jour_avec_feu"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"date_jour", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"zone_code", type text}, {"statut_meteo", type text}, {"tmax_c", type number}, {"humidite_min_pct", type number}, {"pluie_mm", type number}, {"vent_max_kmh", type number}, {"vent_secteur", type text}, {"score_vigilance", Int64.Type}, {"vpd_hpa", type number}, {"indice_hdw", type number}, {"jours_secs_consecutifs", Int64.Type}, {"probabilite_feu", type number}, {"classe_danger", type text}, {"facteur_principal", type text}, {"nb_detections", Int64.Type}, {"frp_total_mw", type number}, {"jour_avec_feu", type logical}}),
+				    Ajout0 = Table.AddColumn(Types, "ordre_classe", each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger]), Int64.Type)
+				in
+				    Ajout0
+
+	annotation PBI_ResultType = Table

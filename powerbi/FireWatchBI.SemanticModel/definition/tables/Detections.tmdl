@@ -1,0 +1,143 @@
+table Detections
+	lineageTag: 7aeae2fa-63a4-58b9-aebe-a807db0b266b
+
+	column detection_key
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: a0f91816-d260-57c1-aa7c-5f074e412420
+		summarizeBy: none
+		sourceColumn: detection_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b9e9fe6a-9a05-5233-b154-8b708fc72034
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column zone_code
+		dataType: string
+		lineageTag: 2924e255-1e8c-5547-88a1-f3d4b9656ec7
+		summarizeBy: none
+		sourceColumn: zone_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column observation_utc
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: eea3ee99-0905-5865-b572-3f147d457493
+		summarizeBy: none
+		sourceColumn: observation_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		formatString: 0.000
+		dataCategory: Latitude
+		lineageTag: 79ed8d76-fd9f-57ae-b88e-4a4d40501e86
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column longitude
+		dataType: double
+		formatString: 0.000
+		dataCategory: Longitude
+		lineageTag: b72f7e28-b069-5176-880d-54c2afbc67be
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column frp_mw
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 068fd92d-f072-58dd-9a3f-14cc183fc557
+		summarizeBy: none
+		sourceColumn: frp_mw
+
+		annotation SummarizationSetBy = Automatic
+
+	column bright_ti4_k
+		dataType: double
+		formatString: 0.0
+		lineageTag: 3a5e646f-6760-54a1-9f31-328bf42e086d
+		summarizeBy: none
+		sourceColumn: bright_ti4_k
+
+		annotation SummarizationSetBy = Automatic
+
+	column confiance_niveau
+		dataType: string
+		lineageTag: f8706734-7de5-5cc4-a48d-8b30cd16637c
+		summarizeBy: none
+		sourceColumn: confiance_niveau
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_libelle
+		dataType: string
+		lineageTag: c63ad2cb-433d-5416-ab34-5d49d7b87350
+		summarizeBy: none
+		sourceColumn: type_libelle
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour_nuit
+		dataType: string
+		lineageTag: 0dd0b8ba-038a-545a-bfd0-8ae3964a4b57
+		summarizeBy: none
+		sourceColumn: jour_nuit
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_confiance_elevee
+		dataType: int64
+		formatString: 0
+		lineageTag: eb50b13a-11db-5f6e-881e-72d92c46b2e8
+		summarizeBy: none
+		sourceColumn: est_confiance_elevee
+
+		annotation SummarizationSetBy = Automatic
+
+	column flux_origine
+		dataType: string
+		lineageTag: 6fff423c-7155-5a0e-a8ed-15cd276c0a6f
+		summarizeBy: none
+		sourceColumn: flux_origine
+
+		annotation SummarizationSetBy = Automatic
+
+	column moment
+		dataType: string
+		lineageTag: d8ed63c4-966c-5b48-8070-34bc0e3e34a2
+		summarizeBy: none
+		sourceColumn: moment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Detections = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_detection_retenue"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"detection_key", "date_jour", "zone_code", "observation_utc", "latitude", "longitude", "frp_mw", "bright_ti4_k", "confiance_niveau", "type_libelle", "jour_nuit", "est_confiance_elevee", "flux_origine"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"observation_utc", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    TypesDates = Table.TransformColumns(Heures, {{"date_jour", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"detection_key", Int64.Type}, {"zone_code", type text}, {"latitude", type number}, {"longitude", type number}, {"frp_mw", type number}, {"bright_ti4_k", type number}, {"confiance_niveau", type text}, {"type_libelle", type text}, {"jour_nuit", type text}, {"est_confiance_elevee", Int64.Type}, {"flux_origine", type text}}),
+				    Ajout0 = Table.AddColumn(Types, "moment", each if [jour_nuit] = "N" then "Nuit" else "Jour", type text)
+				in
+				    Ajout0
+
+	annotation PBI_ResultType = Table

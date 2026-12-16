@@ -1,0 +1,95 @@
+table Lots
+	lineageTag: 65edb3f7-9678-5177-aa69-5cfb326011ba
+
+	column lot_id
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: a0eee7c4-3c60-50b6-9783-fe04f293f469
+		summarizeBy: none
+		sourceColumn: lot_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column job
+		dataType: string
+		lineageTag: 52bc4309-0390-59bd-9bd9-9f8955b541c3
+		summarizeBy: none
+		sourceColumn: job
+
+		annotation SummarizationSetBy = Automatic
+
+	column flux
+		dataType: string
+		lineageTag: db9c4fb6-641a-595f-93c2-41621e839c7e
+		summarizeBy: none
+		sourceColumn: flux
+
+		annotation SummarizationSetBy = Automatic
+
+	column debut
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: c11c2b34-e6d2-5014-bf21-c3c2bc0108c5
+		summarizeBy: none
+		sourceColumn: debut
+
+		annotation SummarizationSetBy = Automatic
+
+	column statut
+		dataType: string
+		lineageTag: 24b1ff8b-ecc7-559f-a21f-dad75b5728f6
+		summarizeBy: none
+		sourceColumn: statut
+
+		annotation SummarizationSetBy = Automatic
+
+	column duree_s
+		dataType: double
+		formatString: 0
+		lineageTag: 08cca7a9-89f9-5ed2-ab20-9746900dab4e
+		summarizeBy: none
+		sourceColumn: duree_s
+
+		annotation SummarizationSetBy = Automatic
+
+	column lignes_lues
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8da45f92-b2e1-52a6-808d-550e133eec0b
+		summarizeBy: none
+		sourceColumn: lignes_lues
+
+		annotation SummarizationSetBy = Automatic
+
+	column lignes_chargees
+		dataType: int64
+		formatString: #,0
+		lineageTag: 094c62f2-88e6-56fa-8e13-5d31d2b4430e
+		summarizeBy: none
+		sourceColumn: lignes_chargees
+
+		annotation SummarizationSetBy = Automatic
+
+	column lignes_rejetees
+		dataType: int64
+		formatString: #,0
+		lineageTag: f64215c1-ea3c-51cb-b9cd-817d6909578f
+		summarizeBy: none
+		sourceColumn: lignes_rejetees
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Lots = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_kpi_technique"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"lot_id", "job", "flux", "debut", "statut", "duree_s", "lignes_lues", "lignes_chargees", "lignes_rejetees"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"debut", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Types = Table.TransformColumnTypes(Heures, {{"lot_id", Int64.Type}, {"job", type text}, {"flux", type text}, {"statut", type text}, {"duree_s", type number}, {"lignes_lues", Int64.Type}, {"lignes_chargees", Int64.Type}, {"lignes_rejetees", Int64.Type}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

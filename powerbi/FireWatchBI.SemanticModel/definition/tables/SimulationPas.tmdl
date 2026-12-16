@@ -1,0 +1,99 @@
+table SimulationPas
+	lineageTag: ce1f374a-9f38-56b8-8110-bb876747f966
+
+	column execution_code
+		dataType: string
+		isHidden
+		lineageTag: ce64decc-6307-5e3b-adac-97aa0eb5d687
+		summarizeBy: none
+		sourceColumn: execution_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column indice_pas
+		dataType: int64
+		formatString: 0
+		lineageTag: a7cf1be4-1213-5898-8e71-15a627f31a5c
+		summarizeBy: none
+		sourceColumn: indice_pas
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_pas
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b38d26f4-1e39-58d7-86f1-fdb40621bdf4
+		summarizeBy: none
+		sourceColumn: date_pas
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column surface_simulee_ha
+		dataType: double
+		formatString: #,0
+		lineageTag: cb8f9f28-1850-5d5c-bcd7-2abbadb6dcea
+		summarizeBy: none
+		sourceColumn: surface_simulee_ha
+
+		annotation SummarizationSetBy = Automatic
+
+	column increment_ha
+		dataType: double
+		formatString: #,0
+		lineageTag: 4d392f6c-bb1f-5e2c-8f74-f78380f0561e
+		summarizeBy: none
+		sourceColumn: increment_ha
+
+		annotation SummarizationSetBy = Automatic
+
+	column vitesse_propagation_ha_j
+		dataType: double
+		formatString: #,0
+		lineageTag: 744cdb6a-e4e2-5e2d-9f1e-9b73de984303
+		summarizeBy: none
+		sourceColumn: vitesse_propagation_ha_j
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_max_km
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2660ab16-e46b-5386-8375-b0800f3e5175
+		summarizeBy: none
+		sourceColumn: distance_max_km
+
+		annotation SummarizationSetBy = Automatic
+
+	column vent_kmh
+		dataType: double
+		formatString: 0
+		lineageTag: 9ac8b902-2a79-516f-9426-ca04abf2b434
+		summarizeBy: none
+		sourceColumn: vent_kmh
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_eteint
+		dataType: int64
+		formatString: 0
+		lineageTag: 722653cd-70c7-563b-a0a6-dca418eec3f7
+		summarizeBy: none
+		sourceColumn: est_eteint
+
+		annotation SummarizationSetBy = Automatic
+
+	partition SimulationPas = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_simulation_pas"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"execution_code", "indice_pas", "date_pas", "surface_simulee_ha", "increment_ha", "vitesse_propagation_ha_j", "distance_max_km", "vent_kmh", "est_eteint"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"date_pas", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"execution_code", type text}, {"indice_pas", Int64.Type}, {"surface_simulee_ha", type number}, {"increment_ha", type number}, {"vitesse_propagation_ha_j", type number}, {"distance_max_km", type number}, {"vent_kmh", type number}, {"est_eteint", Int64.Type}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table
