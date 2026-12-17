@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "6ddb7942e2910a4a0ec9",
+  "name": "a728c91f26f9acddee4e",
   "position": {
-    "x": 1076,
-    "y": 198,
+    "x": 428,
+    "y": 518,
     "z": 10000,
-    "height": 88,
-    "width": 188,
+    "height": 72,
+    "width": 200,
     "tabOrder": 10000
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Comparaison N-1 (texte)"
+                  "Property": "AUC Score vigilance"
                 }
               },
-              "queryRef": "Mesures.Comparaison N-1 (texte)",
-              "nativeQueryRef": "Comparaison N-1 (texte)"
+              "queryRef": "Mesures.AUC Score vigilance",
+              "nativeQueryRef": "AUC Score vigilance"
             }
           ]
         }
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "24D"
                 }
               }
             },
@@ -49,7 +49,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#2B2B2B'"
+                      "Value": "'#8A9199'"
                     }
                   }
                 }
@@ -58,14 +58,7 @@
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Segoe UI'"
-                }
-              }
-            },
-            "wordWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             }
@@ -100,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Comparaison N-1'"
+                  "Value": "'AUC score vigilance'"
                 }
               }
             },

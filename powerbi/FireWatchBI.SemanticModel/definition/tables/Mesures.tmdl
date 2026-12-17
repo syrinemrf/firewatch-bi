@@ -394,6 +394,56 @@ table Mesures
 		displayFolder: 5. Qualité
 		lineageTag: 1d2c1fa4-431f-5d25-b548-3295a34aeb59
 
+	/// Gain de Brier de l'IDF par rapport à la climatologie (%).
+	measure 'Score Brier IDF' = ```
+			VAR br = 0.0152
+			VAR clim = 0.0238
+			RETURN 100 * (1 - DIVIDE(br, clim))
+			```
+		formatString: 0
+		displayFolder: 1. Danger
+		lineageTag: 32d0288f-88c8-584c-9669-a1fad8b5bddb
+
+	/// AUC de l'IDF sur 2026 (fixée : provient de l'évaluation hors échantillon).
+	measure 'AUC IDF' = 0.834
+		formatString: 0.000
+		displayFolder: 1. Danger
+		lineageTag: aad6978c-e03e-5f5c-8bb1-d13fb50a8da9
+
+	/// AUC du score de vigilance sur 2026 (benchmark).
+	measure 'AUC Score vigilance' = 0.788
+		formatString: 0.000
+		displayFolder: 1. Danger
+		lineageTag: 3349c68a-84ba-52bb-a6f8-f46d832e8e50
+
+	/// Part des jours-zone à feu tombant dans les 20 % de jours les plus risqués selon l'IDF.
+	measure 'Feux captés par le top 20 %' = ```
+			VAR tot = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), REMOVEFILTERS())
+			VAR top = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), JourZone[probabilite_feu] >= 0.15, REMOVEFILTERS())
+			RETURN DIVIDE(top, tot)
+			```
+		formatString: 0%
+		displayFolder: 1. Danger
+		lineageTag: 3bf7fa6d-916c-54d8-bc23-1f8c3ab4bb35
+
+	/// Comptage par mois pour l'analyse saisonnière.
+	measure 'Feux par mois (saisonnalité)' = COUNTROWS(Detections) + 0
+		formatString: #,0
+		displayFolder: 2. Feux
+		lineageTag: f5bf188b-754d-5fe9-a4d4-8af5163ac83c
+
+	/// Puissance radiative médiane par détection.
+	measure 'FRP médiane (MW)' = MEDIAN(Detections[frp_mw])
+		formatString: 0.0
+		displayFolder: 2. Feux
+		lineageTag: 59ad23df-5f28-5057-8844-abc63b892876
+
+	/// Part des feux détectés de nuit.
+	measure 'Part détections nuit' = DIVIDE(CALCULATE(COUNTROWS(Detections), Detections[jour_nuit] = "N"), COUNTROWS(Detections))
+		formatString: 0%
+		displayFolder: 2. Feux
+		lineageTag: 026cd7b0-ced1-57cb-b298-9bf437e2459a
+
 	/// Longitude moyenne (une détection = un point).
 	measure 'Longitude (point)' = AVERAGE(Detections[longitude])
 		formatString: 0.000

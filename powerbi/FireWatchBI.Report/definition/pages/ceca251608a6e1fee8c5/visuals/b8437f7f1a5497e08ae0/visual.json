@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "b8437f7f1a5497e08ae0",
   "position": {
-    "x": 648,
+    "x": 852,
     "y": 438,
-    "z": 9000,
+    "z": 13000,
     "height": 274,
-    "width": 616,
-    "tabOrder": 9000
+    "width": 412,
+    "tabOrder": 13000
   },
   "visual": {
     "visualType": "tableEx",
@@ -268,7 +268,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Détail météo par zone au jour de référence'"
+                  "Value": "'Météo par zone au jour de référence'"
                 }
               }
             },

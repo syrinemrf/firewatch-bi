@@ -6,7 +6,7 @@
     "y": 438,
     "z": 8000,
     "height": 274,
-    "width": 620,
+    "width": 400,
     "tabOrder": 8000
   },
   "visual": {
@@ -239,7 +239,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Fiabilité de l''indice · annoncé vs observé'"
+                  "Value": "'Calibration · annoncé vs observé'"
                 }
               }
             },
@@ -291,7 +291,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Barres proches = indice fiable'"
+                  "Value": "'Barres proches = indice bien calibré'"
                 }
               }
             },

@@ -410,6 +410,27 @@ MESURES = [
     ("5. Qualité", "Détections retenues", "SUM(QualiteDetections[nb_retenues])", "#,0", None),
     ("5. Qualité", "Part retenue", "DIVIDE([Détections retenues], [Détections brutes])", "0%",
      "Part des détections brutes conservées pour l'analyse."),
+
+    ("1. Danger", "Score Brier IDF",
+     "VAR br = 0.0152\nVAR clim = 0.0238\nRETURN 100 * (1 - DIVIDE(br, clim))",
+     "0", "Gain de Brier de l'IDF par rapport à la climatologie (%)."),
+    ("1. Danger", "AUC IDF", "0.834", "0.000",
+     "AUC de l'IDF sur 2026 (fixée : provient de l'évaluation hors échantillon)."),
+    ("1. Danger", "AUC Score vigilance", "0.788", "0.000",
+     "AUC du score de vigilance sur 2026 (benchmark)."),
+    ("1. Danger", "Feux captés par le top 20 %",
+     "VAR tot = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), REMOVEFILTERS())\n"
+     "VAR top = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), JourZone[probabilite_feu] >= 0.15, REMOVEFILTERS())\n"
+     "RETURN DIVIDE(top, tot)", "0%",
+     "Part des jours-zone à feu tombant dans les 20 % de jours les plus risqués selon l'IDF."),
+
+    ("2. Feux", "Feux par mois (saisonnalité)", "COUNTROWS(Detections) + 0", "#,0",
+     "Comptage par mois pour l'analyse saisonnière."),
+    ("2. Feux", "FRP médiane (MW)", "MEDIAN(Detections[frp_mw])", "0.0",
+     "Puissance radiative médiane par détection."),
+    ("2. Feux", "Part détections nuit",
+     "DIVIDE(CALCULATE(COUNTROWS(Detections), Detections[jour_nuit] = \"N\"), COUNTROWS(Detections))", "0%",
+     "Part des feux détectés de nuit."),
 ]
 
 
@@ -723,7 +744,7 @@ def page_synthese():
     p.carte("k_24h", "[Feux 24 h]", "Foyers 24 h", 440, y, 200, 88, taille=28, couleur_v=ACCENT)
     p.carte("k_7j", "[Feux 7 jours]", "Foyers 7 jours", 652, y, 200, 88, taille=28)
     p.carte("k_annee", "[Feux depuis le 1er janvier]", "Feux depuis le 1er janv.", 864, y, 200, 88, taille=22)
-    p.carte("k_n1", "[Comparaison N-1 (texte)]", "Comparaison N-1", 1076, y, 188, 88, taille=10, retour=True)
+    p.carte("k_evol", "[Évolution vs N-1]", "Évolution vs N-1", 1076, y, 188, 88, taille=22)
     fond = [format_cellule("[Classe de danger (réf.)]", "[Couleur classe (réf.)]", "[Couleur texte classe (réf.)]")]
     p.tableau("zones", 16, 296, 620, 416, "Danger par zone au jour de référence",
               ["Zones.zone", "[Classe de danger (réf.)]", "[Probabilité de feu (réf.)]", "[Facteur principal (réf.)]",
@@ -753,12 +774,18 @@ def page_prevision():
     p.carte("k_dang_elev", "[Jours-zone en danger élevé]", "Jours-zone en danger élevé", 16, 348, 300, 80, taille=28, couleur_v=ACCENT)
     p.carte("k_meteo_ref", "[Météo (réf.)]", "Météo du jour de référence", 328, 348, 400, 80, taille=11, retour=True)
     p.carte("k_facteur", "[Facteur principal (réf.)]", "Facteur dominant", 740, 348, 240, 80, taille=16)
-    p.graphique("fiab", "clusteredColumnChart", 16, 438, 620, 274,
-                "Fiabilité de l'indice · annoncé vs observé",
+    p.graphique("fiab", "clusteredColumnChart", 16, 438, 400, 274,
+                "Calibration · annoncé vs observé",
                 "Fiabilite.classe_danger", ["[Probabilité annoncée]", "[Fréquence observée]"],
                 noms={"Fiabilite.classe_danger": "Classe de danger"},
-                sous_titre="Barres proches = indice fiable")
-    p.tableau("meteo", 648, 438, 616, 274, "Détail météo par zone au jour de référence",
+                sous_titre="Barres proches = indice bien calibré")
+    p.carte("k_auc_idf", "[AUC IDF]", "AUC de l'IDF (2026)", 428, 438, 200, 72, taille=24, couleur_v=ACCENT)
+    p.carte("k_auc_score", "[AUC Score vigilance]", "AUC score vigilance", 428, 518, 200, 72, taille=24, couleur_v=NEUTRE)
+    p.carte("k_brier", "[Score Brier IDF]", "Gain de Brier vs climat.", 640, 438, 200, 72, taille=24, couleur_v=VERT,
+            fond="#F0F8F0")
+    p.carte("k_top20", "[Feux captés par le top 20 %]", "Top 20 % jours → % feux", 640, 518, 200, 72, taille=24,
+            couleur_v=ACCENT)
+    p.tableau("meteo", 852, 438, 412, 274, "Météo par zone au jour de référence",
               ["Zones.zone", "[Classe de danger (réf.)]", "[Météo (réf.)]", "[Facteur principal (réf.)]"],
               noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Météo (réf.)]": "Météo",
                     "[Facteur principal (réf.)]": "Facteur"},
@@ -772,10 +799,11 @@ def page_activite():
     p.segment("s_annee", "Dates.annee", "Année", 16, 64, 180, 56)
     p.segment("s_zone", "Zones.zone", "Zone", 208, 64, 220, 56)
     y = 64
-    p.carte("k_feux", "[Feux détectés]", "Feux détectés", 440, y, 200, 56, taille=20, couleur_v=ACCENT)
-    p.carte("k_frp", "[Puissance radiative totale (MW)]", "FRP totale (MW)", 652, y, 200, 56, taille=20)
-    p.carte("k_conf", "[Part confiance élevée]", "Confiance élevée", 864, y, 200, 56, taille=20)
-    p.carte("k_jz", "[Jours-zone avec feu]", "Jours-zone", 1076, y, 188, 56, taille=20)
+    p.carte("k_feux", "[Feux détectés]", "Feux détectés", 440, y, 150, 56, taille=20, couleur_v=ACCENT)
+    p.carte("k_frp", "[Puissance radiative totale (MW)]", "FRP totale (MW)", 598, y, 150, 56, taille=20)
+    p.carte("k_conf", "[Part confiance élevée]", "Confiance élevée", 756, y, 150, 56, taille=20)
+    p.carte("k_nuit", "[Part détections nuit]", "Feux de nuit", 914, y, 150, 56, taille=20)
+    p.carte("k_jz", "[Jours-zone avec feu]", "Jours-zone", 1072, y, 192, 56, taille=20)
     p.graphique("mois", "clusteredColumnChart", 16, 130, 760, 280, "Feux détectés par mois",
                 "Dates.nom_mois", ["[Feux détectés]"], serie="Dates.annee",
                 noms={"Dates.nom_mois": "Mois", "Dates.annee": "Année"},

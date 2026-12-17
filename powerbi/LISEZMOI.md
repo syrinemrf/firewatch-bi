@@ -6,7 +6,7 @@ Le modèle importe les vues `dwh` et `ops` de la base **Neon**, que GitHub Actio
 | Dossier / fichier | Rôle |
 |---|---|
 | `FireWatchBI.pbip` | Fichier à ouvrir dans Power BI Desktop |
-| `FireWatchBI.SemanticModel/` | 14 tables, 6 relations, 57 mesures DAX (table « Mesures ») |
+| `FireWatchBI.SemanticModel/` | 14 tables, 6 relations, 64 mesures DAX (table « Mesures ») |
 | `FireWatchBI.Report/` | 5 pages, thème FireWatch |
 | `_generateur/generer_pbip.py` | Script qui régénère tout le projet (`python generer_pbip.py`) |
 
