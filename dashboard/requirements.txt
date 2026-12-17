@@ -1,5 +1,6 @@
 streamlit>=1.52,<2
 pandas
+numpy
 plotly
 pydeck
 sqlalchemy>=2.0

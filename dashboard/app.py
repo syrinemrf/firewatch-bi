@@ -28,6 +28,9 @@ pages = {
     "Contrôler": [
         st.Page(ICI / "vues/qualite.py", title="Qualité des données"),
     ],
+    "Comprendre": [
+        st.Page(ICI / "vues/a_propos.py", title="À propos du projet"),
+    ],
 }
 suffixe = "_sombre" if sombre() else ""
 st.logo(str(ICI / f"assets/logo/logo_compact{suffixe}.svg"), size="large", icon_image=str(ICI / f"assets/logo/mark{suffixe}.svg"))

@@ -34,6 +34,8 @@ jobs:
         run: python3 .github/scripts/parametres_neon.py
 
       - name: Exécution de J_TEMPS_REEL
+        id: etl
+        continue-on-error: true
         env:
           NASA_FIRMS_KEY: ${{ secrets.NASA_FIRMS_KEY }}
         run: |
@@ -51,10 +53,6 @@ jobs:
             --context_param firewatch_pg_Password="$PG_MOT_DE_PASSE" \
             --context_param firewatch_pg_AdditionalParams="sslmode=require" \
             2>&1 | tee journal_temps_reel.txt
-          if grep -q "Exception in component" journal_temps_reel.txt; then
-            echo "::error::La chaîne Talend a signalé une erreur (voir le journal ci-dessus)"
-            exit 1
-          fi
 
       - name: Conservation des fichiers d'état
         run: |
@@ -66,4 +64,17 @@ jobs:
           else
             git commit -m "Données temps réel du $(date -u +'%Y-%m-%d %H:%M') UTC"
             git push
+          fi
+
+      - name: Vérification du journal
+        if: always()
+        run: |
+          if [ ! -f journal_temps_reel.txt ]; then
+            echo "::error::Le journal n'a pas été créé"
+            exit 1
+          fi
+          if grep -q "Exception in component" journal_temps_reel.txt; then
+            grep "Exception in component\|RuntimeException" journal_temps_reel.txt | head -5
+            echo "::warning::La chaîne Talend a signalé une erreur (voir le journal ci-dessus)"
+            exit 1
           fi
