@@ -40,6 +40,6 @@ Sauvegardes : `_hors_projet/correctif_tmap_2026-12-15/` (jars et sources Java d'
 - ~~**GitHub Actions**~~ ✅ Fait le 17/12 : `.gitignore` corrigé (commit `ffdb61b`), la chaîne temps réel fonctionne à nouveau. Vérifier que le secret `NEON_URL` est bien présent dans le dépôt.
 - ~~**Publication Neon depuis le poste**~~ ✅ Fait le 17/12 : `secrets/neon_url.txt` créé localement, `publier_neon.bat` fonctionnel.
 - ~~**Corrections Talend**~~ ✅ Fait le 17/12 (commit `2ee3ba9`) : tMap corrigés dans J2, J3, J5, J0 (XML modifié directement). L'export `etl/J_TEMPS_REEL/` embarque les mêmes corrections.
-- ~~**Power BI**~~ ✅ Fait le 17/12 (commits `573a37c`, `bed3edf`) : projet PBIP généré avec 5 pages, 14 tables, 57 mesures DAX et thème FireWatch.
+- ~~**Power BI**~~ ✅ Fait le 17/12 (commits `573a37c`, `bed3edf`, `c137d8c`) : projet PBIP généré avec 5 pages, 14 tables, 64 mesures DAX, 65 visuels et thème FireWatch.
 - **Rapport** : le chapitre 4 annonce une exécution automatique toutes les 3 h et un « rattrapage automatique des exécutions manquées ». En réalité, la chaîne en ligne n'a jamais réussi et J0 ne remonte que 14 jours. Pour un arrêt plus long, utiliser `deploy/rattrapage_nasa_nrt.py AAAA-MM-JJ AAAA-MM-JJ`.
 - **Sécurité** : les jars Talend embarquent `log4j-core 2.13.2`, vulnérable à Log4Shell (CVE-2021-44228). Le risque est faible ici (aucune entrée utilisateur journalisée), mais à signaler en soutenance ou à mettre à jour (2.17.1 ou plus).

@@ -516,7 +516,8 @@ for (String zone : parZone.keySet()) {
         Thread.sleep(1500);
     }
 }
-if (nbErr > 0) { throw new RuntimeException("Open-Meteo : " + nbErr + " appel(s) en echec, fichier meteo inchange"); }
+if (nbErr > 0 && nbErr == nbAppels && sortie.size() <= 1) { throw new RuntimeException("Open-Meteo : " + nbErr + " appel(s) en echec, fichier meteo vide"); }
+if (nbErr > 0) { System.out.println("AVERTISSEMENT Open-Meteo : " + nbErr + " appel(s) en echec sur " + nbAppels + ", donnees existantes conservees"); }
 java.nio.file.Path tmp = java.nio.file.Paths.get(context.dossier_meteo + "/_tmp_meteo.csv");
 java.nio.file.Files.write(tmp, (String.join("\n", sortie) + "\n").getBytes("UTF-8"));
 java.nio.file.Files.move(tmp, fichier, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
