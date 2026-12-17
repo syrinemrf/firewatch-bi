@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "46638a37418d7fddb6e1",
+  "name": "aba7f185026c29dce0dd",
   "position": {
     "x": 16,
-    "y": 10,
-    "z": 0,
-    "height": 40,
-    "width": 900,
-    "tabOrder": 0
+    "y": 36,
+    "z": 2000,
+    "height": 20,
+    "width": 1000,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Qualité des données",
+                    "value": "Fraîcheur, rejets et contrôles croisés de la chaîne ETL",
                     "textStyle": {
-                      "fontSize": "20pt",
-                      "color": "#2B2B2B",
-                      "fontWeight": "bold"
+                      "fontSize": "10pt",
+                      "color": "#FFFFFF99"
                     }
                   }
                 ]

@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "b7511719720c1ca69cac",
+  "name": "0f8debd1ab22e33e1c61",
   "position": {
     "x": 16,
-    "y": 10,
-    "z": 0,
-    "height": 40,
-    "width": 900,
-    "tabOrder": 0
+    "y": 36,
+    "z": 2000,
+    "height": 20,
+    "width": 1000,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Scénarios de propagation",
+                    "value": "Situation du jour et recommandation · nord de la Tunisie",
                     "textStyle": {
-                      "fontSize": "20pt",
-                      "color": "#2B2B2B",
-                      "fontWeight": "bold"
+                      "fontSize": "10pt",
+                      "color": "#FFFFFF99"
                     }
                   }
                 ]

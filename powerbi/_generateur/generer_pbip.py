@@ -49,6 +49,8 @@ def ecrire(chemin, contenu):
 COULEUR_CLASSE = {"très faible": "#F3D9C4", "faible": "#E8A56F", "modéré": "#D46F33",
                   "élevé": "#99301F", "très élevé": "#6B1A12"}
 ACCENT, EAU, NEUTRE, TEXTE, FOND = "#B4441B", "#3B7E8C", "#8A9199", "#2B2B2B", "#F6F3EF"
+VERT, ORANGE, ROUGE = "#2E7D5B", "#C77700", "#B3261E"
+GRIS_DOUX, GRILLE = "#6B6B6B", "#E8E4DF"
 
 # ---------------------------------------------------------------------------
 # Modèle sémantique
@@ -519,21 +521,25 @@ def projection(ref, nom=None, active=False):
     return p
 
 
-def conteneur(titre=None, fond=None, bordure=True, sous_titre=None):
+def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False):
     o = {}
     if titre:
         o["title"] = [{"properties": {"show": lit(True), "text": lit(titre), "fontSize": lit(11),
-                                      "fontColor": couleur(TEXTE), "bold": lit(True)}}]
+                                      "fontColor": couleur(TEXTE), "bold": lit(True),
+                                      "fontFamily": lit("Segoe UI Semibold")}}]
     else:
         o["title"] = [{"properties": {"show": lit(False)}}]
     if sous_titre:
         o["subTitle"] = [{"properties": {"show": lit(True), "text": lit(sous_titre), "fontSize": lit(9),
-                                         "fontColor": couleur("#6B6B6B")}}]
+                                         "fontColor": couleur(GRIS_DOUX),
+                                         "fontFamily": lit("Segoe UI")}}]
     o["background"] = [{"properties": {"show": lit(True), "color": couleur(fond or "#FFFFFF"),
                                        "transparency": lit(0)}}]
-    o["border"] = [{"properties": {"show": lit(bordure), "color": couleur("#E3DDD5"), "radius": lit(6)}}]
-    o["dropShadow"] = [{"properties": {"show": lit(False)}}]
-    o["padding"] = [{"properties": {"top": lit(8), "bottom": lit(8), "left": lit(10), "right": lit(10)}}]
+    o["border"] = [{"properties": {"show": lit(bordure), "color": couleur("#E3DDD5"), "radius": lit(8)}}]
+    o["dropShadow"] = [{"properties": {"show": lit(ombre), "color": couleur("#00000020"),
+                                       "position": lit("Outer"), "preset": lit("BottomRight"),
+                                       "transparency": lit(70)}}]
+    o["padding"] = [{"properties": {"top": lit(8), "bottom": lit(8), "left": lit(12), "right": lit(12)}}]
     return o
 
 
@@ -543,8 +549,9 @@ class Page:
         self.id = ident("page", nom)
         self.titre = titre
         self.visuels = []
-        self.texte(f"{titre}", 16, 10, 900, 40, taille=20, gras=True, couleur_t=TEXTE)
-        self.texte(sous_titre, 16, 46, 1000, 26, taille=11, couleur_t="#6B6B6B")
+        self.forme("hdr_bar", 0, 0, 1280, 56, ACCENT)
+        self.texte(f"{titre}", 16, 8, 900, 32, taille=18, gras=True, couleur_t="#FFFFFF")
+        self.texte(sous_titre, 16, 36, 1000, 20, taille=10, couleur_t="#FFFFFF99")
 
     def ajouter(self, cle, x, y, w, h, visual, vco=None, filtres=None):
         v = {"$schema": V_VISUEL, "name": ident(self.nom, cle),
@@ -559,6 +566,18 @@ class Page:
         self.visuels.append(v)
         return v
 
+    def forme(self, cle, x, y, w, h, couleur_f, opacite=0):
+        self.ajouter(cle, x, y, w, h, {
+            "visualType": "shape",
+            "objects": {
+                "general": [{"properties": {"shape": lit("rectangle")}}],
+                "fill": [{"properties": {"fillColor": couleur(couleur_f), "transparency": lit(opacite)}}],
+                "line": [{"properties": {"show": lit(False)}}],
+                "rotation": [{"properties": {"angle": lit(0)}}],
+            }}, vco={"background": [{"properties": {"show": lit(False)}}],
+                     "border": [{"properties": {"show": lit(False)}}],
+                     "dropShadow": [{"properties": {"show": lit(False)}}]})
+
     def texte(self, texte, x, y, w, h, taille=11, gras=False, couleur_t=TEXTE):
         style = {"fontSize": f"{taille}pt", "color": couleur_t}
         if gras:
@@ -571,15 +590,17 @@ class Page:
                 "border": [{"properties": {"show": lit(False)}}]})
 
     def carte(self, cle, mesure, titre, x, y, w=200, h=96, taille=24, couleur_v=None, fond=None, couleur_fond_mesure=None,
-              couleur_texte_mesure=None, retour=False):
-        labels = {"fontSize": lit(taille), "color": couleur(couleur_v or TEXTE)}
+              couleur_texte_mesure=None, retour=False, accent_gauche=None):
+        labels = {"fontSize": lit(taille), "color": couleur(couleur_v or TEXTE),
+                  "fontFamily": lit("Segoe UI Semibold")}
         if couleur_texte_mesure:
             labels["color"] = couleur_mesure(couleur_texte_mesure)
         if retour:
             labels["wordWrap"] = lit(True)
+            labels["fontFamily"] = lit("Segoe UI")
         objets = {"labels": [{"properties": labels}],
                   "categoryLabels": [{"properties": {"show": lit(False)}}]}
-        vco = conteneur(titre, fond)
+        vco = conteneur(titre, fond, ombre=True)
         if couleur_fond_mesure:
             vco["background"] = [{"properties": {"show": lit(True), "color": couleur_mesure(couleur_fond_mesure),
                                                  "transparency": lit(0)}}]
@@ -606,7 +627,7 @@ class Page:
             "objects": objets}, vco=conteneur(titre))
 
     def graphique(self, cle, type_v, x, y, w, h, titre, categorie, valeurs, serie=None, tri=None,
-                  sous_titre=None, objets=None, noms=None):
+                  sous_titre=None, objets=None, noms=None, ref_line=None):
         noms = noms or {}
         qs = {"Category": {"projections": [projection(categorie, noms.get(categorie), active=True)]},
               "Y": {"projections": [projection(v, noms.get(v)) for v in valeurs]}}
@@ -616,7 +637,40 @@ class Page:
         if tri:
             ref, sens = tri
             query["sortDefinition"] = {"sort": [{"field": champ(ref), "direction": sens}], "isDefaultSort": False}
-        visual = {"visualType": type_v, "query": query, "objects": objets or {}}
+        obj_defaut = {}
+        if type_v in ("lineChart", "areaChart"):
+            obj_defaut = {
+                "legend": [{"properties": {"show": lit(bool(serie)), "position": lit("Bottom"),
+                                           "fontSize": lit(9), "fontColor": couleur(NEUTRE)}}],
+                "categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                                 "fontColor": couleur(NEUTRE), "gridlineShow": lit(False)}}],
+                "valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                              "fontColor": couleur(NEUTRE), "gridlineShow": lit(True),
+                                              "gridlineStyle": lit(1), "gridlineColor": couleur(GRILLE)}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit(3), "showMarker": lit(True),
+                                               "markerSize": lit(4)}}],
+            }
+        elif type_v in ("clusteredColumnChart", "clusteredBarChart", "stackedColumnChart"):
+            obj_defaut = {
+                "legend": [{"properties": {"show": lit(bool(serie)), "position": lit("Bottom"),
+                                           "fontSize": lit(9), "fontColor": couleur(NEUTRE)}}],
+                "categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                                 "fontColor": couleur(NEUTRE)}}],
+                "valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                              "fontColor": couleur(NEUTRE), "gridlineShow": lit(True),
+                                              "gridlineStyle": lit(1), "gridlineColor": couleur(GRILLE)}}],
+                "labels": [{"properties": {"show": lit(True), "fontSize": lit(8),
+                                           "color": couleur(GRIS_DOUX)}}],
+            }
+        if ref_line is not None:
+            val, label, col = ref_line
+            obj_defaut.setdefault("referenceLine", []).append(
+                {"properties": {"show": lit(True), "value": lit(val), "lineColor": couleur(col),
+                                "transparency": lit(30), "style": lit(1),
+                                "labelText": lit(label), "fontSize": lit(9), "horizontalPosition": lit("Left"),
+                                "fontColor": couleur(col)}})
+        obj_defaut.update(objets or {})
+        visual = {"visualType": type_v, "query": query, "objects": obj_defaut}
         return self.ajouter(cle, x, y, w, h, visual, vco=conteneur(titre, sous_titre=sous_titre))
 
     def tableau(self, cle, x, y, w, h, titre, colonnes, noms=None, tri=None, formats=None, sous_titre=None,
@@ -632,8 +686,13 @@ class Page:
         if tri:
             ref, sens = tri
             query["sortDefinition"] = {"sort": [{"field": champ(ref), "direction": sens}], "isDefaultSort": False}
-        objets = {"grid": [{"properties": {"textSize": lit(10)}}],
-                  "columnHeaders": [{"properties": {"fontSize": lit(10), "bold": lit(True)}}]}
+        objets = {"grid": [{"properties": {"textSize": lit(10), "gridVertical": lit(False),
+                                          "gridHorizontal": lit(True), "gridHorizontalColor": couleur(GRILLE),
+                                          "rowPadding": lit(4), "outlineWeight": lit(0)}}],
+                  "columnHeaders": [{"properties": {"fontSize": lit(10), "bold": lit(True),
+                                                    "fontColor": couleur(TEXTE), "backColor": couleur("#F5F2ED"),
+                                                    "outline": lit("None")}}],
+                  "total": [{"properties": {"show": lit(False)}}]}
         if formats:
             objets["values"] = formats
         if type_v == "pivotTable":
@@ -641,9 +700,9 @@ class Page:
         return self.ajouter(cle, x, y, w, h, {"visualType": type_v, "query": query, "objects": objets},
                             vco=conteneur(titre, sous_titre=sous_titre))
 
-    def bandeau(self, y=78):
+    def bandeau(self, y=64):
         """Bandeau d'état des données (couleur selon la fraîcheur)."""
-        self.carte("bandeau", "[Message état des données]", None, 16, y, 1248, 40, taille=11,
+        self.carte("bandeau", "[Message état des données]", None, 16, y, 1248, 36, taille=10,
                    couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur état des données]", retour=True)
 
 
@@ -654,82 +713,92 @@ def format_cellule(colonne, fond, texte):
 
 
 def page_synthese():
-    p = Page("synthese", "Synthèse décisionnelle", "Danger de feu de forêt dans le nord-ouest tunisien : situation du jour et recommandation")
+    p = Page("synthese", "Synthèse décisionnelle", "Situation du jour et recommandation · nord de la Tunisie")
     p.bandeau()
-    p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 128, 1248, 92, taille=13,
+    p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 108, 1248, 80, taille=12,
             couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur décision]", retour=True)
-    y = 232
-    p.carte("k_zones", "[Zones en danger élevé]", "Zones en danger élevé (sur 6)", 16, y, 240, 96)
-    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité de feu maximale", 268, y, 240, 96)
-    p.carte("k_24h", "[Feux 24 h]", "Foyers détectés en 24 h", 520, y, 240, 96, couleur_v=ACCENT)
-    p.carte("k_annee", "[Feux depuis le 1er janvier]", "Feux depuis le 1er janvier", 772, y, 240, 96)
-    p.carte("k_n1", "[Comparaison N-1 (texte)]", "Comparaison avec l'an dernier", 1024, y, 240, 96, taille=11,
-            retour=True)
+    y = 198
+    p.carte("k_zones", "[Zones en danger élevé]", "Zones en danger", 16, y, 200, 88, taille=28, couleur_v=ACCENT)
+    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité max", 228, y, 200, 88, taille=28)
+    p.carte("k_24h", "[Feux 24 h]", "Foyers 24 h", 440, y, 200, 88, taille=28, couleur_v=ACCENT)
+    p.carte("k_7j", "[Feux 7 jours]", "Foyers 7 jours", 652, y, 200, 88, taille=28)
+    p.carte("k_annee", "[Feux depuis le 1er janvier]", "Feux depuis le 1er janv.", 864, y, 200, 88, taille=22)
+    p.carte("k_n1", "[Comparaison N-1 (texte)]", "Comparaison N-1", 1076, y, 188, 88, taille=10, retour=True)
     fond = [format_cellule("[Classe de danger (réf.)]", "[Couleur classe (réf.)]", "[Couleur texte classe (réf.)]")]
-    p.tableau("zones", 16, 340, 640, 368, "Danger par zone au jour de référence",
+    p.tableau("zones", 16, 296, 620, 416, "Danger par zone au jour de référence",
               ["Zones.zone", "[Classe de danger (réf.)]", "[Probabilité de feu (réf.)]", "[Facteur principal (réf.)]",
                "[Météo (réf.)]", "[Feux 7 jours]"],
-              noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Probabilité de feu (réf.)]": "Probabilité",
-                    "[Facteur principal (réf.)]": "Facteur principal", "[Météo (réf.)]": "Météo",
-                    "[Feux 7 jours]": "Feux 7 j"},
+              noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Probabilité de feu (réf.)]": "Prob.",
+                    "[Facteur principal (réf.)]": "Facteur", "[Météo (réf.)]": "Météo",
+                    "[Feux 7 jours]": "7 j"},
               tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond,
-              sous_titre="Indice de danger feu (IDF) : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 %")
-    p.graphique("tendance", "lineChart", 668, 340, 596, 368, "Probabilité de feu : 7 derniers jours et prévision",
+              sous_titre="IDF : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 %")
+    p.graphique("tendance", "lineChart", 648, 296, 616, 416, "Probabilité de feu · J-7 à J+7",
                 "Dates.date_jour", ["[Probabilité (J-7 à J+7)]"], serie="Zones.zone",
                 noms={"Dates.date_jour": "Jour", "[Probabilité (J-7 à J+7)]": "Probabilité", "Zones.zone": "Zone"},
-                sous_titre="Au-delà de 30 %, la zone passe en danger élevé")
+                sous_titre="Au-delà de 30 %, la zone passe en danger élevé",
+                ref_line=(0.3, "Seuil danger élevé 30 %", ROUGE))
     return p
 
 
 def page_prevision():
-    p = Page("prevision", "Prévision du danger", "Probabilité de feu par zone pour les prochains jours, et fiabilité de l'indice")
+    p = Page("prevision", "Prévision du danger", "Probabilité de feu par zone pour les prochains jours · fiabilité de l'indice")
     p.bandeau()
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
-    p.tableau("grille", 16, 128, 1248, 250, "Grille de prévision : probabilité de feu par zone et par jour",
+    p.tableau("grille", 16, 108, 1248, 230, "Grille de prévision · probabilité de feu par zone et par jour",
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour"],
-              noms={"Zones.zone": "Zone", "Dates.jour": "Jour", "[Probabilité (prévision)]": "Probabilité"},
-              formats=fond, sous_titre="Couleurs : classes de l'IDF (plus foncé = plus dangereux)")
-    p.graphique("fiab", "clusteredColumnChart", 16, 390, 620, 318,
-                "L'indice est-il fiable ? Probabilité annoncée et fréquence observée",
+              noms={"Zones.zone": "Zone", "Dates.jour": "Jour", "[Probabilité (prévision)]": "Prob."},
+              formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé")
+    p.carte("k_dang_elev", "[Jours-zone en danger élevé]", "Jours-zone en danger élevé", 16, 348, 300, 80, taille=28, couleur_v=ACCENT)
+    p.carte("k_meteo_ref", "[Météo (réf.)]", "Météo du jour de référence", 328, 348, 400, 80, taille=11, retour=True)
+    p.carte("k_facteur", "[Facteur principal (réf.)]", "Facteur dominant", 740, 348, 240, 80, taille=16)
+    p.graphique("fiab", "clusteredColumnChart", 16, 438, 620, 274,
+                "Fiabilité de l'indice · annoncé vs observé",
                 "Fiabilite.classe_danger", ["[Probabilité annoncée]", "[Fréquence observée]"],
                 noms={"Fiabilite.classe_danger": "Classe de danger"},
-                sous_titre="Plus les deux barres sont proches, plus l'indice est fiable")
-    p.tableau("meteo", 648, 390, 616, 318, "Conditions au jour de référence",
+                sous_titre="Barres proches = indice fiable")
+    p.tableau("meteo", 648, 438, 616, 274, "Détail météo par zone au jour de référence",
               ["Zones.zone", "[Classe de danger (réf.)]", "[Météo (réf.)]", "[Facteur principal (réf.)]"],
               noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Météo (réf.)]": "Météo",
-                    "[Facteur principal (réf.)]": "Facteur principal"},
+                    "[Facteur principal (réf.)]": "Facteur"},
               tri=("[Probabilité de feu (réf.)]", "Descending"),
               formats=[format_cellule("[Classe de danger (réf.)]", "[Couleur classe (réf.)]", "[Couleur texte classe (réf.)]")])
     return p
 
 
 def page_activite():
-    p = Page("activite", "Activité des feux", "Détections satellite VIIRS retenues : volume, saisonnalité et localisation")
-    p.segment("s_annee", "Dates.annee", "Année", 16, 80, 200, 64)
-    p.segment("s_zone", "Zones.zone", "Zone", 228, 80, 260, 64)
-    y = 80
-    p.carte("k_feux", "[Feux détectés]", "Feux détectés", 500, y, 180, 64, taille=18)
-    p.carte("k_frp", "[Puissance radiative totale (MW)]", "Puissance radiative (MW)", 692, y, 180, 64, taille=18)
-    p.carte("k_conf", "[Part confiance élevée]", "Confiance élevée", 884, y, 180, 64, taille=18)
-    p.carte("k_jz", "[Jours-zone avec feu]", "Jours-zone avec feu", 1076, y, 188, 64, taille=18)
-    p.graphique("mois", "clusteredColumnChart", 16, 156, 760, 270, "Feux détectés par mois et par année",
+    p = Page("activite", "Activité des feux", "Détections VIIRS retenues · volume, saisonnalité et localisation")
+    p.segment("s_annee", "Dates.annee", "Année", 16, 64, 180, 56)
+    p.segment("s_zone", "Zones.zone", "Zone", 208, 64, 220, 56)
+    y = 64
+    p.carte("k_feux", "[Feux détectés]", "Feux détectés", 440, y, 200, 56, taille=20, couleur_v=ACCENT)
+    p.carte("k_frp", "[Puissance radiative totale (MW)]", "FRP totale (MW)", 652, y, 200, 56, taille=20)
+    p.carte("k_conf", "[Part confiance élevée]", "Confiance élevée", 864, y, 200, 56, taille=20)
+    p.carte("k_jz", "[Jours-zone avec feu]", "Jours-zone", 1076, y, 188, 56, taille=20)
+    p.graphique("mois", "clusteredColumnChart", 16, 130, 760, 280, "Feux détectés par mois",
                 "Dates.nom_mois", ["[Feux détectés]"], serie="Dates.annee",
                 noms={"Dates.nom_mois": "Mois", "Dates.annee": "Année"},
-                sous_titre="La saison des feux culmine en juillet et août")
-    p.graphique("zones", "clusteredBarChart", 788, 156, 476, 270, "Feux détectés par zone", "Zones.zone",
+                sous_titre="La saison des feux culmine en juillet-août")
+    p.graphique("zones", "clusteredBarChart", 788, 130, 476, 280, "Répartition par zone", "Zones.zone",
                 ["[Feux détectés]"], tri=("[Feux détectés]", "Descending"), noms={"Zones.zone": "Zone"})
-    carte = p.ajouter("carte", 16, 438, 760, 270, {
+    p.ajouter("carte", 16, 422, 760, 290, {
         "visualType": "scatterChart",
         "query": {"queryState": {
             "Category": {"projections": [projection("Detections.detection_key", "Détection", active=True)]},
             "Series": {"projections": [projection("Zones.zone", "Zone")]},
             "X": {"projections": [projection("[Longitude (point)]", "Longitude")]},
             "Y": {"projections": [projection("[Latitude (point)]", "Latitude")]},
-            "Size": {"projections": [projection("[Puissance radiative totale (MW)]", "Puissance (MW)")]}}},
-        "objects": {}}, vco=conteneur("Localisation des détections (longitude × latitude)",
-                                      sous_titre="Taille du point : puissance radiative du feu"))
-    p.graphique("type", "clusteredBarChart", 788, 438, 476, 270, "Type de point et moment de détection",
+            "Size": {"projections": [projection("[Puissance radiative totale (MW)]", "FRP (MW)")]}}},
+        "objects": {
+            "legend": [{"properties": {"show": lit(True), "position": lit("Right"), "fontSize": lit(9)}}],
+            "categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                             "fontColor": couleur(NEUTRE)}}],
+            "valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9),
+                                          "fontColor": couleur(NEUTRE)}}],
+        }}, vco=conteneur("Localisation des détections",
+                          sous_titre="Taille : puissance radiative · Couleur : zone"))
+    p.graphique("type", "clusteredBarChart", 788, 422, 476, 290, "Par type et moment",
                 "Detections.type_libelle", ["[Feux détectés]"], serie="Detections.moment",
                 noms={"Detections.type_libelle": "Type", "Detections.moment": "Moment"},
                 tri=("[Feux détectés]", "Descending"))
@@ -737,50 +806,51 @@ def page_activite():
 
 
 def page_scenarios():
-    p = Page("scenarios", "Scénarios de propagation", "Simulation de la surface brûlée selon cinq scénarios météo, à partir d'un départ de feu réel")
-    p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 80, 300, 64, unique=True, defaut=DEPART_DEFAUT)
-    p.carte("k_pire", "[Scénario le plus défavorable]", "Scénario le plus défavorable", 328, 80, 420, 64, taille=14,
-            couleur_v=ACCENT)
-    p.carte("k_ecart", "[Écart entre scénarios]", "Écart pire / meilleur scénario", 760, 80, 240, 64, taille=18)
-    p.carte("k_dist", "[Distance max (km)]", "Portée moyenne du front (km)", 1012, 80, 252, 64, taille=18)
-    p.graphique("courbe", "lineChart", 16, 156, 760, 300, "Surface brûlée simulée jour après jour",
+    p = Page("scenarios", "Scénarios de propagation", "Surface brûlée simulée selon 5 scénarios météo · départs de feu réels")
+    p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 64, 300, 56, unique=True, defaut=DEPART_DEFAUT)
+    p.carte("k_pire", "[Scénario le plus défavorable]", "Pire scénario", 328, 64, 400, 56, taille=13,
+            couleur_v=ACCENT, retour=True)
+    p.carte("k_ecart", "[Écart entre scénarios]", "Écart pire / meilleur", 740, 64, 220, 56, taille=20)
+    p.carte("k_dist", "[Distance max (km)]", "Portée du front (km)", 972, 64, 292, 56, taille=20)
+    p.graphique("courbe", "lineChart", 16, 130, 760, 280, "Surface brûlée simulée jour après jour",
                 "SimulationPas.indice_pas", ["[Surface simulée (ha)]"], serie="Simulations.scenario_libelle",
-                noms={"SimulationPas.indice_pas": "Jour de simulation", "Simulations.scenario_libelle": "Scénario"})
-    p.tableau("resume", 788, 156, 476, 300, "Résultats par scénario",
+                noms={"SimulationPas.indice_pas": "Jour", "Simulations.scenario_libelle": "Scénario"})
+    p.tableau("resume", 788, 130, 476, 280, "Résultats par scénario",
               ["Simulations.scenario_libelle", "[Surface finale (ha)]", "[Facteur de croissance]", "[Distance max (km)]"],
-              noms={"Simulations.scenario_libelle": "Scénario", "[Surface finale (ha)]": "Surface finale (ha)",
-                    "[Facteur de croissance]": "× surface initiale", "[Distance max (km)]": "Portée (km)"},
+              noms={"Simulations.scenario_libelle": "Scénario", "[Surface finale (ha)]": "Surface (ha)",
+                    "[Facteur de croissance]": "× initiale", "[Distance max (km)]": "Portée (km)"},
               tri=("[Surface finale (ha)]", "Descending"))
-    p.graphique("shap", "clusteredBarChart", 16, 468, 1248, 240,
-                "Ce qui fait grandir le feu : effet de chaque variable météo sur la surface finale (SHAP)",
+    p.graphique("shap", "clusteredBarChart", 16, 422, 1248, 290,
+                "Facteurs d'influence : effet SHAP de chaque variable météo sur la surface",
                 "SimulationShap.libelle", ["[Effet de la variable (ha)]"], serie="Simulations.scenario_libelle",
                 noms={"SimulationShap.libelle": "Variable", "Simulations.scenario_libelle": "Scénario"},
-                sous_titre="Valeur positive : la variable augmente la surface brûlée ; négative : elle la réduit")
+                sous_titre="Positif = aggrave le feu · Négatif = le limite")
     return p
 
 
 def page_qualite():
-    p = Page("qualite", "Qualité des données", "Fraîcheur de la chaîne de collecte, rejets et contrôles croisés")
+    p = Page("qualite", "Qualité des données", "Fraîcheur, rejets et contrôles croisés de la chaîne ETL")
     p.bandeau()
-    y = 128
-    p.carte("k_maj", "[Dernière mise à jour]", "Dernière mise à jour réussie", 16, y, 240, 88, taille=16)
-    p.carte("k_heures", "[Heures depuis la mise à jour]", "Heures depuis la mise à jour", 268, y, 240, 88, taille=20)
-    p.carte("k_echec", "[Lots en échec]", "Lots en échec", 520, y, 240, 88, taille=20)
-    p.carte("k_rejet", "[Taux de rejet]", "Taux de rejet des lignes", 772, y, 240, 88, taille=20)
-    p.carte("k_ctrl", "[Contrôles non conformes]", "Contrôles non conformes", 1024, y, 240, 88, taille=20)
-    p.tableau("controles", 16, 228, 620, 160, "Contrôles croisés (Java / SQL)",
+    y = 108
+    p.carte("k_maj", "[Dernière mise à jour]", "Dernière MAJ", 16, y, 200, 80, taille=14)
+    p.carte("k_heures", "[Heures depuis la mise à jour]", "Heures depuis MAJ", 228, y, 200, 80, taille=22)
+    p.carte("k_echec", "[Lots en échec]", "Lots en échec", 440, y, 200, 80, taille=22)
+    p.carte("k_rejet", "[Taux de rejet]", "Taux de rejet", 652, y, 200, 80, taille=22)
+    p.carte("k_part", "[Part retenue]", "Détections retenues", 864, y, 200, 80, taille=22)
+    p.carte("k_ctrl", "[Contrôles non conformes]", "Ctrl non conformes", 1076, y, 188, 80, taille=22)
+    p.tableau("controles", 16, 198, 620, 160, "Contrôles croisés (Java / SQL)",
               ["Controles.controle", "Controles.statut", "Controles.ecarts", "Controles.total", "Controles.execute_le"],
               noms={"Controles.controle": "Contrôle", "Controles.statut": "Statut", "Controles.ecarts": "Écarts",
                     "Controles.total": "Lignes", "Controles.execute_le": "Exécuté le"})
-    p.graphique("causes", "clusteredBarChart", 648, 228, 616, 160, "Lignes rejetées par cause", "Rejets.cause",
+    p.graphique("causes", "clusteredBarChart", 648, 198, 616, 160, "Rejets par cause", "Rejets.cause",
                 ["[Rejets]"], tri=("[Rejets]", "Descending"), noms={"Rejets.cause": "Cause"})
-    p.tableau("detections", 16, 400, 620, 308, "Filtrage des détections brutes",
+    p.tableau("detections", 16, 370, 620, 342, "Filtrage des détections brutes",
               ["QualiteDetections.type_libelle", "QualiteDetections.confiance_niveau", "QualiteDetections.est_dans_pays",
                "[Détections brutes]", "[Détections retenues]"],
               noms={"QualiteDetections.type_libelle": "Type", "QualiteDetections.confiance_niveau": "Confiance",
                     "QualiteDetections.est_dans_pays": "En Tunisie"},
               tri=("[Détections brutes]", "Descending"))
-    p.tableau("lots", 648, 400, 616, 308, "Derniers lots de chargement",
+    p.tableau("lots", 648, 370, 616, 342, "Derniers lots de chargement",
               ["Lots.debut", "Lots.job", "Lots.flux", "Lots.statut", "[Lignes lues]", "[Lignes chargées]", "[Lignes rejetées]"],
               noms={"Lots.debut": "Début", "Lots.job": "Job", "Lots.flux": "Flux", "Lots.statut": "Statut"},
               tri=("Lots.debut", "Descending"))
@@ -803,6 +873,24 @@ THEME = {
     "visualStyles": {
         "page": {"*": {"background": [{"color": {"solid": {"color": FOND}}, "transparency": 0}],
                        "outspace": [{"color": {"solid": {"color": FOND}}}]}},
+        "card": {"*": {
+            "labels": [{"fontSize": 24, "fontFamily": "Segoe UI Semibold", "color": {"solid": {"color": TEXTE}}}],
+            "categoryLabels": [{"show": False}],
+        }},
+        "slicer": {"*": {
+            "data": [{"fontSize": 10}],
+            "selection": [{"selectAllCheckboxEnabled": False}],
+        }},
+        "lineChart": {"*": {
+            "lineStyles": [{"strokeWidth": 3, "showMarker": True}],
+        }},
+        "tableEx": {"*": {
+            "grid": [{"gridVertical": False, "outlineWeight": 0, "textSize": 10}],
+            "columnHeaders": [{"fontSize": 10, "bold": True, "outline": "None",
+                               "backColor": {"solid": {"color": "#F5F2ED"}}}],
+            "values": [{"fontSize": 10}],
+            "total": [{"show": False}],
+        }},
     },
 }
 

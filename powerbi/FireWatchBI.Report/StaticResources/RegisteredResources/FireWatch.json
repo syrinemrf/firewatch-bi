@@ -66,6 +66,83 @@
           }
         ]
       }
+    },
+    "card": {
+      "*": {
+        "labels": [
+          {
+            "fontSize": 24,
+            "fontFamily": "Segoe UI Semibold",
+            "color": {
+              "solid": {
+                "color": "#2B2B2B"
+              }
+            }
+          }
+        ],
+        "categoryLabels": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "data": [
+          {
+            "fontSize": 10
+          }
+        ],
+        "selection": [
+          {
+            "selectAllCheckboxEnabled": false
+          }
+        ]
+      }
+    },
+    "lineChart": {
+      "*": {
+        "lineStyles": [
+          {
+            "strokeWidth": 3,
+            "showMarker": true
+          }
+        ]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "grid": [
+          {
+            "gridVertical": false,
+            "outlineWeight": 0,
+            "textSize": 10
+          }
+        ],
+        "columnHeaders": [
+          {
+            "fontSize": 10,
+            "bold": true,
+            "outline": "None",
+            "backColor": {
+              "solid": {
+                "color": "#F5F2ED"
+              }
+            }
+          }
+        ],
+        "values": [
+          {
+            "fontSize": 10
+          }
+        ],
+        "total": [
+          {
+            "show": false
+          }
+        ]
+      }
     }
   }
 }

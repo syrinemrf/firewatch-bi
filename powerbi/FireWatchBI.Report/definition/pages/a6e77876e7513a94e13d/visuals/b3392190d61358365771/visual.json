@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "5d35ee83bc89ddab0ed7",
+  "name": "b3392190d61358365771",
   "position": {
     "x": 16,
-    "y": 10,
-    "z": 0,
-    "height": 40,
-    "width": 900,
-    "tabOrder": 0
+    "y": 36,
+    "z": 2000,
+    "height": 20,
+    "width": 1000,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Activité des feux",
+                    "value": "Surface brûlée simulée selon 5 scénarios météo · départs de feu réels",
                     "textStyle": {
-                      "fontSize": "20pt",
-                      "color": "#2B2B2B",
-                      "fontWeight": "bold"
+                      "fontSize": "10pt",
+                      "color": "#FFFFFF99"
                     }
                   }
                 ]
