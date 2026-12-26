@@ -472,6 +472,14 @@ private class TalendException extends Exception {
 				
 					tRunJob_2_onSubJobError(exception, errorComponent, globalMap);
 			}
+			public void tRunJob_4_error(Exception exception, String errorComponent, final java.util.Map<String, Object> globalMap) throws TalendException {
+				
+				end_Hash.put(errorComponent, System.currentTimeMillis());
+				
+				status = "failure";
+				
+					tRunJob_4_onSubJobError(exception, errorComponent, globalMap);
+			}
 			
 			public void tRunJob_3_error(Exception exception, String errorComponent, final java.util.Map<String, Object> globalMap) throws TalendException {
 				
@@ -488,6 +496,11 @@ resumeUtil.addLog("SYSTEM_LOG", "NODE:"+ errorComponent, "", Thread.currentThrea
 
 			}
 			public void tRunJob_2_onSubJobError(Exception exception, String errorComponent, final java.util.Map<String, Object> globalMap) throws TalendException {
+
+resumeUtil.addLog("SYSTEM_LOG", "NODE:"+ errorComponent, "", Thread.currentThread().getId()+ "", "FATAL", "", exception.getMessage(), ResumeUtil.getExceptionStackTrace(exception),"");
+
+			}
+			public void tRunJob_4_onSubJobError(Exception exception, String errorComponent, final java.util.Map<String, Object> globalMap) throws TalendException {
 
 resumeUtil.addLog("SYSTEM_LOG", "NODE:"+ errorComponent, "", Thread.currentThread().getId()+ "", "FATAL", "", exception.getMessage(), ResumeUtil.getExceptionStackTrace(exception),"");
 
@@ -1104,7 +1117,7 @@ end_Hash.put("tRunJob_2", System.currentTimeMillis());
 									runStat.updateStatOnConnection("OnSubjobOk2", 0, "ok");
 								} 
 							
-							tRunJob_3Process(globalMap); 
+							tRunJob_4Process(globalMap); 
 						
 
 
@@ -1154,6 +1167,333 @@ end_Hash.put("tRunJob_2", System.currentTimeMillis());
 		
 
 		globalMap.put("tRunJob_2_SUBPROCESS_STATE", 1);
+	}
+	
+
+public void tRunJob_4Process(final java.util.Map<String, Object> globalMap) throws TalendException {
+	globalMap.put("tRunJob_4_SUBPROCESS_STATE", 0);
+
+ final boolean execStat = this.execStat;
+	
+		String iterateId = "";
+	
+	
+	String currentComponent = "";
+	java.util.Map<String, Object> resourceMap = new java.util.HashMap<String, Object>();
+
+	try {
+			// TDI-39566 avoid throwing an useless Exception
+			boolean resumeIt = true;
+			if (globalResumeTicket == false && resumeEntryMethodName != null) {
+				String currentMethodName = new java.lang.Exception().getStackTrace()[0].getMethodName();
+				resumeIt = resumeEntryMethodName.equals(currentMethodName);
+			}
+			if (resumeIt || globalResumeTicket) { //start the resume
+				globalResumeTicket = true;
+
+
+
+		
+
+
+	
+	/**
+	 * [tRunJob_4 begin ] start
+	 */
+
+	
+
+	
+		
+		ok_Hash.put("tRunJob_4", false);
+		start_Hash.put("tRunJob_4", System.currentTimeMillis());
+		
+	
+	currentComponent="tRunJob_4";
+
+	
+		int tos_count_tRunJob_4 = 0;
+		
+
+
+ 
+
+
+
+/**
+ * [tRunJob_4 begin ] stop
+ */
+	
+	/**
+	 * [tRunJob_4 main ] start
+	 */
+
+	
+
+	
+	
+	currentComponent="tRunJob_4";
+
+	
+	java.util.List<String> paraList_tRunJob_4 = new java.util.ArrayList<String>();
+	
+	        				paraList_tRunJob_4.add("--father_pid="+pid);
+	      			
+	        				paraList_tRunJob_4.add("--root_pid="+rootPid);
+	      			
+	        				paraList_tRunJob_4.add("--father_node=tRunJob_4");
+	      			
+	        				paraList_tRunJob_4.add("--context=Default");
+	      			
+		if(enableLogStash){
+			paraList_tRunJob_4.add("--audit.enabled="+enableLogStash);
+		}
+		
+	//for feature:10589
+	
+		paraList_tRunJob_4.add("--stat_port=" + portStats);
+	
+
+	if(resuming_logs_dir_path != null){
+		paraList_tRunJob_4.add("--resuming_logs_dir_path=" + resuming_logs_dir_path);
+	}
+	String childResumePath_tRunJob_4 = ResumeUtil.getChildJobCheckPointPath(resuming_checkpoint_path);
+	String tRunJobName_tRunJob_4 = ResumeUtil.getRighttRunJob(resuming_checkpoint_path);
+	if("tRunJob_4".equals(tRunJobName_tRunJob_4) && childResumePath_tRunJob_4 != null){
+		paraList_tRunJob_4.add("--resuming_checkpoint_path=" + ResumeUtil.getChildJobCheckPointPath(resuming_checkpoint_path));
+	}
+	paraList_tRunJob_4.add("--parent_part_launcher=JOB:" + jobName + "/NODE:tRunJob_4");
+	
+	java.util.Map<String, Object> parentContextMap_tRunJob_4 = new java.util.HashMap<String, Object>();
+
+	
+		
+		context.synchronizeContext();
+            class ContextProcessor_tRunJob_4 {
+                    private void transmitContext_0() {
+                    parentContextMap_tRunJob_4.put("db_host", context.db_host);
+                    paraList_tRunJob_4.add("--context_type " + "db_host" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("db_name", context.db_name);
+                    paraList_tRunJob_4.add("--context_type " + "db_name" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("db_pass", context.db_pass);
+                    paraList_tRunJob_4.add("--context_type " + "db_pass" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("db_port", context.db_port);
+                    paraList_tRunJob_4.add("--context_type " + "db_port" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("db_user", context.db_user);
+                    paraList_tRunJob_4.add("--context_type " + "db_user" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("dossier_geo", context.dossier_geo);
+                    paraList_tRunJob_4.add("--context_type " + "dossier_geo" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("dossier_meteo", context.dossier_meteo);
+                    paraList_tRunJob_4.add("--context_type " + "dossier_meteo" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("dossier_nasa", context.dossier_nasa);
+                    paraList_tRunJob_4.add("--context_type " + "dossier_nasa" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("masque_test", context.masque_test);
+                    paraList_tRunJob_4.add("--context_type " + "masque_test" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("max_lignes", context.max_lignes);
+                    paraList_tRunJob_4.add("--context_type " + "max_lignes" + "=" + "id_Integer");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_AdditionalParams", context.firewatch_pg_AdditionalParams);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_AdditionalParams" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Database", context.firewatch_pg_Database);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Database" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Login", context.firewatch_pg_Login);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Login" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Password", context.firewatch_pg_Password);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Password" + "=" + "id_Password");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Port", context.firewatch_pg_Port);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Port" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Schema", context.firewatch_pg_Schema);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Schema" + "=" + "id_String");
+                    parentContextMap_tRunJob_4.put("firewatch_pg_Server", context.firewatch_pg_Server);
+                    paraList_tRunJob_4.add("--context_type " + "firewatch_pg_Server" + "=" + "id_String");
+                        }
+                    public void transmitAllContext() {
+                        transmitContext_0();
+                    }
+            }
+            new ContextProcessor_tRunJob_4().transmitAllContext();
+		java.util.Enumeration<?> propertyNames_tRunJob_4 = context.propertyNames();
+		while (propertyNames_tRunJob_4.hasMoreElements()) {
+			String key_tRunJob_4 = (String) propertyNames_tRunJob_4.nextElement();
+			Object value_tRunJob_4 = (Object) context.get(key_tRunJob_4);
+			if(value_tRunJob_4!=null) {  
+				paraList_tRunJob_4.add("--context_param " + key_tRunJob_4 + "=" + value_tRunJob_4);
+			} else {
+				paraList_tRunJob_4.add("--context_param " + key_tRunJob_4 + "=" + NULL_VALUE_EXPRESSION_IN_COMMAND_STRING_FOR_CHILD_JOB_ONLY);
+			}
+			
+		}
+		
+
+	Object obj_tRunJob_4 = null;
+
+	
+	
+		local_project.j0_kafka_fichiers_0_1.J0_kafka_fichiers childJob_tRunJob_4 = new local_project.j0_kafka_fichiers_0_1.J0_kafka_fichiers();
+	    // pass DataSources
+	    java.util.Map<String, routines.system.TalendDataSource> talendDataSources_tRunJob_4 = (java.util.Map<String, routines.system.TalendDataSource>) globalMap
+	            .get(KEY_DB_DATASOURCES);
+	    if (null != talendDataSources_tRunJob_4) {
+	        java.util.Map<String, javax.sql.DataSource> dataSources_tRunJob_4 = new java.util.HashMap<String, javax.sql.DataSource>();
+	        for (java.util.Map.Entry<String, routines.system.TalendDataSource> talendDataSourceEntry_tRunJob_4 : talendDataSources_tRunJob_4
+			        .entrySet()) {
+	            dataSources_tRunJob_4.put(talendDataSourceEntry_tRunJob_4.getKey(),
+	                    talendDataSourceEntry_tRunJob_4.getValue().getRawDataSource());
+	        }
+	        childJob_tRunJob_4.setDataSources(dataSources_tRunJob_4);
+	    }
+		  
+			childJob_tRunJob_4.parentContextMap = parentContextMap_tRunJob_4;
+		  
+		
+		String[][] childReturn_tRunJob_4 = childJob_tRunJob_4.runJob((String[]) paraList_tRunJob_4.toArray(new String[paraList_tRunJob_4.size()]));
+		
+            if(childJob_tRunJob_4.getErrorCode() == null){
+                globalMap.put("tRunJob_4_CHILD_RETURN_CODE", childJob_tRunJob_4.getStatus() != null && ("failure").equals(childJob_tRunJob_4.getStatus()) ? 1 : 0);
+            }else{
+                globalMap.put("tRunJob_4_CHILD_RETURN_CODE", childJob_tRunJob_4.getErrorCode());
+            }
+            if (childJob_tRunJob_4.getExceptionStackTrace() != null) {
+                globalMap.put("tRunJob_4_CHILD_EXCEPTION_STACKTRACE", childJob_tRunJob_4.getExceptionStackTrace());
+            }
+                    errorCode = childJob_tRunJob_4.getErrorCode();
+                if (childJob_tRunJob_4.getErrorCode() != null || ("failure").equals(childJob_tRunJob_4.getStatus())) {
+                    java.lang.Exception ce_tRunJob_4 = childJob_tRunJob_4.getException();
+                    throw new RuntimeException("Child job running failed.\n" + ((ce_tRunJob_4!=null) ? (ce_tRunJob_4.getClass().getName() + ": " + ce_tRunJob_4.getMessage()) : ""));
+                }
+
+ 
+
+
+	tos_count_tRunJob_4++;
+
+/**
+ * [tRunJob_4 main ] stop
+ */
+	
+	/**
+	 * [tRunJob_4 process_data_begin ] start
+	 */
+
+	
+
+	
+	
+	currentComponent="tRunJob_4";
+
+	
+
+ 
+
+
+
+/**
+ * [tRunJob_4 process_data_begin ] stop
+ */
+	
+	/**
+	 * [tRunJob_4 process_data_end ] start
+	 */
+
+	
+
+	
+	
+	currentComponent="tRunJob_4";
+
+	
+
+ 
+
+
+
+/**
+ * [tRunJob_4 process_data_end ] stop
+ */
+	
+	/**
+	 * [tRunJob_4 end ] start
+	 */
+
+	
+
+	
+	
+	currentComponent="tRunJob_4";
+
+	
+
+ 
+
+ok_Hash.put("tRunJob_4", true);
+end_Hash.put("tRunJob_4", System.currentTimeMillis());
+
+
+
+
+/**
+ * [tRunJob_4 end ] stop
+ */
+				}//end the resume
+
+				
+				    			if(resumeEntryMethodName == null || globalResumeTicket){
+				    				resumeUtil.addLog("CHECKPOINT", "CONNECTION:SUBJOB_OK:tRunJob_4:OnSubjobOk", "", Thread.currentThread().getId() + "", "", "", "", "", "");
+								}	    				    			
+					    	
+								if(execStat){    	
+									runStat.updateStatOnConnection("OnSubjobOk3", 0, "ok");
+								} 
+							
+							tRunJob_3Process(globalMap); 
+						
+
+
+
+	
+			}catch(java.lang.Exception e){	
+				
+				TalendException te = new TalendException(e, currentComponent, globalMap);
+				
+				throw te;
+			}catch(java.lang.Error error){	
+				
+					runStat.stopThreadStat();
+				
+				throw error;
+			}finally{
+				
+				try{
+					
+	
+	/**
+	 * [tRunJob_4 finally ] start
+	 */
+
+	
+
+	
+	
+	currentComponent="tRunJob_4";
+
+	
+
+ 
+
+
+
+/**
+ * [tRunJob_4 finally ] stop
+ */
+				}catch(java.lang.Exception e){	
+					//ignore
+				}catch(java.lang.Error error){
+					//ignore
+				}
+				resourceMap = null;
+			}
+		
+
+		globalMap.put("tRunJob_4_SUBPROCESS_STATE", 1);
 	}
 	
 

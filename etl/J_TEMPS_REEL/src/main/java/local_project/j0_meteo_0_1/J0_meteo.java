@@ -453,35 +453,32 @@ public void tJava_1Process(final java.util.Map<String, Object> globalMap) throws
 		
 
 
-java.nio.file.Path fichier = java.nio.file.Paths.get(context.dossier_meteo + "/meteo_quotidienne_nord.csv");
-java.util.List<String> lignes = java.nio.file.Files.readAllLines(fichier, java.nio.charset.StandardCharsets.UTF_8);
-String entete = lignes.get(0);
-java.util.LinkedHashMap<String, java.util.List<String[]>> parZone = new java.util.LinkedHashMap<String, java.util.List<String[]>>();
+// J0_meteo : meteo quotidienne Open-Meteo (reanalyse ERA5, jours recents, previsions a J+7) -> sujet Kafka firewatch.meteo
+String fichierMeteo = context.dossier_meteo + "/meteo_quotidienne_nord.csv";
+java.util.List<String> lignes = java.nio.file.Files.readAllLines(java.nio.file.Paths.get(fichierMeteo), java.nio.charset.StandardCharsets.UTF_8);
+// Derniere journee de reanalyse connue par zone : on ne redemande a l'archive ERA5 que ce qui manque
+java.util.LinkedHashMap<String, String[]> derniereRea = new java.util.LinkedHashMap<String, String[]>();
 for (int i = 1; i < lignes.size(); i++) {
     if (lignes.get(i).trim().isEmpty()) { continue; }
     String[] f = lignes.get(i).split(",", -1);
-    if (!"REANALYSE".equals(f[9])) { continue; }
-    if (!parZone.containsKey(f[0])) { parZone.put(f[0], new java.util.ArrayList<String[]>()); }
-    parZone.get(f[0]).add(f);
+    if (f.length < 15 || !"REANALYSE".equals(f[9])) { continue; }
+    String[] d0 = derniereRea.get(f[0]);
+    if (d0 == null || f[1].compareTo(d0[1]) > 0) { derniereRea.put(f[0], f); }
 }
 java.time.LocalDate aujourdhui = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
 String vars = "temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,relative_humidity_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant";
 String commun = "&daily=" + vars + "&timezone=GMT&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&format=csv";
-int nbNouv = 0, nbErr = 0, nbAppels = 0, nbIncomplet = 0;
-java.util.List<String> sortie = new java.util.ArrayList<String>();
-sortie.add(entete);
-for (String zone : parZone.keySet()) {
-    java.util.List<String[]> exist = parZone.get(zone);
-    String[] dern = exist.get(exist.size() - 1);
-    String derniereRea = dern[1];
-    for (String[] g : exist) { sortie.add(String.join(",", g)); if (g[1].compareTo(derniereRea) > 0) { derniereRea = g[1]; } }
+int nbErr = 0, nbAppels = 0, nbIncomplet = 0;
+java.util.List<String[]> messages = new java.util.ArrayList<String[]>();
+for (String zone : derniereRea.keySet()) {
+    String[] dern = derniereRea.get(zone);
     String base = "latitude=" + dern[10] + "&longitude=" + dern[11] + commun;
-    java.time.LocalDate debutEra = java.time.LocalDate.parse(derniereRea).plusDays(1);
+    java.time.LocalDate debutEra = java.time.LocalDate.parse(dern[1]).plusDays(1);
     java.time.LocalDate finEra = aujourdhui.minusDays(6);
     String[] urls = new String[2];
     if (!debutEra.isAfter(finEra)) { urls[0] = "https://archive-api.open-meteo.com/v1/archive?" + base + "&start_date=" + debutEra + "&end_date=" + finEra + "&models=era5"; }
-    urls[1] = "https://api.open-meteo.com/v1/forecast?" + base + "&past_days=10&forecast_days=3&models=ecmwf_ifs025";
-    String dernierConnu = derniereRea;
+    urls[1] = "https://api.open-meteo.com/v1/forecast?" + base + "&past_days=10&forecast_days=8&models=ecmwf_ifs025";
+    String dernierConnu = dern[1];
     for (int k = 0; k < 2; k++) {
         if (urls[k] == null) { continue; }
         nbAppels++;
@@ -489,7 +486,7 @@ for (String zone : parZone.keySet()) {
         for (int essai = 1; essai <= 3 && texte == null; essai++) {
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(urls[k]).openConnection();
-                c.setRequestProperty("User-Agent", "FireWatchBI-projet-etudiant/2.0");
+                c.setRequestProperty("User-Agent", "FireWatchBI-projet-etudiant/3.0");
                 c.setConnectTimeout(30000);
                 c.setReadTimeout(120000);
                 if (c.getResponseCode() == 200) { texte = new String(c.getInputStream().readAllBytes(), "UTF-8"); }
@@ -507,21 +504,21 @@ for (String zone : parZone.keySet()) {
             boolean complet = true;
             for (int j = 1; j <= 7; j++) { String x = v[j].trim(); if (x.isEmpty() || x.equalsIgnoreCase("nan") || x.equalsIgnoreCase("null")) { complet = false; } }
             if (!complet) { nbIncomplet++; continue; }
-            if (v[0].compareTo(dernierConnu) <= 0) { continue; }
+            if (v[0].compareTo(dernierConnu) <= 0) { continue; }   // la reanalyse a priorite sur le modele recent
             String statut = (k == 0) ? "REANALYSE" : (java.time.LocalDate.parse(v[0]).isAfter(aujourdhui) ? "PREVISION" : "RECENT_MODELISE");
-            sortie.add(zone + "," + v[0] + "," + v[1] + "," + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6] + "," + v[7] + "," + statut + "," + dern[10] + "," + dern[11] + "," + dern[12] + "," + dern[13] + "," + dern[14]);
-            dernierConnu = v[0];
-            nbNouv++;
+            // cle naturelle : zone | date ; la version la plus recente d'une journee remplace la precedente (prevision -> recent -> reanalyse)
+            messages.add(new String[]{zone + "|" + v[0], zone + "," + v[0] + "," + v[1] + "," + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6] + "," + v[7] + "," + statut + "," + dern[10] + "," + dern[11] + "," + dern[12] + "," + dern[13] + "," + dern[14]});
+            if (k == 0) { dernierConnu = v[0]; }
         }
         Thread.sleep(1500);
     }
 }
-if (nbErr > 0 && nbErr == nbAppels && sortie.size() <= 1) { throw new RuntimeException("Open-Meteo : " + nbErr + " appel(s) en echec, fichier meteo vide"); }
+System.out.println("Open-Meteo : " + nbAppels + " appel(s), " + nbErr + " en echec, " + messages.size() + " journee(s)-zone recue(s), " + nbIncomplet + " jour(s) incomplet(s) ignore(s)");
 if (nbErr > 0) { System.out.println("AVERTISSEMENT Open-Meteo : " + nbErr + " appel(s) en echec sur " + nbAppels + ", donnees existantes conservees"); }
-java.nio.file.Path tmp = java.nio.file.Paths.get(context.dossier_meteo + "/_tmp_meteo.csv");
-java.nio.file.Files.write(tmp, (String.join("\n", sortie) + "\n").getBytes("UTF-8"));
-java.nio.file.Files.move(tmp, fichier, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-System.out.println("Meteo mise a jour : " + nbAppels + " appels, " + nbNouv + " lignes recentes ajoutees, " + nbIncomplet + " jour(s) incomplet(s) ignore(s), " + (sortie.size() - 1) + " lignes au total.");
+if (!messages.isEmpty()) {
+    System.out.println("Meteo : " + routines.FireFlux.emettre(routines.FireFlux.SUJET_METEO, messages, fichierMeteo,
+        routines.FireFlux.ENTETE_METEO, routines.FireFlux.CLE_METEO, routines.FireFlux.TRI_METEO));
+}
  
 
 

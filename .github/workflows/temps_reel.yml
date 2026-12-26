@@ -1,10 +1,11 @@
 name: Chaîne temps réel (Talend)
 
-# Exécute le job Talend J_TEMPS_REEL exporté (NASA FIRMS + Open-Meteo -> zone de transit -> entrepôt Neon),
-# puis conserve dans le dépôt les fichiers d'état mis à jour (détections NRT et météo).
+# Exécute le job Talend J_TEMPS_REEL exporté :
+#   NASA FIRMS (S-NPP, NOAA-20, NOAA-21) + Open-Meteo -> sujets Kafka -> zone de transit -> entrepôt Neon -> boucle de vérification,
+# puis conserve dans le dépôt les fichiers d'état mis à jour (détections temps réel et météo).
 on:
   schedule:
-    - cron: "23 */3 * * *"   # toutes les 3 heures (UTC) : le satellite S-NPP survole la Tunisie deux fois par jour
+    - cron: "23 * * * *"   # toutes les heures (UTC) : trois satellites, donc jusqu'à six survols par jour
   workflow_dispatch:
 
 permissions:
@@ -18,6 +19,11 @@ jobs:
   chaine:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      kafka:                       # courtier Kafka à un nœud (KRaft), vivant le temps du passage
+        image: apache/kafka:3.9.0
+        ports:
+          - 9092:9092
     steps:
       - name: Récupération du dépôt
         uses: actions/checkout@v4
@@ -33,11 +39,20 @@ jobs:
           NEON_URL: ${{ secrets.NEON_URL }}
         run: python3 .github/scripts/parametres_neon.py
 
+      - name: Attente du courtier Kafka
+        run: |
+          for i in $(seq 1 30); do
+            if (exec 3<>/dev/tcp/localhost/9092) 2>/dev/null; then echo "Kafka répond"; exit 0; fi
+            sleep 2
+          done
+          echo "::warning::Kafka ne répond pas : la chaîne passera en mode direct (sans courtier)"
+
       - name: Exécution de J_TEMPS_REEL
         id: etl
         continue-on-error: true
         env:
           NASA_FIRMS_KEY: ${{ secrets.NASA_FIRMS_KEY }}
+          KAFKA_BOOTSTRAP: localhost:9092
         run: |
           set -o pipefail
           D="$GITHUB_WORKSPACE/data"
@@ -74,6 +89,13 @@ jobs:
             echo "::error::Le journal n'a pas été créé"
             exit 1
           fi
+          {
+            echo "### Passage de la chaîne temps réel"
+            echo '```'
+            grep -a "API NASA\|Kafka\|Open-Meteo\|AVERTISSEMENT" journal_temps_reel.txt | cut -c1-400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -a "AVERTISSEMENT" journal_temps_reel.txt | cut -c1-300 | while read -r ligne; do echo "::warning::$ligne"; done
           if grep -q "Exception in component" journal_temps_reel.txt; then
             grep "Exception in component\|RuntimeException" journal_temps_reel.txt | head -5
             echo "::warning::La chaîne Talend a signalé une erreur (voir le journal ci-dessus)"

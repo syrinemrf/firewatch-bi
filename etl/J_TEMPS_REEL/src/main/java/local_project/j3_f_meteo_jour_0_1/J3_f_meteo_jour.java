@@ -5498,10 +5498,10 @@ valide_tmp.est_risque_eleve = FireRoutines.risqueEleve(FireRoutines.scoreVigilan
 valide_tmp.vpd_hpa = FireRoutines.vpd(Var.tmax, Var.hmin);
 valide_tmp.indice_hdw = FireRoutines.indiceHdw(Var.tmax, Var.hmin, Var.vent);
 valide_tmp.jours_secs_consecutifs = Var.secs;
-valide_tmp.probabilite_feu = FireRoutines.probabiliteFeu(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs);
-valide_tmp.classe_danger = FireRoutines.classeDanger(FireRoutines.probabiliteFeu(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs));
-valide_tmp.facteur_principal = FireRoutines.facteurPrincipal(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs);
-valide_tmp.contribution_principale = FireRoutines.contributionPrincipale(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, Var.vent, Var.secs);
+valide_tmp.probabilite_feu = FireRoutines.probabiliteFeu(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, FireRoutines.feuxRecents(context, row1.zone_code.trim(), row1.date_utc));
+valide_tmp.classe_danger = FireRoutines.classeDanger(FireRoutines.probabiliteFeu(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, FireRoutines.feuxRecents(context, row1.zone_code.trim(), row1.date_utc)));
+valide_tmp.facteur_principal = FireRoutines.facteurPrincipal(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, FireRoutines.feuxRecents(context, row1.zone_code.trim(), row1.date_utc));
+valide_tmp.contribution_principale = FireRoutines.contributionPrincipale(row1.zone_code.trim(), row1.date_utc, Var.tmax, Var.hmin, FireRoutines.feuxRecents(context, row1.zone_code.trim(), row1.date_utc));
 valide = valide_tmp;
 } else {
 // # Output table : 'rejet' (cause renseignée)

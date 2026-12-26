@@ -1,0 +1,21 @@
+// J0_kafka_fichiers : consommateur Kafka. Lit les sujets firewatch.detections et firewatch.meteo (micro-lot),
+// fusionne les messages par cle naturelle dans les fichiers de la zone d'atterrissage, puis valide les decalages.
+// Au moins une fois + fusion par cle = aucun message perdu, aucun doublon, meme si le job est relance.
+if (!routines.FireFlux.actif()) {
+    System.out.println("Kafka non configure (KAFKA_BOOTSTRAP absent) : les jobs J0 ont ecrit les fichiers en mode direct");
+} else {
+    try {
+        java.util.Map<String, java.util.List<String>> recus = routines.FireFlux.consommer(routines.FireFlux.SUJET_DETECTIONS, routines.FireFlux.SUJET_METEO);
+        java.util.List<String> det = recus.get(routines.FireFlux.SUJET_DETECTIONS), met = recus.get(routines.FireFlux.SUJET_METEO);
+        int[] a = routines.FireFlux.fusionner(context.dossier_nasa + "/nasa_comblement_temps_reel.csv", routines.FireFlux.ENTETE_DETECTIONS,
+            det, routines.FireFlux.CLE_DETECTION, routines.FireFlux.TRI_DETECTION);
+        int[] b = routines.FireFlux.fusionner(context.dossier_meteo + "/meteo_quotidienne_nord.csv", routines.FireFlux.ENTETE_METEO,
+            met, routines.FireFlux.CLE_METEO, routines.FireFlux.TRI_METEO);
+        routines.FireFlux.validerLecture();
+        System.out.println("Kafka -> fichiers : " + det.size() + " detection(s) lue(s) (" + a[0] + " nouvelle(s), " + a[1] + " mise(s) a jour, " + a[2] + " au total) ; "
+            + met.size() + " journee(s) meteo lue(s) (" + b[0] + " nouvelle(s), " + b[1] + " mise(s) a jour, " + b[2] + " au total)");
+    } catch (Exception e) {
+        routines.FireFlux.abandonnerLecture();
+        System.out.println("AVERTISSEMENT Kafka : lecture impossible (" + e + "), fichiers inchanges, messages relus a la prochaine execution");
+    }
+}

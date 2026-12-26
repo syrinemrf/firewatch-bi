@@ -1,0 +1,58 @@
+// J0_nasa_nrt : detections VIIRS en temps quasi reel (S-NPP, NOAA-20, NOAA-21) -> sujet Kafka firewatch.detections
+// Fenetre glissante de 14 jours : une execution manquee est rattrapee par la suivante. Aucun satellite n'est indispensable :
+// si l'un cesse d'emettre (S-NPP depuis le 02/11/2026), les deux autres assurent la continuite.
+String cle = System.getenv("NASA_FIRMS_KEY");
+if (cle == null || cle.trim().isEmpty()) { cle = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(context.dossier_nasa + "/../../secrets/cle_nasa.txt")), "UTF-8"); }
+cle = cle.trim();
+String[] produits = {"VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"};
+java.time.LocalDate aujourdhui = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+java.time.LocalDate debut = aujourdhui.minusDays(14);
+java.time.LocalDate plancher = java.time.LocalDate.of(2026, 10, 1);   // premier jour apres l'archive consolidee (SP)
+if (debut.isBefore(plancher)) { debut = plancher; }
+String fichierNasa = context.dossier_nasa + "/nasa_comblement_temps_reel.csv";
+java.util.List<String[]> messages = new java.util.ArrayList<String[]>();
+int ok = 0, refus = 0;
+StringBuilder bilan = new StringBuilder();
+for (String produit : produits) {
+    int recues = 0, okProduit = 0;
+    for (java.time.LocalDate d = debut; !d.isAfter(aujourdhui); d = d.plusDays(5)) {
+        long jours = Math.min(5, java.time.temporal.ChronoUnit.DAYS.between(d, aujourdhui) + 1);
+        String url = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/" + cle + "/" + produit + "/8.0,36.0,11.0,37.5/" + jours + "/" + d;
+        String texte = null;
+        for (int essai = 1; essai <= 3 && texte == null; essai++) {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setRequestProperty("User-Agent", "FireWatchBI-projet-etudiant/3.0");
+                c.setConnectTimeout(30000);
+                c.setReadTimeout(120000);
+                if (c.getResponseCode() == 200) {
+                    String t = new String(c.getInputStream().readAllBytes(), "UTF-8");
+                    if (t.startsWith("latitude")) { texte = t; }
+                }
+            } catch (Exception e) { texte = null; }
+            if (texte == null) { Thread.sleep(2000L * essai); }
+        }
+        if (texte == null) { refus++; System.out.println("Echec appel NASA " + produit + " (debut " + d + ")"); continue; }
+        ok++; okProduit++;
+        String[] lignes = texte.split("\\r?\\n");
+        for (int i = 1; i < lignes.length; i++) {
+            String l = lignes[i].trim();
+            if (l.isEmpty()) { continue; }
+            String[] v = l.split(",", -1);
+            if (v.length < 14) { continue; }
+            // cle naturelle : satellite | date | heure | latitude | longitude ; valeur : ligne NASA + type vide + flux NRT
+            messages.add(new String[]{v[7] + "|" + v[5] + "|" + v[6] + "|" + v[0] + "|" + v[1], l + ",,NRT"});
+            recues++;
+        }
+        Thread.sleep(500);
+    }
+    bilan.append(produit).append(" : ").append(recues).append(" detection(s), ").append(okProduit).append(" appel(s) valable(s) ; ");
+}
+System.out.println("API NASA NRT, fenetre du " + debut + " au " + aujourdhui + " -> " + bilan);
+if (ok == 0) {
+    System.out.println("AVERTISSEMENT NASA : aucune reponse valable (" + refus + " appel(s) en echec), fichier inchange, rattrapage a la prochaine execution");
+} else {
+    System.out.println("Detections : " + routines.FireFlux.emettre(routines.FireFlux.SUJET_DETECTIONS, messages, fichierNasa,
+        routines.FireFlux.ENTETE_DETECTIONS, routines.FireFlux.CLE_DETECTION, routines.FireFlux.TRI_DETECTION));
+    if (refus > 0) { System.out.println("AVERTISSEMENT NASA : " + refus + " appel(s) en echec sur " + (ok + refus) + ", rattrapage a la prochaine execution"); }
+}

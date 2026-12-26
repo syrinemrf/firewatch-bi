@@ -1,0 +1,739 @@
+{
+  "test_2026": {
+    "jours_zone": 2142,
+    "taux_feu_test": 0.29598506069094305,
+    "taux_feu_apprentissage": 0.22093023255813954,
+    "jours_zone_apprentissage": 4386,
+    "indicateurs": [
+      {
+        "indicateur": "Score de vigilance à seuils (0 à 4)",
+        "AUC": 0.6642575036189743,
+        "AUC_IC95": [
+          0.6308960035913118,
+          0.6980131567388309
+        ]
+      },
+      {
+        "indicateur": "Indice HDW",
+        "AUC": 0.7827496255512137,
+        "AUC_IC95": [
+          0.7539477139333126,
+          0.8096232739295676
+        ]
+      },
+      {
+        "indicateur": "FWI canadien (brut)",
+        "AUC": 0.7839252692265855,
+        "AUC_IC95": [
+          0.7556758121574619,
+          0.8113364596118944
+        ]
+      },
+      {
+        "indicateur": "FWI calibré (FWI, saison, zone)",
+        "AUC": 0.838085416161126,
+        "AUC_IC95": [
+          0.8173556805415974,
+          0.8580663927548066
+        ],
+        "brier": 0.1525939854052705,
+        "brier_IC95": [
+          0.13762069072435015,
+          0.16699280505149172
+        ],
+        "gain_brier_vs_climatologie": -0.07267530145131817,
+        "biais": -0.06833247277811302
+      },
+      {
+        "indicateur": "Première version de l'indice (météo, saison, zone)",
+        "AUC": 0.8477572818783523,
+        "AUC_IC95": [
+          0.8288218492759551,
+          0.8672156132237155
+        ],
+        "brier": 0.14736774905437394,
+        "brier_IC95": [
+          0.13299478997943812,
+          0.16184776947885005
+        ],
+        "gain_brier_vs_climatologie": -0.0359369291081042,
+        "biais": -0.0629993082562855
+      },
+      {
+        "indicateur": "Climatologie (fréquence par zone et par mois)",
+        "AUC": 0.8587496548377108,
+        "AUC_IC95": [
+          0.8390802371398229,
+          0.876465882187439
+        ],
+        "brier": 0.1422555224295856,
+        "brier_IC95": [
+          0.12974709418161876,
+          0.1544734266313102
+        ],
+        "gain_brier_vs_climatologie": 0.0,
+        "biais": -0.07069936067239574
+      },
+      {
+        "indicateur": "Saison propre à chaque zone",
+        "AUC": 0.8635311984871433,
+        "AUC_IC95": [
+          0.844274274413294,
+          0.881062024874163
+        ],
+        "brier": 0.14115369408647557,
+        "brier_IC95": [
+          0.12885351682249754,
+          0.15303668081538185
+        ],
+        "gain_brier_vs_climatologie": 0.007745417009419997,
+        "biais": -0.071423158502945
+      },
+      {
+        "indicateur": "Saison par zone + météo",
+        "AUC": 0.880928423800718,
+        "AUC_IC95": [
+          0.8640340610599949,
+          0.8968853266196523
+        ],
+        "brier": 0.12889246974775564,
+        "brier_IC95": [
+          0.11758971751011321,
+          0.1404620759454334
+        ],
+        "gain_brier_vs_climatologie": 0.09393696957138853,
+        "biais": -0.058873745901821095
+      },
+      {
+        "indicateur": "IDF avec le vent maximal en plus",
+        "AUC": 0.8888629726631466,
+        "AUC_IC95": [
+          0.8726634630443277,
+          0.9031670088618156
+        ],
+        "brier": 0.1198630153746229,
+        "brier_IC95": [
+          0.10963235426706465,
+          0.1309851457407745
+        ],
+        "gain_brier_vs_climatologie": 0.15741045881748927,
+        "biais": -0.033242997801790575
+      },
+      {
+        "indicateur": "IDF FireWatch (saison par zone + météo + activité satellite)",
+        "AUC": 0.8888148591319482,
+        "AUC_IC95": [
+          0.8725555480224908,
+          0.9031708325388829
+        ],
+        "brier": 0.11984354439603395,
+        "brier_IC95": [
+          0.10961425068765387,
+          0.13096961888863398
+        ],
+        "gain_brier_vs_climatologie": 0.15754733208790017,
+        "biais": -0.03330579605619671
+      }
+    ],
+    "idf_contre_references": {
+      "Climatologie (fréquence par zone et par mois)": {
+        "ecart_AUC": 0.030065204294237424,
+        "ecart_AUC_IC95": [
+          0.018800717219845907,
+          0.04206614506816922
+        ],
+        "reduction_brier": 0.02241197803355166,
+        "reduction_brier_IC95": [
+          0.015812100244827654,
+          0.029689717200104614
+        ]
+      },
+      "FWI calibré (FWI, saison, zone)": {
+        "ecart_AUC": 0.05072944297082227,
+        "ecart_AUC_IC95": [
+          0.0368035618583968,
+          0.06419688893570193
+        ],
+        "reduction_brier": 0.03275044100923655,
+        "reduction_brier_IC95": [
+          0.02448063125952115,
+          0.04143068963158755
+        ]
+      },
+      "Première version de l'indice (météo, saison, zone)": {
+        "ecart_AUC": 0.041057577253595934,
+        "ecart_AUC_IC95": [
+          0.02747685174286883,
+          0.05339143909516713
+        ],
+        "reduction_brier": 0.02752420465833999,
+        "reduction_brier_IC95": [
+          0.019483276689441078,
+          0.035212710300541177
+        ]
+      },
+      "Saison par zone + météo": {
+        "ecart_AUC": 0.007886435331230235,
+        "ecart_AUC_IC95": [
+          0.0028625910873338488,
+          0.012883113329908557
+        ],
+        "reduction_brier": 0.009048925351721693,
+        "reduction_brier_IC95": [
+          0.005431611575323274,
+          0.01277784622683958
+        ]
+      }
+    },
+    "fiabilite_par_classe": [
+      {
+        "classe": "très faible",
+        "n": 705,
+        "annonce": 0.0207289552,
+        "observe": 0.029787234
+      },
+      {
+        "classe": "faible",
+        "n": 421,
+        "annonce": 0.0899327258,
+        "observe": 0.109263658
+      },
+      {
+        "classe": "modéré",
+        "n": 282,
+        "annonce": 0.2206808476,
+        "observe": 0.2836879433
+      },
+      {
+        "classe": "élevé",
+        "n": 240,
+        "annonce": 0.3988583509,
+        "observe": 0.45
+      },
+      {
+        "classe": "très élevé",
+        "n": 494,
+        "annonce": 0.7130068636,
+        "observe": 0.7672064777
+      }
+    ],
+    "fiabilite_par_decile": [
+      {
+        "decile": 0,
+        "n": 215,
+        "annonce": 0.0068709514,
+        "observe": 0.0139534884
+      },
+      {
+        "decile": 1,
+        "n": 214,
+        "annonce": 0.0170475524,
+        "observe": 0.023364486
+      },
+      {
+        "decile": 2,
+        "n": 214,
+        "annonce": 0.030900786,
+        "observe": 0.0420560748
+      },
+      {
+        "decile": 3,
+        "n": 214,
+        "annonce": 0.0568068748,
+        "observe": 0.0700934579
+      },
+      {
+        "decile": 4,
+        "n": 214,
+        "annonce": 0.0982708797,
+        "observe": 0.1028037383
+      },
+      {
+        "decile": 5,
+        "n": 214,
+        "annonce": 0.1735774928,
+        "observe": 0.2523364486
+      },
+      {
+        "decile": 6,
+        "n": 214,
+        "annonce": 0.2956422721,
+        "observe": 0.3364485981
+      },
+      {
+        "decile": 7,
+        "n": 214,
+        "annonce": 0.4672406978,
+        "observe": 0.5
+      },
+      {
+        "decile": 8,
+        "n": 214,
+        "annonce": 0.6490889831,
+        "observe": 0.6962616822
+      },
+      {
+        "decile": 9,
+        "n": 215,
+        "annonce": 0.829891,
+        "observe": 0.9209302326
+      }
+    ],
+    "AUC_intra_zone_mois": 0.6561729437354605
+  },
+  "validation_par_annee": [
+    {
+      "annee_test": 2024,
+      "taux_feu": 0.19808743169398907,
+      "AUC_IDF": 0.8215760376484103,
+      "brier_IDF": 0.12673098463910187,
+      "AUC_climatologie": 0.7926498136508123,
+      "brier_climatologie": 0.14361829747531202,
+      "gain_brier_vs_climatologie": 0.11758468895032737,
+      "AUC_saison_meteo": 0.8109120340454418,
+      "AUC_FWI_calibre": 0.7816574960674121,
+      "AUC_FWI_brut": 0.7080237848140098,
+      "AUC_HDW": 0.6973930695072679
+    },
+    {
+      "annee_test": 2025,
+      "taux_feu": 0.24383561643835616,
+      "AUC_IDF": 0.8985371546436518,
+      "brier_IDF": 0.10494257237403812,
+      "AUC_climatologie": 0.8726235547956358,
+      "brier_climatologie": 0.11938999925307882,
+      "gain_brier_vs_climatologie": 0.12101036074567306,
+      "AUC_saison_meteo": 0.8895741735873635,
+      "AUC_FWI_calibre": 0.8441587960701298,
+      "AUC_FWI_brut": 0.8046633284481355,
+      "AUC_HDW": 0.7914314534368272
+    },
+    {
+      "annee_test": 2026,
+      "taux_feu": 0.29598506069094305,
+      "AUC_IDF": 0.8888148591319482,
+      "brier_IDF": 0.11984354439603395,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.1422555224295856,
+      "gain_brier_vs_climatologie": 0.15754733208790017,
+      "AUC_saison_meteo": 0.880928423800718,
+      "AUC_FWI_calibre": 0.838085416161126,
+      "AUC_FWI_brut": 0.7839252692265855,
+      "AUC_HDW": 0.7827496255512137
+    }
+  ],
+  "par_echeance_2026": [
+    {
+      "echeance_j": 0,
+      "n": 2142,
+      "AUC": 0.8883483670685889,
+      "AUC_IC95": [
+        0.8725438793126875,
+        0.9037854291311135
+      ],
+      "brier": 0.11810599641815225,
+      "gain_brier_vs_climatologie": 0.16976160643174354,
+      "gain_brier_IC95": [
+        0.11831856179221296,
+        0.22166714244812452
+      ],
+      "AUC_sans_activite": 0.882068505300856,
+      "brier_sans_activite": 0.12371193138102478,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.14225552242958564,
+      "biais": -0.004336891954371924,
+      "erreur_abs_tmax": 0.9383753501400561
+    },
+    {
+      "echeance_j": 1,
+      "n": 2106,
+      "AUC": 0.8825254475405737,
+      "AUC_IC95": [
+        0.8658805042641219,
+        0.8994354321297009
+      ],
+      "brier": 0.12179004115180363,
+      "gain_brier_vs_climatologie": 0.1465643934337051,
+      "gain_brier_IC95": [
+        0.09167628082482152,
+        0.19707402439009933
+      ],
+      "AUC_sans_activite": 0.8797630642200254,
+      "brier_sans_activite": 0.12582975979732733,
+      "AUC_climatologie": 0.8583292752299114,
+      "brier_climatologie": 0.14270560100229773,
+      "biais": -0.011073359863384813,
+      "erreur_abs_tmax": 1.0441595441595442
+    },
+    {
+      "echeance_j": 2,
+      "n": 2142,
+      "AUC": 0.8826646947091851,
+      "AUC_IC95": [
+        0.8661491812605118,
+        0.8994420725420431
+      ],
+      "brier": 0.12164922970507229,
+      "gain_brier_vs_climatologie": 0.14485407928337657,
+      "gain_brier_IC95": [
+        0.09809512163356156,
+        0.19253775084260014
+      ],
+      "AUC_sans_activite": 0.879903396396924,
+      "brier_sans_activite": 0.125832426629943,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.14225552242958564,
+      "biais": -0.012680179806900227,
+      "erreur_abs_tmax": 1.100513538748833
+    },
+    {
+      "echeance_j": 3,
+      "n": 2142,
+      "AUC": 0.8824544594967743,
+      "AUC_IC95": [
+        0.8652385371499345,
+        0.8982876710600693
+      ],
+      "brier": 0.12181201076971701,
+      "gain_brier_vs_climatologie": 0.14370979284820284,
+      "gain_brier_IC95": [
+        0.09741047172632047,
+        0.18916846450723737
+      ],
+      "AUC_sans_activite": 0.8782277903756202,
+      "brier_sans_activite": 0.12674663676165543,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.14225552242958564,
+      "biais": -0.013361909865869936,
+      "erreur_abs_tmax": 1.1940242763772178
+    },
+    {
+      "echeance_j": 4,
+      "n": 2142,
+      "AUC": 0.8799264072161929,
+      "AUC_IC95": [
+        0.8631344023244429,
+        0.8961986234516708
+      ],
+      "brier": 0.12341387809767636,
+      "gain_brier_vs_climatologie": 0.1324492997537977,
+      "gain_brier_IC95": [
+        0.08415261176057683,
+        0.1796509420551487
+      ],
+      "AUC_sans_activite": 0.8772435548787122,
+      "brier_sans_activite": 0.1272274771843885,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.14225552242958564,
+      "biais": -0.011701738906468917,
+      "erreur_abs_tmax": 1.3330532212885156
+    },
+    {
+      "echeance_j": 5,
+      "n": 2106,
+      "AUC": 0.87983093869319,
+      "AUC_IC95": [
+        0.862155679544093,
+        0.8954839204181937
+      ],
+      "brier": 0.12377453238576852,
+      "gain_brier_vs_climatologie": 0.13265820320692523,
+      "gain_brier_IC95": [
+        0.08238317593050196,
+        0.179916883152247
+      ],
+      "AUC_sans_activite": 0.8772538634581074,
+      "brier_sans_activite": 0.12745277869660737,
+      "AUC_climatologie": 0.8583292752299114,
+      "brier_climatologie": 0.14270560100229773,
+      "biais": -0.01157774864729938,
+      "erreur_abs_tmax": 1.550807217473884
+    },
+    {
+      "echeance_j": 6,
+      "n": 2142,
+      "AUC": 0.8726413910249438,
+      "AUC_IC95": [
+        0.8556552024909199,
+        0.8894881557864596
+      ],
+      "brier": 0.1280088954126838,
+      "gain_brier_vs_climatologie": 0.10014814731676736,
+      "gain_brier_IC95": [
+        0.0530372361818366,
+        0.14892889986016225
+      ],
+      "AUC_sans_activite": 0.8700076981649918,
+      "brier_sans_activite": 0.13271480406076372,
+      "AUC_climatologie": 0.8587496548377108,
+      "brier_climatologie": 0.14225552242958564,
+      "biais": -0.01805164999143366,
+      "erreur_abs_tmax": 1.8555088702147526
+    },
+    {
+      "echeance_j": 7,
+      "n": 2106,
+      "AUC": 0.8740874654163399,
+      "AUC_IC95": [
+        0.854428422977063,
+        0.8902488832513265
+      ],
+      "brier": 0.12735141087564478,
+      "gain_brier_vs_climatologie": 0.10759346527965452,
+      "gain_brier_IC95": [
+        0.0590464749286291,
+        0.15349248708384344
+      ],
+      "AUC_sans_activite": 0.8706118614412657,
+      "brier_sans_activite": 0.13195684888084563,
+      "AUC_climatologie": 0.8583292752299114,
+      "brier_climatologie": 0.14270560100229773,
+      "biais": -0.017404546632055262,
+      "erreur_abs_tmax": 2.014529914529915
+    }
+  ],
+  "garde_fou": {
+    "fenetre_jours": 180,
+    "seuil_z": 3.0,
+    "resultats_2026": [
+      {
+        "indice": "ancien indice, calé sur un seul satellite",
+        "echeance_j": 1,
+        "brier_sans_garde_fou": 0.18462513385025986,
+        "brier_avec_garde_fou": 0.14773320920732438,
+        "reduction_brier_IC95": [
+          0.029411769004735123,
+          0.045381795391023196
+        ],
+        "brier_climatologie": 0.14270560100229776,
+        "biais_sans": -0.16097462581667848,
+        "biais_avec": -0.038308578742203114,
+        "AUC_sans": 0.8388196736853899,
+        "AUC_avec": 0.8452946829507941,
+        "jours_corriges_2026": 351,
+        "jours_2026": 351
+      },
+      {
+        "indice": "ancien indice, calé sur un seul satellite",
+        "echeance_j": 3,
+        "brier_sans_garde_fou": 0.18428072863286973,
+        "brier_avec_garde_fou": 0.14845778950489105,
+        "reduction_brier_IC95": [
+          0.027771405995527798,
+          0.04410452895033319
+        ],
+        "brier_climatologie": 0.1422555224295856,
+        "biais_sans": -0.1596010814035217,
+        "biais_avec": -0.0365844216044805,
+        "AUC_sans": 0.8373218753399324,
+        "AUC_avec": 0.8417462283175325,
+        "jours_corriges_2026": 357,
+        "jours_2026": 357
+      },
+      {
+        "indice": "IDF FireWatch recalé",
+        "echeance_j": 1,
+        "brier_sans_garde_fou": 0.12179004115180363,
+        "brier_avec_garde_fou": 0.12179004115180363,
+        "reduction_brier_IC95": [
+          0.0,
+          0.0
+        ],
+        "brier_climatologie": 0.14270560100229776,
+        "biais_sans": -0.011073359863384813,
+        "biais_avec": -0.011073359863384813,
+        "AUC_sans": 0.8825254475405737,
+        "AUC_avec": 0.8825254475405737,
+        "jours_corriges_2026": 0,
+        "jours_2026": 351
+      },
+      {
+        "indice": "IDF FireWatch recalé",
+        "echeance_j": 3,
+        "brier_sans_garde_fou": 0.12181201076971701,
+        "brier_avec_garde_fou": 0.12181201076971701,
+        "reduction_brier_IC95": [
+          0.0,
+          0.0
+        ],
+        "brier_climatologie": 0.1422555224295856,
+        "biais_sans": -0.013361909865869992,
+        "biais_avec": -0.013361909865869992,
+        "AUC_sans": 0.8824544594967743,
+        "AUC_avec": 0.8824544594967743,
+        "jours_corriges_2026": 0,
+        "jours_2026": 357
+      }
+    ]
+  },
+  "couverture_2026": [
+    {
+      "echeance_j": 0,
+      "periode": "année 2026",
+      "jours_zone_avec_feu": 634,
+      "IDF top 1": 0.2854889589905363,
+      "IDF top 2": 0.4842271293375394,
+      "IDF top 3": 0.6782334384858044,
+      "climatologie top 1": 0.2917981072555205,
+      "climatologie top 2": 0.4747634069400631,
+      "climatologie top 3": 0.6577287066246057,
+      "IDF tiers le plus dangereux": 0.7539432176656151,
+      "climatologie tiers le plus dangereux": 0.6766561514195584
+    },
+    {
+      "echeance_j": 0,
+      "periode": "saison des feux (juin à octobre)",
+      "jours_zone_avec_feu": 495,
+      "IDF top 1": 0.2585858585858586,
+      "IDF top 2": 0.45454545454545453,
+      "IDF top 3": 0.6484848484848484,
+      "climatologie top 1": 0.2585858585858586,
+      "climatologie top 2": 0.43434343434343436,
+      "climatologie top 3": 0.6202020202020202,
+      "IDF tiers le plus dangereux": 0.5454545454545454,
+      "climatologie tiers le plus dangereux": 0.498989898989899
+    },
+    {
+      "echeance_j": 1,
+      "periode": "année 2026",
+      "jours_zone_avec_feu": 628,
+      "IDF top 1": 0.28821656050955413,
+      "IDF top 2": 0.4888535031847134,
+      "IDF top 3": 0.6703821656050956,
+      "climatologie top 1": 0.28821656050955413,
+      "climatologie top 2": 0.4729299363057325,
+      "climatologie top 3": 0.6544585987261147,
+      "IDF tiers le plus dangereux": 0.7468152866242038,
+      "climatologie tiers le plus dangereux": 0.6831210191082803
+    },
+    {
+      "echeance_j": 1,
+      "periode": "saison des feux (juin à octobre)",
+      "jours_zone_avec_feu": 495,
+      "IDF top 1": 0.2585858585858586,
+      "IDF top 2": 0.45252525252525255,
+      "IDF top 3": 0.6464646464646465,
+      "climatologie top 1": 0.2585858585858586,
+      "climatologie top 2": 0.43434343434343436,
+      "climatologie top 3": 0.6202020202020202,
+      "IDF tiers le plus dangereux": 0.5313131313131313,
+      "climatologie tiers le plus dangereux": 0.498989898989899
+    },
+    {
+      "echeance_j": 3,
+      "periode": "année 2026",
+      "jours_zone_avec_feu": 634,
+      "IDF top 1": 0.2949526813880126,
+      "IDF top 2": 0.4921135646687697,
+      "IDF top 3": 0.6845425867507886,
+      "climatologie top 1": 0.2917981072555205,
+      "climatologie top 2": 0.4747634069400631,
+      "climatologie top 3": 0.6577287066246057,
+      "IDF tiers le plus dangereux": 0.750788643533123,
+      "climatologie tiers le plus dangereux": 0.6766561514195584
+    },
+    {
+      "echeance_j": 3,
+      "periode": "saison des feux (juin à octobre)",
+      "jours_zone_avec_feu": 495,
+      "IDF top 1": 0.26262626262626265,
+      "IDF top 2": 0.45656565656565656,
+      "IDF top 3": 0.6565656565656566,
+      "climatologie top 1": 0.2585858585858586,
+      "climatologie top 2": 0.43434343434343436,
+      "climatologie top 3": 0.6202020202020202,
+      "IDF tiers le plus dangereux": 0.5232323232323233,
+      "climatologie tiers le plus dangereux": 0.498989898989899
+    },
+    {
+      "echeance_j": 5,
+      "periode": "année 2026",
+      "jours_zone_avec_feu": 628,
+      "IDF top 1": 0.28503184713375795,
+      "IDF top 2": 0.49363057324840764,
+      "IDF top 3": 0.6719745222929936,
+      "climatologie top 1": 0.28821656050955413,
+      "climatologie top 2": 0.4729299363057325,
+      "climatologie top 3": 0.6560509554140127,
+      "IDF tiers le plus dangereux": 0.7468152866242038,
+      "climatologie tiers le plus dangereux": 0.6831210191082803
+    },
+    {
+      "echeance_j": 5,
+      "periode": "saison des feux (juin à octobre)",
+      "jours_zone_avec_feu": 495,
+      "IDF top 1": 0.2585858585858586,
+      "IDF top 2": 0.4585858585858586,
+      "IDF top 3": 0.6525252525252525,
+      "climatologie top 1": 0.2585858585858586,
+      "climatologie top 2": 0.43434343434343436,
+      "climatologie top 3": 0.6202020202020202,
+      "IDF tiers le plus dangereux": 0.5191919191919192,
+      "climatologie tiers le plus dangereux": 0.498989898989899
+    },
+    {
+      "echeance_j": 7,
+      "periode": "année 2026",
+      "jours_zone_avec_feu": 628,
+      "IDF top 1": 0.2818471337579618,
+      "IDF top 2": 0.4729299363057325,
+      "IDF top 3": 0.6671974522292994,
+      "climatologie top 1": 0.28821656050955413,
+      "climatologie top 2": 0.4729299363057325,
+      "climatologie top 3": 0.6544585987261147,
+      "IDF tiers le plus dangereux": 0.7404458598726115,
+      "climatologie tiers le plus dangereux": 0.6831210191082803
+    },
+    {
+      "echeance_j": 7,
+      "periode": "saison des feux (juin à octobre)",
+      "jours_zone_avec_feu": 495,
+      "IDF top 1": 0.2585858585858586,
+      "IDF top 2": 0.45252525252525255,
+      "IDF top 3": 0.6383838383838384,
+      "climatologie top 1": 0.2585858585858586,
+      "climatologie top 2": 0.43434343434343436,
+      "climatologie top 3": 0.6202020202020202,
+      "IDF tiers le plus dangereux": 0.5070707070707071,
+      "climatologie tiers le plus dangereux": 0.498989898989899
+    }
+  ],
+  "valeur_cout_perte": {
+    "J+1": {
+      "valeur_max_IDF": 0.6075978161965423,
+      "rapport_au_maximum": 0.3,
+      "valeur_max_climatologie": 0.5385656292286874,
+      "valeur_moyenne_IDF_0.1_0.6": 0.46991261676330365,
+      "valeur_moyenne_climatologie_0.1_0.6": 0.3713829452522531
+    },
+    "J+3": {
+      "valeur_max_IDF": 0.6104100946372242,
+      "rapport_au_maximum": 0.3,
+      "valeur_max_climatologie": 0.537514209928003,
+      "valeur_moyenne_IDF_0.1_0.6": 0.4689188343849961,
+      "valeur_moyenne_climatologie_0.1_0.6": 0.3702792412055953
+    },
+    "J+7": {
+      "valeur_max_IDF": 0.5800727934485898,
+      "rapport_au_maximum": 0.3,
+      "valeur_max_climatologie": 0.5385656292286874,
+      "valeur_moyenne_IDF_0.1_0.6": 0.44769740605916764,
+      "valeur_moyenne_climatologie_0.1_0.6": 0.3713829452522531
+    }
+  },
+  "multi_satellite": {
+    "periode": "2024-01-01 au 2026-11-02",
+    "jours_zone_avec_feu": 1551,
+    "vus_par_S-NPP": 887,
+    "vus_par_NOAA-20": 1029,
+    "vus_par_NOAA-21": 928,
+    "manques_par_S-NPP_seul": 664,
+    "part_manquee_par_S-NPP_seul": 0.42811089619600257,
+    "vus_par_un_seul_satellite": 690,
+    "detections_retenues": {
+      "N": 3514,
+      "N20": 3997,
+      "N21": 3638
+    }
+  }
+}

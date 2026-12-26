@@ -453,68 +453,64 @@ public void tJava_1Process(final java.util.Map<String, Object> globalMap) throws
 		
 
 
+// J0_nasa_nrt : detections VIIRS en temps quasi reel (S-NPP, NOAA-20, NOAA-21) -> sujet Kafka firewatch.detections
+// Fenetre glissante de 14 jours : une execution manquee est rattrapee par la suivante. Aucun satellite n'est indispensable :
+// si l'un cesse d'emettre (S-NPP depuis le 02/11/2026), les deux autres assurent la continuite.
 String cle = System.getenv("NASA_FIRMS_KEY");
-if (cle == null || cle.trim().isEmpty()) { cle = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("D:/FireWatchBI/secrets/cle_nasa.txt")), "UTF-8"); }
+if (cle == null || cle.trim().isEmpty()) { cle = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(context.dossier_nasa + "/../../secrets/cle_nasa.txt")), "UTF-8"); }
 cle = cle.trim();
+String[] produits = {"VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"};
 java.time.LocalDate aujourdhui = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
 java.time.LocalDate debut = aujourdhui.minusDays(14);
-java.time.LocalDate plancher = java.time.LocalDate.of(2026, 11, 3);
+java.time.LocalDate plancher = java.time.LocalDate.of(2026, 10, 1);   // premier jour apres l'archive consolidee (SP)
 if (debut.isBefore(plancher)) { debut = plancher; }
-java.nio.file.Path cible = java.nio.file.Paths.get(context.dossier_nasa + "/nasa_comblement_temps_reel.csv");
-// 1. Historique deja collecte : conserve (cle = latitude, longitude, date, heure) pour ne rien perdre au-dela de 14 jours
-java.util.LinkedHashMap<String, String> lignesParCle = new java.util.LinkedHashMap<String, String>();
-String entete = null;
-int anciennes = 0;
-if (java.nio.file.Files.exists(cible)) {
-    java.util.List<String> existant = java.nio.file.Files.readAllLines(cible, java.nio.charset.StandardCharsets.UTF_8);
-    for (int i = 0; i < existant.size(); i++) {
-        String l = existant.get(i).trim();
-        if (l.isEmpty()) { continue; }
-        if (i == 0) { entete = l; continue; }
-        String[] v = l.split(",", -1);
-        if (v.length < 7) { continue; }
-        lignesParCle.put(v[0] + "|" + v[1] + "|" + v[5] + "|" + v[6], l);
-        anciennes++;
-    }
-}
-// 2. Appels de l'API FIRMS Area (blocs de 5 jours au plus)
-int ok = 0, refus = 0, recues = 0;
-for (java.time.LocalDate d = debut; !d.isAfter(aujourdhui); d = d.plusDays(5)) {
-    long jours = Math.min(5, java.time.temporal.ChronoUnit.DAYS.between(d, aujourdhui) + 1);
-    String url = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/" + cle + "/VIIRS_SNPP_NRT/8.0,36.0,11.0,37.5/" + jours + "/" + d;
-    try {
-        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-        c.setRequestProperty("User-Agent", "FireWatchBI-projet-etudiant/2.1");
-        c.setConnectTimeout(30000);
-        c.setReadTimeout(120000);
-        int code = c.getResponseCode();
-        if (code != 200) { refus++; System.out.println("Appel NASA refuse, HTTP " + code + " (debut " + d + ")"); continue; }
-        String texte = new String(c.getInputStream().readAllBytes(), "UTF-8");
-        if (!texte.startsWith("latitude")) { refus++; System.out.println("Reponse NASA non conforme (debut " + d + ")"); continue; }
+String fichierNasa = context.dossier_nasa + "/nasa_comblement_temps_reel.csv";
+java.util.List<String[]> messages = new java.util.ArrayList<String[]>();
+int ok = 0, refus = 0;
+StringBuilder bilan = new StringBuilder();
+for (String produit : produits) {
+    int recues = 0, okProduit = 0;
+    for (java.time.LocalDate d = debut; !d.isAfter(aujourdhui); d = d.plusDays(5)) {
+        long jours = Math.min(5, java.time.temporal.ChronoUnit.DAYS.between(d, aujourdhui) + 1);
+        String url = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/" + cle + "/" + produit + "/8.0,36.0,11.0,37.5/" + jours + "/" + d;
+        String texte = null;
+        for (int essai = 1; essai <= 3 && texte == null; essai++) {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setRequestProperty("User-Agent", "FireWatchBI-projet-etudiant/3.0");
+                c.setConnectTimeout(30000);
+                c.setReadTimeout(120000);
+                if (c.getResponseCode() == 200) {
+                    String t = new String(c.getInputStream().readAllBytes(), "UTF-8");
+                    if (t.startsWith("latitude")) { texte = t; }
+                }
+            } catch (Exception e) { texte = null; }
+            if (texte == null) { Thread.sleep(2000L * essai); }
+        }
+        if (texte == null) { refus++; System.out.println("Echec appel NASA " + produit + " (debut " + d + ")"); continue; }
+        ok++; okProduit++;
         String[] lignes = texte.split("\\r?\\n");
-        for (int i = 0; i < lignes.length; i++) {
+        for (int i = 1; i < lignes.length; i++) {
             String l = lignes[i].trim();
             if (l.isEmpty()) { continue; }
-            if (i == 0) { if (entete == null) { entete = l + ",type,flux_nasa"; } continue; }
             String[] v = l.split(",", -1);
-            if (v.length < 7) { continue; }
-            lignesParCle.put(v[0] + "|" + v[1] + "|" + v[5] + "|" + v[6], l + ",,NRT");  // la version la plus recente remplace l'ancienne
+            if (v.length < 14) { continue; }
+            // cle naturelle : satellite | date | heure | latitude | longitude ; valeur : ligne NASA + type vide + flux NRT
+            messages.add(new String[]{v[7] + "|" + v[5] + "|" + v[6] + "|" + v[0] + "|" + v[1], l + ",,NRT"});
             recues++;
         }
-        ok++;
-    } catch (Exception e) { refus++; System.out.println("Echec appel NASA (" + e.getClass().getSimpleName() + ", debut " + d + ")"); }
-    Thread.sleep(1000);
+        Thread.sleep(500);
+    }
+    bilan.append(produit).append(" : ").append(recues).append(" detection(s), ").append(okProduit).append(" appel(s) valable(s) ; ");
 }
-if (ok == 0) { throw new RuntimeException("Aucune reponse valable de l'API NASA : fichier inchange"); }
-// 3. Ecriture atomique : fichier temporaire puis remplacement
-StringBuilder sb = new StringBuilder(entete).append("\n");
-for (String l : lignesParCle.values()) { sb.append(l).append("\n"); }
-java.nio.file.Path tmp = java.nio.file.Paths.get(context.dossier_nasa + "/_tmp_nasa_nrt.tmp");
-java.nio.file.Files.write(tmp, sb.toString().getBytes("UTF-8"));
-java.nio.file.Files.move(tmp, cible, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-System.out.println("API NASA NRT : " + ok + " appel(s) valable(s), " + refus + " refuse(s), " + recues + " detections recues, "
-    + lignesParCle.size() + " dans le fichier (" + anciennes + " deja presentes), fenetre du " + debut + " au " + aujourdhui);
-
+System.out.println("API NASA NRT, fenetre du " + debut + " au " + aujourdhui + " -> " + bilan);
+if (ok == 0) {
+    System.out.println("AVERTISSEMENT NASA : aucune reponse valable (" + refus + " appel(s) en echec), fichier inchange, rattrapage a la prochaine execution");
+} else {
+    System.out.println("Detections : " + routines.FireFlux.emettre(routines.FireFlux.SUJET_DETECTIONS, messages, fichierNasa,
+        routines.FireFlux.ENTETE_DETECTIONS, routines.FireFlux.CLE_DETECTION, routines.FireFlux.TRI_DETECTION));
+    if (refus > 0) { System.out.println("AVERTISSEMENT NASA : " + refus + " appel(s) en echec sur " + (ok + refus) + ", rattrapage a la prochaine execution"); }
+}
  
 
 

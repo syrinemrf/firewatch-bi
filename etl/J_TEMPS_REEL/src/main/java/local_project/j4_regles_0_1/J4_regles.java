@@ -1542,7 +1542,7 @@ query_tDBRow_4 = "DROP TABLE IF EXISTS tmp_arete; CREATE TEMP TABLE tmp_arete AS
 +"ete USING gist (plage); INSERT INTO ops.controle_qualite (controle, ecarts, total) SELECT 'R12 contour du pays : Java (J"
 +"2) / SQL', count(*) FILTER (WHERE d.est_dans_pays <> COALESCE((SELECT count(*) % 2 = 1 FROM tmp_arete e WHERE e.plage @>"
 +" d.latitude::numeric AND d.longitude::numeric < (e.x2 - e.x1) * (d.latitude::numeric - e.y1) / (e.y2 - e.y1) + e.x1), fa"
-+"lse)), count(*) FROM dwh.f_detection d; SELECT ops.fn_verifier_controles();";
++"lse)), count(*) FROM dwh.f_detection d; SELECT ops.fn_verifier_controles(); SELECT dwh.fn_boucle_verification();";
 whetherReject_tDBRow_4 = false;
 globalMap.put("tDBRow_4_QUERY",query_tDBRow_4);
 try {

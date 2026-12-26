@@ -1,13 +1,9 @@
 @echo off
-rem FireWatch BI : execution planifiee de la chaine temps reel (Talend) puis publication vers Neon
+rem FireWatch BI : lance une fois la chaine temps reel (Talend) depuis ce poste, directement sur la base Neon.
+rem L'automatisation reguliere est assuree par GitHub Actions (.github/workflows/temps_reel.yml) : ce script sert
+rem aux demonstrations et au depannage. Kafka est utilise si la variable KAFKA_BOOTSTRAP est definie
+rem (docker compose -f deploy\docker-compose.yml up -d, puis set KAFKA_BOOTSTRAP=localhost:9092).
 setlocal
-set LOG=D:\FireWatchBI\deploy\journal_temps_reel.log
-echo ==== %date% %time% ==== >> "%LOG%"
-cd /d D:\FireWatchBI\deploy\J_TEMPS_REEL
-call "D:\FireWatchBI\deploy\J_TEMPS_REEL\J_TEMPS_REEL_run.bat" >> "%LOG%" 2>&1
-if errorlevel 1 (
-  echo ECHEC de la chaine Talend : base en ligne non modifiee >> "%LOG%"
-  exit /b 1
-)
-if exist D:\FireWatchBI\secrets\neon_url.txt call D:\FireWatchBI\deploy\publier_neon.bat >> "%LOG%" 2>&1
-echo fin %time% >> "%LOG%"
+cd /d "%~dp0.."
+"C:\Program Files\Git\bin\bash.exe" deploy/lancer_neon.sh
+pause
