@@ -1,0 +1,32 @@
+table DirectionVent
+	lineageTag: 1937fc4e-707f-5197-913c-cd0899d22e02
+
+	column secteur
+		dataType: string
+		lineageTag: 71b29fad-2164-5211-8e43-4b2a32a44c2e
+		summarizeBy: none
+		sourceColumn: secteur
+		sortByColumn: degres
+
+		annotation SummarizationSetBy = Automatic
+
+	column degres
+		dataType: double
+		formatString: 0
+		isHidden
+		lineageTag: 0c69309c-2a65-5288-bce8-9c96311cc94b
+		summarizeBy: none
+		sourceColumn: degres
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DirectionVent = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [secteur = text, degres = number], {{"Nord", 0}, {"Nord-est", 45}, {"Est", 90}, {"Sud-est", 135},
+				        {"Sud", 180}, {"Sud-ouest", 225}, {"Ouest", 270}, {"Nord-ouest", 315}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

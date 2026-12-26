@@ -28,7 +28,7 @@
               },
               "queryRef": "Detections.observation_utc",
               "nativeQueryRef": "observation_utc",
-              "displayName": "Observation (Tunis)"
+              "displayName": "Observé le"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "Detections.frp_mw",
               "nativeQueryRef": "frp_mw",
-              "displayName": "Puissance (MW)"
+              "displayName": "MW"
             },
             {
               "field": {
@@ -92,21 +92,6 @@
             },
             {
               "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Detections"
-                    }
-                  },
-                  "Property": "moment"
-                }
-              },
-              "queryRef": "Detections.moment",
-              "nativeQueryRef": "moment",
-              "displayName": "Moment"
-            },
-            {
-              "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
@@ -118,7 +103,7 @@
               },
               "queryRef": "Mesures.Feux (30 j)",
               "nativeQueryRef": "Feux (30 j)",
-              "displayName": "Foyers"
+              "displayName": "Nb"
             }
           ]
         }
@@ -380,38 +365,6 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#00000020'"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Outer'"
-                }
-              }
-            },
-            "preset": {
-              "expr": {
-                "Literal": {
-                  "Value": "'BottomRight'"
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "70D"
                 }
               }
             }

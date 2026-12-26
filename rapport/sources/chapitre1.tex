@@ -147,7 +147,7 @@ La solution se lit de gauche à droite :
     \item \textbf{les sources} sont ouvertes et gratuites : les détections de feux actifs des trois satellites VIIRS (Suomi NPP, NOAA-20 et NOAA-21) diffusées par NASA FIRMS, la météo quotidienne d'Open-Meteo (réanalyse ERA5 puis prévision à sept jours) et des simulations de propagation ;
     \item \textbf{l'intégration} est réalisée par dix jobs Talend Open Studio. Les données collectées par API transitent par des sujets Apache Kafka, puis sont nettoyées et enrichies dans les composants tMap ;
     \item \textbf{l'entrepôt} PostgreSQL, hébergé sur Neon, est organisé en trois schémas : une zone de transit (\texttt{stg}), un modèle en constellation (\texttt{dwh}) et un schéma de traçabilité (\texttt{ops}) ;
-    \item \textbf{la restitution} est un rapport Power BI de sept pages, alimenté par les vues de l'entrepôt.
+    \item \textbf{la restitution} est un rapport Power BI de huit pages, alimenté par les vues de l'entrepôt.
 \end{itemize}
 
 L'ensemble s'exécute sans intervention : un workflow GitHub Actions relance la chaîne toutes les heures.

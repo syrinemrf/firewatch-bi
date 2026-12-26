@@ -1,0 +1,78 @@
+table Localites
+	lineageTag: a567f802-e0cc-5714-961d-2ceb14da0aaf
+
+	column nom
+		dataType: string
+		lineageTag: 5b5a0938-85a5-550f-824e-d0e602f6f242
+		summarizeBy: none
+		sourceColumn: nom
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		formatString: 0.000
+		lineageTag: 4c08d001-4657-5d4d-a95f-0313da1fc0fb
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column longitude
+		dataType: double
+		formatString: 0.000
+		lineageTag: 79452dfa-0b2a-5bc3-b1b9-d0b2af5fa29a
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Localites = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [nom = text, latitude = number, longitude = number], {
+				        {"Aïn Draham", 36.779, 8.687},
+				        {"Ariana", 36.86, 10.193},
+				        {"Béja", 36.726, 9.182},
+				        {"Ben Arous", 36.755, 10.222},
+				        {"Bizerte", 37.274, 9.874},
+				        {"Bou Arada", 36.353, 9.622},
+				        {"Bou Ficha", 36.3, 10.455},
+				        {"Bou Salem", 36.607, 8.97},
+				        {"El Alia", 37.169, 10.035},
+				        {"El Fahs", 36.374, 9.907},
+				        {"El Haouaria", 37.05, 11.014},
+				        {"Enfidha", 36.135, 10.381},
+				        {"Gaâfour", 36.32, 9.324},
+				        {"Ghardimaou", 36.448, 8.441},
+				        {"Grombalia", 36.599, 10.5},
+				        {"Hammam-Lif", 36.729, 10.342},
+				        {"Hammamet", 36.4, 10.617},
+				        {"Jedeïda", 36.831, 9.924},
+				        {"Jendouba", 36.501, 8.78},
+				        {"Kélibia", 36.848, 11.094},
+				        {"Korba", 36.579, 10.859},
+				        {"La Marsa", 36.878, 10.325},
+				        {"Le Kef", 36.174, 8.705},
+				        {"Manouba", 36.81, 10.096},
+				        {"Mateur", 37.04, 9.666},
+				        {"Medjez el-Bab", 36.65, 9.612},
+				        {"Menzel Bourguiba", 37.154, 9.786},
+				        {"Menzel Bouzelfa", 36.683, 10.584},
+				        {"Menzel Temime", 36.782, 10.988},
+				        {"Nabeul", 36.456, 10.738},
+				        {"Ras Jebel", 37.216, 10.125},
+				        {"Siliana", 36.085, 9.371},
+				        {"Soliman", 36.696, 10.492},
+				        {"Tabarka", 36.954, 8.758},
+				        {"Takelsa", 36.783, 10.633},
+				        {"Tebourba", 36.829, 9.839},
+				        {"Téboursouk", 36.457, 9.248},
+				        {"Testour", 36.551, 9.443},
+				        {"Tunis", 36.819, 10.166},
+				        {"Zaghouan", 36.403, 10.143}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

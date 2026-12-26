@@ -1,0 +1,65 @@
+table Departs
+	lineageTag: 9c0b6488-8e37-54f1-83f5-530169ef897a
+
+	column type
+		dataType: string
+		lineageTag: 733ed90c-bd39-5b90-ad69-99a3e5d30e31
+		summarizeBy: none
+		sourceColumn: type
+
+		annotation SummarizationSetBy = Automatic
+
+	column libelle
+		dataType: string
+		lineageTag: 361ab8e2-f4a2-5022-9f89-7d4a6cc3a244
+		summarizeBy: none
+		sourceColumn: libelle
+		sortByColumn: ordre
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		formatString: 0.000
+		lineageTag: 6a6a87e5-4da6-5c08-aa93-38b10441d4be
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column longitude
+		dataType: double
+		formatString: 0.000
+		lineageTag: fc8cbc56-0c9a-5e81-9bcb-61b2554d8ba6
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordre
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: b3597cd1-aa02-51f7-ae78-81e796dbd5a1
+		summarizeBy: none
+		sourceColumn: ordre
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Departs = m
+		mode: import
+		source =
+				let
+				    Lieux = Table.FromRecords(Table.TransformRows(Localites, each [type = "Localité", libelle = [nom], latitude = [latitude], longitude = [longitude]]),
+				        type table [type = text, libelle = text, latitude = number, longitude = number]),
+				    Recents = Table.FirstN(Table.Sort(Detections, {{"observation_utc", Order.Descending}}), 8),
+				    Foyers = Table.FromRecords(Table.TransformRows(Recents, each [type = "Foyer détecté",
+				        libelle = "Foyer du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
+				        latitude = [latitude], longitude = [longitude]]),
+				        type table [type = text, libelle = text, latitude = number, longitude = number]),
+				    Union = Table.Distinct(Table.Combine({Foyers, Lieux}), {"libelle"}),
+				    Index = Table.AddIndexColumn(Union, "ordre", 1, 1, Int64.Type)
+				in
+				    Index
+
+	annotation PBI_ResultType = Table

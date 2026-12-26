@@ -40,6 +40,16 @@
           "name": "FireWatch.json",
           "path": "FireWatch.json",
           "type": "CustomTheme"
+        },
+        {
+          "name": "carte_haut.jpg",
+          "path": "carte_haut.jpg",
+          "type": "Image"
+        },
+        {
+          "name": "carte_large.jpg",
+          "path": "carte_large.jpg",
+          "type": "Image"
         }
       ]
     }

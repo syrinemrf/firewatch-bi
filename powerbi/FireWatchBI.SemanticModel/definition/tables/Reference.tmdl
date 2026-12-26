@@ -1,0 +1,26 @@
+table Reference
+	lineageTag: 57602991-74a5-5c07-97e3-449e27a9e5bc
+
+	column date_ref
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e718e235-ea48-58c7-bbc4-20214d165b8d
+		summarizeBy: none
+		sourceColumn: date_ref
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Reference = m
+		mode: import
+		source =
+				let
+				    Source = Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})),
+				    Tri = Table.Sort(Source, {{"date_jour", Order.Ascending}}),
+				    Renomme = Table.RenameColumns(Tri, {{"date_jour", "date_ref"}}),
+				    Types = Table.TransformColumnTypes(Renomme, {{"date_ref", type date}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

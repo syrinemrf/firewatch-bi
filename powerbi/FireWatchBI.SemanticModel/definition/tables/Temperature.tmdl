@@ -1,0 +1,21 @@
+table Temperature
+	lineageTag: 4ae6efc8-50fe-5ad0-b604-4cf38ae4af2e
+
+	column temperature_c
+		dataType: double
+		formatString: 0
+		lineageTag: 2b434e7e-54c5-56bf-aae2-c168eb63ab1f
+		summarizeBy: none
+		sourceColumn: temperature_c
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Temperature = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({List.Transform({1..9}, each _ * 5)}, type table [temperature_c = number])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

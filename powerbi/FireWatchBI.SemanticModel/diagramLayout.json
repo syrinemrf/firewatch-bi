@@ -121,30 +121,6 @@
             "x": 0,
             "y": 720
           },
-          "nodeIndex": "Mesures",
-          "size": {
-            "height": 210,
-            "width": 250
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 280,
-            "y": 720
-          },
-          "nodeIndex": "Seuil",
-          "size": {
-            "height": 210,
-            "width": 250
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 560,
-            "y": 720
-          },
           "nodeIndex": "FiabiliteEcheance",
           "size": {
             "height": 210,
@@ -154,7 +130,7 @@
         },
         {
           "location": {
-            "x": 840,
+            "x": 280,
             "y": 720
           },
           "nodeIndex": "FiabiliteClasse",
@@ -166,7 +142,7 @@
         },
         {
           "location": {
-            "x": 1120,
+            "x": 560,
             "y": 720
           },
           "nodeIndex": "GardeFou",
@@ -178,7 +154,7 @@
         },
         {
           "location": {
-            "x": 1400,
+            "x": 840,
             "y": 720
           },
           "nodeIndex": "Continuite",
@@ -190,10 +166,34 @@
         },
         {
           "location": {
+            "x": 1120,
+            "y": 720
+          },
+          "nodeIndex": "Seuil",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1400,
+            "y": 720
+          },
+          "nodeIndex": "Reference",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
             "x": 0,
             "y": 960
           },
-          "nodeIndex": "Fraicheur",
+          "nodeIndex": "Localites",
           "size": {
             "height": 210,
             "width": 250
@@ -205,7 +205,7 @@
             "x": 280,
             "y": 960
           },
-          "nodeIndex": "Lots",
+          "nodeIndex": "Departs",
           "size": {
             "height": 210,
             "width": 250
@@ -217,7 +217,7 @@
             "x": 560,
             "y": 960
           },
-          "nodeIndex": "Rejets",
+          "nodeIndex": "Front",
           "size": {
             "height": 210,
             "width": 250
@@ -229,7 +229,7 @@
             "x": 840,
             "y": 960
           },
-          "nodeIndex": "Controles",
+          "nodeIndex": "SourceMeteo",
           "size": {
             "height": 210,
             "width": 250
@@ -241,7 +241,115 @@
             "x": 1120,
             "y": 960
           },
+          "nodeIndex": "Vent",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1400,
+            "y": 960
+          },
+          "nodeIndex": "DirectionVent",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 1200
+          },
+          "nodeIndex": "Humidite",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 280,
+            "y": 1200
+          },
+          "nodeIndex": "Temperature",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 1200
+          },
+          "nodeIndex": "Fraicheur",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 840,
+            "y": 1200
+          },
+          "nodeIndex": "Lots",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1120,
+            "y": 1200
+          },
+          "nodeIndex": "Rejets",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1400,
+            "y": 1200
+          },
+          "nodeIndex": "Controles",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 1440
+          },
           "nodeIndex": "QualiteDetections",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 280,
+            "y": 1440
+          },
+          "nodeIndex": "Mesures",
           "size": {
             "height": 210,
             "width": 250

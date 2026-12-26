@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "a18b85bd526a755eefe8",
   "position": {
-    "x": 864,
+    "x": 930,
     "y": 300,
-    "z": 13000,
+    "z": 15000,
     "height": 336,
-    "width": 400,
-    "tabOrder": 13000
+    "width": 334,
+    "tabOrder": 15000
   },
   "visual": {
     "visualType": "lineChart",
@@ -321,7 +321,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mobiliser quand la courbe d''une zone dépasse le seuil d''alerte'"
+                  "Value": "'Mobiliser quand une courbe dépasse le seuil'"
                 }
               }
             },
@@ -422,38 +422,6 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#00000020'"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Outer'"
-                }
-              }
-            },
-            "preset": {
-              "expr": {
-                "Literal": {
-                  "Value": "'BottomRight'"
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "70D"
                 }
               }
             }

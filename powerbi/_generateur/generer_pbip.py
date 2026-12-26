@@ -10,6 +10,8 @@ Relancer ce script écrase FireWatchBI.Report et FireWatchBI.SemanticModel.
 """
 import hashlib
 import json
+import os
+import sys
 import shutil
 import uuid
 from pathlib import Path
@@ -23,6 +25,9 @@ MODELE = SORTIE / f"{NOM}.SemanticModel"
 SERVEUR = "ep-royal-wave-bewv1q0q-pooler.c-9.us-east-2.aws.neon.tech"
 BASE = "neondb"
 DEPART_DEFAUT = "02/07/2024 · N2"   # départ de simulation affiché par défaut
+
+sys.path.insert(0, str(ICI))
+from carte_satellite import emprise   # bornes géographiques des fonds de carte satellite
 
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric"
 NS = uuid.UUID("6f1c2a52-4b0e-4c39-9b55-0a1f5e0c7d11")
@@ -67,6 +72,28 @@ TYPES = {
 
 ZONES_NOMS = {"N1": "Jendouba sud", "N2": "Béja", "N3": "Nabeul ouest",
               "N4": "Jendouba nord", "N5": "Bizerte", "N6": "Cap Bon"}
+
+# Localités proposées comme lieu de départ et suivies par le simulateur (coordonnées GeoNames, CC BY 4.0)
+LOCALITES = [
+    ("Aïn Draham", 36.779, 8.687), ("Ariana", 36.860, 10.193), ("Béja", 36.726, 9.182), ("Ben Arous", 36.755, 10.222),
+    ("Bizerte", 37.274, 9.874), ("Bou Arada", 36.353, 9.622), ("Bou Ficha", 36.300, 10.455), ("Bou Salem", 36.607, 8.970),
+    ("El Alia", 37.169, 10.035), ("El Fahs", 36.374, 9.907), ("El Haouaria", 37.050, 11.014), ("Enfidha", 36.135, 10.381),
+    ("Gaâfour", 36.320, 9.324), ("Ghardimaou", 36.448, 8.441), ("Grombalia", 36.599, 10.500), ("Hammam-Lif", 36.729, 10.342),
+    ("Hammamet", 36.400, 10.617), ("Jedeïda", 36.831, 9.924), ("Jendouba", 36.501, 8.780), ("Kélibia", 36.848, 11.094),
+    ("Korba", 36.579, 10.859), ("La Marsa", 36.878, 10.325), ("Le Kef", 36.174, 8.705), ("Manouba", 36.810, 10.096),
+    ("Mateur", 37.040, 9.666), ("Medjez el-Bab", 36.650, 9.612), ("Menzel Bourguiba", 37.154, 9.786),
+    ("Menzel Bouzelfa", 36.683, 10.584), ("Menzel Temime", 36.782, 10.988), ("Nabeul", 36.456, 10.738),
+    ("Ras Jebel", 37.216, 10.125), ("Siliana", 36.085, 9.371), ("Soliman", 36.696, 10.492), ("Tabarka", 36.954, 8.758),
+    ("Takelsa", 36.783, 10.633), ("Tebourba", 36.829, 9.839), ("Téboursouk", 36.457, 9.248), ("Testour", 36.551, 9.443),
+    ("Tunis", 36.819, 10.166), ("Zaghouan", 36.403, 10.143),
+]
+DEPART_SIM_DEFAUT = "Aïn Draham"
+# Réglages d'illustration (capture du rapport) : FW_DEMO=1 ouvre le simulateur sur une journée d'été sèche et ventée
+DEMO = dict(mode="Réglage manuel", vent=40, humidite=20, temperature=35) if os.environ.get("FW_DEMO") else {}
+# Contours du simulateur : du jaune pâle (première heure) à l'orange vif (douze heures), lisibles sur l'image satellite
+COULEUR_CONTOUR = {"Départ": "#FFFFFF", "En 1 h": "#FFF59D", "En 2 h": "#FFD54F", "En 3 h": "#FFB300",
+                   "En 6 h": "#FF8F00", "En 12 h": "#FF5722"}
+RATIO_ZOOM = 1.92     # largeur / hauteur de la zone de tracé du plan du front (échelle égale sur les deux axes)
 
 # Chaque table : schéma, vue, colonnes [(nom, type, options)], étapes M ajoutées, colonnes ajoutées
 TABLES = {
@@ -144,6 +171,66 @@ TABLES = {
     Source = Table.FromColumns({List.Transform({1..12}, each Number.Round(_ * 0.05, 2))}, type table [seuil = number])
 in
     Source''', cols=[("seuil", "num", dict(fmt="0%"))]),
+    # Jour de référence choisi par l'utilisateur (par défaut aujourd'hui) : permet de rejouer un jour passé
+    "Reference": dict(m='''let
+    Source = Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})),
+    Tri = Table.Sort(Source, {{"date_jour", Order.Ascending}}),
+    Renomme = Table.RenameColumns(Tri, {{"date_jour", "date_ref"}}),
+    Types = Table.TransformColumnTypes(Renomme, {{"date_ref", type date}})
+in
+    Types''', cols=[("date_ref", "date", {})]),
+    # --- Simulateur de propagation : tables de paramètres, sans lien avec l'entrepôt ---
+    "Localites": dict(m="let\n    Source = #table(type table [nom = text, latitude = number, longitude = number], {\n"
+                        + ",\n".join(f'        {{"{n}", {la}, {lo}}}' for n, la, lo in LOCALITES)
+                        + "})\nin\n    Source",
+                      cols=[("nom", "txt", {}), ("latitude", "num", dict(fmt="0.000")), ("longitude", "num", dict(fmt="0.000"))]),
+    "Departs": dict(m='''let
+    Lieux = Table.FromRecords(Table.TransformRows(Localites, each [type = "Localité", libelle = [nom], latitude = [latitude], longitude = [longitude]]),
+        type table [type = text, libelle = text, latitude = number, longitude = number]),
+    Recents = Table.FirstN(Table.Sort(Detections, {{"observation_utc", Order.Descending}}), 8),
+    Foyers = Table.FromRecords(Table.TransformRows(Recents, each [type = "Foyer détecté",
+        libelle = "Foyer du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
+        latitude = [latitude], longitude = [longitude]]),
+        type table [type = text, libelle = text, latitude = number, longitude = number]),
+    Union = Table.Distinct(Table.Combine({Foyers, Lieux}), {"libelle"}),
+    Index = Table.AddIndexColumn(Union, "ordre", 1, 1, Int64.Type)
+in
+    Index''', cols=[("type", "txt", {}), ("libelle", "txt", dict(sortBy="ordre")), ("latitude", "num", dict(fmt="0.000")),
+                    ("longitude", "num", dict(fmt="0.000")), ("ordre", "int", dict(hidden=True))]),
+    "Front": dict(m='''let
+    Echeances = {1, 2, 3, 6, 12},
+    Angles = List.Transform({0..71}, each _ * 5),
+    Contours = List.Combine(List.Transform(Echeances, (e) => List.Transform(Angles, (a) => [type = "contour", echeance_h = e, angle_deg = a]))),
+    Depart = {[type = "depart", echeance_h = 0, angle_deg = 0]},
+    Points = Table.FromRecords(Depart & Contours, type table [type = text, echeance_h = Int64.Type, angle_deg = Int64.Type]),
+    Libelle = Table.AddColumn(Points, "contour", each if [type] = "depart" then "Départ" else "En " & Text.From([echeance_h]) & " h", type text),
+    Ordre = Table.AddColumn(Libelle, "ordre", each [echeance_h], Int64.Type),
+    Index = Table.AddIndexColumn(Ordre, "point_id", 1, 1, Int64.Type)
+in
+    Index''', cols=[("type", "txt", {}), ("echeance_h", "int", {}), ("angle_deg", "int", {}),
+                    ("contour", "txt", dict(sortBy="ordre")), ("ordre", "int", dict(hidden=True)),
+                    ("point_id", "int", {})]),
+    "SourceMeteo": dict(m='''let
+    Source = #table(type table [mode = text, ordre = Int64.Type], {{"Météo du jour", 1}, {"Réglage manuel", 2}})
+in
+    Source''', cols=[("mode", "txt", dict(sortBy="ordre")), ("ordre", "int", dict(hidden=True))]),
+    "Vent": dict(m='''let
+    Source = Table.FromColumns({List.Transform({1..18}, each _ * 5)}, type table [vent_kmh = number])
+in
+    Source''', cols=[("vent_kmh", "num", dict(fmt="0"))]),
+    "DirectionVent": dict(m='''let
+    Source = #table(type table [secteur = text, degres = number], {{"Nord", 0}, {"Nord-est", 45}, {"Est", 90}, {"Sud-est", 135},
+        {"Sud", 180}, {"Sud-ouest", 225}, {"Ouest", 270}, {"Nord-ouest", 315}})
+in
+    Source''', cols=[("secteur", "txt", dict(sortBy="degres")), ("degres", "num", dict(fmt="0", hidden=True))]),
+    "Humidite": dict(m='''let
+    Source = Table.FromColumns({List.Transform({2..19}, each _ * 5)}, type table [humidite_pct = number])
+in
+    Source''', cols=[("humidite_pct", "num", dict(fmt="0"))]),
+    "Temperature": dict(m='''let
+    Source = Table.FromColumns({List.Transform({1..9}, each _ * 5)}, type table [temperature_c = number])
+in
+    Source''', cols=[("temperature_c", "num", dict(fmt="0"))]),
     "Simulations": dict(schema="dwh", vue="v_simulation_resume", cols=[
         ("execution_code", "txt", {}), ("scenario_code", "txt", {}), ("scenario_libelle", "txt", {}),
         ("zone_depart", "txt", {}), ("date_ref", "date", {}), ("nb_detections_depart", "int", {}),
@@ -298,8 +385,19 @@ MESURES = [
      "Date du jour à Tunis."),
     ("0. Repères", "Dernière date disponible", "CALCULATE(MAX(JourZone[date_jour]), REMOVEFILTERS())", "dd/mm/yyyy",
      "Dernier jour couvert par la météo (prévision comprise)."),
-    ("0. Repères", "Date de référence", "MIN([Aujourd'hui (Tunis)], [Dernière date disponible])", "dd/mm/yyyy",
-     "Aujourd'hui, ou le dernier jour disponible si les données sont en retard."),
+    ("0. Repères", "Date de référence",
+     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR choisi = MAX(Reference[date_ref])\n"
+     "RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))", "dd/mm/yyyy",
+     "Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence »."),
+    ("0. Repères", "Jour rejoué",
+     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR d = [Date de référence]\n"
+     "RETURN IF(d < courant, \"Jour rejoué : \" & FORMAT(d, \"dd/mm/yyyy\") & \". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.\")",
+     None, "Avertissement affiché quand un jour passé est rejoué."),
+    ("0. Repères", "Bandeau",
+     "VAR r = [Jour rejoué]\nRETURN IF(ISBLANK(r), [Message état des données], r)", None,
+     "Bandeau du haut de page : état des données, ou avertissement de jour rejoué."),
+    ("0. Repères", "Couleur bandeau", "IF(ISBLANK([Jour rejoué]), [Couleur état des données], \"#5A6B7B\")", None,
+     "Couleur du bandeau : état des données, ou gris quand un jour passé est rejoué."),
 
     ("1. Danger", "Probabilité de feu (réf.)",
      "VAR d = [Date de référence]\nRETURN CALCULATE(MAX(JourZone[probabilite_decision]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)",
@@ -335,10 +433,10 @@ MESURES = [
      "Probabilité la plus forte parmi les six zones le jour de référence."),
     ("1. Danger", "Probabilité (J-7 à J+7)",
      "VAR d = MAX(Dates[date_jour])\nVAR r = [Date de référence]\n"
-     "RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r - 7, MAX(JourZone[probabilite_decision]))",
+     "RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r - 7 && d <= r + 7, MAX(JourZone[probabilite_decision]))",
      "0%", "Probabilité de feu sur la semaine écoulée et les jours de prévision."),
     ("1. Danger", "Probabilité (prévision)",
-     "VAR d = MAX(Dates[date_jour])\nRETURN IF(HASONEVALUE(Dates[date_jour]) && d >= [Date de référence], MAX(JourZone[probabilite_decision]))",
+     "VAR d = MAX(Dates[date_jour])\nVAR r = [Date de référence]\nRETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r && d <= r + 7, MAX(JourZone[probabilite_decision]))",
      "0%", "Probabilité de feu à partir du jour de référence."),
     ("1. Danger", "Couleur probabilité (prévision)",
      "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), SWITCH(" + CLASSE_DE.format(p="p")
@@ -355,12 +453,15 @@ MESURES = [
      "Part des détections de confiance élevée."),
     ("2. Feux", "Jours-zone avec feu", "CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE()) + 0", "#,0",
      "Nombre de couples jour × zone ayant au moins une détection."),
+    ("0. Repères", "Instant de référence",
+     "VAR d = [Date de référence]\nRETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
+     "Maintenant, ou la fin du jour de référence quand un jour passé est rejoué."),
     ("2. Feux", "Feux 24 h",
-     "VAR n = [Maintenant (Tunis)]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1) + 0",
-     "0", "Détections des dernières 24 heures."),
+     "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0",
+     "0", "Détections des dernières 24 heures (ou du jour rejoué)."),
     ("2. Feux", "Feux 7 jours",
-     "VAR n = [Maintenant (Tunis)]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 7) + 0",
-     "0", "Détections des 7 derniers jours."),
+     "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 7, Detections[observation_utc] < n) + 0",
+     "0", "Détections des 7 derniers jours (ou des 7 jours finissant le jour rejoué)."),
     ("2. Feux", "Dernière détection",
      "CALCULATE(MAX(Detections[observation_utc]), REMOVEFILTERS(Dates))", "dd/mm/yyyy hh:nn",
      "Heure (Tunis) de la détection la plus récente."),
@@ -412,13 +513,13 @@ MESURES = [
     ("3. Décision", "Décision du jour",
      "VAR d = [Date de référence]\nVAR n = [Zones à mobiliser]\nVAR s = FORMAT([Seuil d'alerte], \"0%\")\n"
      "RETURN IF(n > 0,\n"
-     "    \"MOBILISATION RECOMMANDÉE le \" & FORMAT(d, \"dd/mm\") & \" : \" & n & IF(n > 1, \" zones atteignent\", \" zone atteint\") & \" le seuil d'alerte de \" & s & \" (\" & [Liste des zones à mobiliser] & \"). Prépositionner les moyens.\",\n"
+     "    \"MOBILISATION RECOMMANDÉE le \" & FORMAT(d, \"dd/mm\") & \" : \" & n & IF(n > 1, \" zones atteignent\", \" zone atteint\") & \" le seuil d'alerte de \" & s & \" (\" & [Liste des zones à mobiliser] & \").\",\n"
      "    \"Veille courante le \" & FORMAT(d, \"dd/mm\") & \" : aucune zone n'atteint le seuil d'alerte de \" & s & \". Probabilité la plus forte : \" & FORMAT([Probabilité max (réf.)], \"0%\") & \" (\" & [Zone la plus exposée] & \").\")",
      None, "Recommandation du jour pour le décideur."),
     ("3. Décision", "Couleur décision",
      'IF([Zones à mobiliser] > 0, "#99301F", "#2E7D5B")', None, "Brique si mobilisation recommandée, vert sinon."),
     ("3. Décision", "Lecture du seuil",
-     "VAR s = FORMAT([Seuil d'alerte], \"0%\")\nRETURN \"Mobiliser dès que la probabilité de feu atteint \" & s & \" : réglage adapté quand mobiliser coûte \" & s & \" de la perte d'un feu non anticipé.\"",
+     "VAR s = FORMAT([Seuil d'alerte], \"0%\")\nRETURN \"Mobiliser dès \" & s & \" de probabilité : adapté si mobiliser coûte \" & s & \" de la perte d'un feu non anticipé.\"",
      None, "Explication du seuil d'alerte (règle coût / perte)."),
     ("3. Décision", "Normale saisonnière (réf.)",
      "VAR d = [Date de référence]\nRETURN CALCULATE(MAX(JourZone[probabilite_climatologie]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)",
@@ -433,7 +534,7 @@ MESURES = [
     ("3. Décision", "Couleur texte action", 'IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")', None, "Texte de la cellule du plan."),
     ("3. Décision", "Jours-zone à mobiliser (7 j)",
      "VAR d = [Date de référence]\nVAR s = [Seuil d'alerte]\n"
-     "RETURN COUNTROWS(FILTER(CALCULATETABLE(JourZone, REMOVEFILTERS(Dates)), JourZone[date_jour] >= d && JourZone[probabilite_decision] >= s)) + 0",
+     "RETURN COUNTROWS(FILTER(CALCULATETABLE(JourZone, REMOVEFILTERS(Dates)), JourZone[date_jour] >= d && JourZone[date_jour] <= d + 7 && JourZone[probabilite_decision] >= s)) + 0",
      "0", "Nombre de couples zone x jour au-dessus du seuil, du jour de référence à J+7."),
 
     ("6. Fiabilité", "Prévisions vérifiées", "SUM(FiabiliteEcheance[nb_previsions])", "#,0",
@@ -548,6 +649,132 @@ MESURES = [
      "Part des feux détectés de nuit."),
 ]
 
+# ---------------------------------------------------------------------------
+# Simulateur de propagation (calculé en DAX, à la volée)
+#   vitesse du front : règle des 10 % du vent à 10 m (Cruz et Alexander, 2019), valable par temps sec,
+#   freinée par l'humidité du combustible fin (Gould et al., 2007 ; coefficient de Burrows, 1999)
+#   forme : ellipse dont l'allongement dépend du vent (méthode canadienne FBP, Forestry Canada, 1992)
+# ---------------------------------------------------------------------------
+SIM_METEO = ("VAR z = [Sim zone météo]\nVAR d = [Date de référence]\n"
+             "VAR jour = CALCULATE(MAX(JourZone[{col}]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)\n"
+             "RETURN IF(SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\", SELECTEDVALUE({param}, {defaut}), jour)")
+SIM_ELLIPSE = ("VAR h = [Sim vitesse du front (km/h)]\nVAR bk = [Sim vitesse arrière (km/h)]\nVAR lb = [Sim allongement]\n"
+               "VAR a1 = (h + bk) / 2\nVAR b1 = DIVIDE(a1, lb)\nVAR c1 = (h - bk) / 2\n")
+SIM_POINT = (SIM_ELLIPSE + "VAR ty = SELECTEDVALUE(Front[type])\nVAR t = SELECTEDVALUE(Front[echeance_h])\n"
+             "VAR th = RADIANS(SELECTEDVALUE(Front[angle_deg]))\nVAR az = RADIANS([Sim cap (°)])\n"
+             "VAR xp = t * (c1 + a1 * COS(th))\nVAR yp = t * b1 * SIN(th)\n")
+SIM_LOCALITE = (SIM_ELLIPSE + "VAR la0 = [Sim latitude départ]\nVAR lo0 = [Sim longitude départ]\n"
+                "VAR la = SELECTEDVALUE(Localites[latitude])\nVAR lo = SELECTEDVALUE(Localites[longitude])\n"
+                "VAR est = (lo - lo0) * 111.32 * COS(RADIANS(la0))\nVAR nord = (la - la0) * 111.32\n"
+                "VAR az = RADIANS([Sim cap (°)])\nVAR xp = est * SIN(az) + nord * COS(az)\nVAR yp = est * COS(az) - nord * SIN(az)\n"
+                "VAR qa = DIVIDE(c1 * c1, a1 * a1) - 1\nVAR qb = DIVIDE(-2 * xp * c1, a1 * a1)\n"
+                "VAR qc = DIVIDE(xp * xp, a1 * a1) + DIVIDE(yp * yp, b1 * b1)\n"
+                "VAR t = DIVIDE(-qb - SQRT(qb * qb - 4 * qa * qc), 2 * qa)\nVAR dist = SQRT(est * est + nord * nord)\n"
+                "VAR atteint = NOT ISBLANK(la) && h > 0 && dist >= 1 && t <= 24\n")
+SIM_ECHEANCE = (SIM_ELLIPSE + "VAR t = SELECTEDVALUE(Front[echeance_h])\nVAR ok = SELECTEDVALUE(Front[type]) = \"contour\" && NOT ISBLANK(h)\n")
+VERS = ('SWITCH({d}, 0, "vers le nord", 45, "vers le nord-est", 90, "vers l\'est", 135, "vers le sud-est", '
+        '180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l\'ouest", 315, "vers le nord-ouest")')
+VENANT = ('SWITCH({d}, 0, "du nord", 45, "du nord-est", 90, "de l\'est", 135, "du sud-est", '
+          '180, "du sud", 225, "du sud-ouest", 270, "de l\'ouest", 315, "du nord-ouest")')
+F8 = "8. Simulateur"
+MESURES += [
+    (F8, "Sim lieu de départ", f'SELECTEDVALUE(Departs[libelle], "{DEPART_SIM_DEFAUT}")', None, "Lieu de départ du feu simulé."),
+    (F8, "Sim latitude départ", "VAR v = SELECTEDVALUE(Departs[latitude])\nRETURN IF(ISBLANK(v), "
+     + str(dict((n, la) for n, la, lo in LOCALITES)[DEPART_SIM_DEFAUT]) + ", v)", "0.000", "Latitude du départ de feu simulé."),
+    (F8, "Sim longitude départ", "VAR v = SELECTEDVALUE(Departs[longitude])\nRETURN IF(ISBLANK(v), "
+     + str(dict((n, lo) for n, la, lo in LOCALITES)[DEPART_SIM_DEFAUT]) + ", v)", "0.000", "Longitude du départ de feu simulé."),
+    (F8, "Sim zone météo",
+     "VAR la = [Sim latitude départ]\nVAR lo = [Sim longitude départ]\n"
+     "RETURN MAXX(TOPN(1, ALL(Zones), (Zones[latitude_meteo] - la) ^ 2 + ((Zones[longitude_meteo] - lo) * 0.8) ^ 2, ASC), Zones[zone_code])",
+     None, "Zone dont le point de prévision météo est le plus proche du départ."),
+    (F8, "Sim vent (km/h)", SIM_METEO.format(col="vent_max_kmh", param="Vent[vent_kmh]", defaut=30), "0",
+     "Vent à 10 m utilisé : vent maximal du jour dans la zone, ou réglage manuel."),
+    (F8, "Sim humidité (%)", SIM_METEO.format(col="humidite_min_pct", param="Humidite[humidite_pct]", defaut=30), "0",
+     "Humidité de l'air utilisée : minimum du jour dans la zone, ou réglage manuel."),
+    (F8, "Sim température (°C)", SIM_METEO.format(col="tmax_c", param="Temperature[temperature_c]", defaut=30), "0",
+     "Température utilisée : maximum du jour dans la zone, ou réglage manuel."),
+    (F8, "Sim direction du vent (°)",
+     "VAR z = [Sim zone météo]\nVAR d = [Date de référence]\n"
+     "VAR s = CALCULATE(MAX(JourZone[vent_secteur]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)\n"
+     "VAR jour = SWITCH(s, \"N\", 0, \"NE\", 45, \"E\", 90, \"SE\", 135, \"S\", 180, \"SO\", 225, \"O\", 270, \"NO\", 315)\n"
+     "RETURN IF(SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\", SELECTEDVALUE(DirectionVent[degres], 315), jour)",
+     "0", "Direction d'où vient le vent, en degrés (0 = nord)."),
+    (F8, "Sim cap (°)", "VAR d = [Sim direction du vent (°)]\nRETURN IF(NOT ISBLANK(d), MOD(d + 180, 360))", "0",
+     "Direction vers laquelle le feu avance : à l'opposé de celle d'où vient le vent."),
+    (F8, "Sim humidité du combustible (%)",
+     "VAR hr = [Sim humidité (%)]\nVAR t = [Sim température (°C)]\nRETURN IF(NOT ISBLANK(hr) && NOT ISBLANK(t), 2.76 + 0.124 * hr - 0.0187 * t)",
+     "0.0", "Teneur en eau du combustible mort fin, estimée à partir de l'humidité de l'air et de la température (Gould et al., 2007)."),
+    (F8, "Sim frein de l'humidité",
+     "VAR m = [Sim humidité du combustible (%)]\nRETURN IF(NOT ISBLANK(m), MIN(1, 18.35 * POWER(m, -1.495)))", "0.00",
+     "Coefficient entre 0 et 1 : 1 par temps sec (combustible à 7 % d'eau ou moins), plus petit quand l'air est humide."),
+    (F8, "Sim vitesse du front (km/h)",
+     "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)", "0.0",
+     "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité."),
+    (F8, "Sim allongement",
+     "VAR u = [Sim vent (km/h)]\nRETURN IF(NOT ISBLANK(u), 1 + 8.729 * POWER(1 - EXP(-0.03 * u), 2.155))", "0.0",
+     "Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP)."),
+    (F8, "Sim vitesse arrière (km/h)",
+     "VAR lb = [Sim allongement]\nVAR e = SQRT(1 - DIVIDE(1, lb * lb))\nRETURN IF(NOT ISBLANK(lb), [Sim vitesse du front (km/h)] * DIVIDE(1 - e, 1 + e))",
+     "0.00", "Vitesse du feu contre le vent, déduite de la forme de l'ellipse."),
+    (F8, "Sim point est (km)",
+     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * SIN(az) + yp * COS(az)))", "0.0",
+     "Position du point du contour, en km vers l'est depuis le départ."),
+    (F8, "Sim point nord (km)",
+     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * COS(az) - yp * SIN(az)))",
+     "0.0", "Position du point du contour, en km vers le nord depuis le départ."),
+    (F8, "Sim point latitude",
+     "VAR n = [Sim point nord (km)]\nRETURN IF(NOT ISBLANK(n), [Sim latitude départ] + n / 111.32)",
+     "0.0000", "Latitude du point du contour."),
+    (F8, "Sim point longitude",
+     "VAR e = [Sim point est (km)]\nVAR la0 = [Sim latitude départ]\n"
+     "RETURN IF(NOT ISBLANK(e), [Sim longitude départ] + e / (111.32 * COS(RADIANS(la0))))",
+     "0.0000", "Longitude du point du contour."),
+    (F8, "Sim plan est",
+     "VAR e = [Sim point est (km)]\nVAR h = [Sim vitesse du front (km/h)]\nVAR c1 = (h - [Sim vitesse arrière (km/h)]) / 2\n"
+     "RETURN IF(NOT ISBLANK(e), DIVIDE(e - 12 * c1 * SIN(RADIANS([Sim cap (°)])), 12 * h))", "0.00",
+     "Abscisse du point dans le plan du front : distance vers l'est rapportée à l'avancée en 12 h, centrée sur l'ellipse de 12 h."),
+    (F8, "Sim plan nord",
+     "VAR n = [Sim point nord (km)]\nVAR h = [Sim vitesse du front (km/h)]\nVAR c1 = (h - [Sim vitesse arrière (km/h)]) / 2\n"
+     "RETURN IF(NOT ISBLANK(n), DIVIDE(n - 12 * c1 * COS(RADIANS([Sim cap (°)])), 12 * h))", "0.00",
+     "Ordonnée du point dans le plan du front."),
+    (F8, "Sim titre du plan",
+     "VAR h = [Sim vitesse du front (km/h)]\nRETURN IF(ISBLANK(h), \"Forme du front\", \"Forme du front (\" & FORMAT(h * 12, \"0\") & \" km en 12 h)\")",
+     None, "Titre du plan du front, avec l'échelle."),
+    (F8, "Sim distance parcourue (km)", SIM_ECHEANCE + "RETURN IF(ok, h * t)", "0.0", "Distance parcourue par la tête du feu à l'échéance."),
+    (F8, "Sim largeur (km)", SIM_ECHEANCE + "RETURN IF(ok, 2 * b1 * t)", "0.0", "Plus grande largeur de la zone brûlée à l'échéance."),
+    (F8, "Sim surface (ha)", SIM_ECHEANCE + "RETURN IF(ok, PI() * a1 * b1 * t * t * 100)", "#,0", "Surface de l'ellipse à l'échéance."),
+    (F8, "Sim périmètre (km)",
+     SIM_ECHEANCE + "VAR a = a1 * t\nVAR b = b1 * t\nRETURN IF(ok, PI() * (3 * (a + b) - SQRT((3 * a + b) * (a + 3 * b))))", "0.0",
+     "Longueur du contour du feu à l'échéance (formule de Ramanujan)."),
+    (F8, "Sim distance en 6 h (km)", "[Sim vitesse du front (km/h)] * 6", "0.0", "Distance parcourue par la tête du feu en six heures."),
+    (F8, "Sim surface en 6 h (ha)", SIM_ELLIPSE + "RETURN IF(NOT ISBLANK(h), PI() * a1 * b1 * 36 * 100)", "#,0", "Surface brûlée en six heures."),
+    (F8, "Sim arrivée (h)", SIM_LOCALITE + "RETURN IF(atteint, t)", "0.0", "Heures avant que le feu atteigne la localité, si elle est atteinte en moins de 24 h."),
+    (F8, "Sim arrivée",
+     "VAR t = [Sim arrivée (h)]\nVAR m = ROUND(t * 60, 0)\nRETURN IF(NOT ISBLANK(t), INT(m / 60) & \" h \" & FORMAT(MOD(m, 60), \"00\"))", None,
+     "Délai d'arrivée du feu, en heures et minutes."),
+    (F8, "Sim distance de la localité (km)", SIM_LOCALITE + "RETURN IF(atteint, dist)", "0.0", "Distance entre le départ et la localité."),
+    (F8, "Sim première localité",
+     "VAR t = FILTER(ADDCOLUMNS(Localites, \"@t\", [Sim arrivée (h)]), NOT ISBLANK([@t]))\nVAR p = TOPN(1, t, [@t], ASC)\nVAR m = ROUND(MINX(p, [@t]) * 60, 0)\n"
+     "RETURN IF(COUNTROWS(t) = 0, \"Aucune localité suivie n'est atteinte en 24 h.\",\n"
+     "    \"Première localité atteinte : \" & MINX(p, Localites[nom]) & \", en \" & INT(m / 60) & \" h \" & FORMAT(MOD(m, 60), \"00\") & \".\")",
+     None, "Première localité de la liste atteinte par le feu."),
+    (F8, "Sim localités atteintes", "COUNTROWS(FILTER(Localites, NOT ISBLANK([Sim arrivée (h)]))) + 0", "0",
+     "Nombre de localités suivies atteintes en moins de 24 h."),
+    (F8, "Sim lecture",
+     "VAR u = [Sim vent (km/h)]\nVAR v = [Sim vitesse du front (km/h)]\nVAR manuel = SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\"\n"
+     "VAR source = IF(manuel, \"réglage manuel\", \"météo du \" & FORMAT([Date de référence], \"dd/mm/yyyy\") & \", zone \" & [Sim zone météo])\n"
+     "RETURN IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
+     "    \"Départ : \" & [Sim lieu de départ] & \". Vent de \" & FORMAT(u, \"0\") & \" km/h venant \" & " + VENANT.format(d="[Sim direction du vent (°)]")
+     + " & \", humidité \" & FORMAT([Sim humidité (%)], \"0\") & \" %, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). Le feu avance \" & "
+     + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité])",
+     None, "Phrase de lecture du simulateur."),
+    ("1. Danger", "Latitude de la zone", "AVERAGE(Zones[latitude_meteo])", "0.00", "Latitude du point de prévision de la zone."),
+    ("1. Danger", "Longitude de la zone", "AVERAGE(Zones[longitude_meteo])", "0.00", "Longitude du point de prévision de la zone."),
+    ("1. Danger", "Couleur carte (réf.)",
+     "SWITCH([Classe de danger (réf.)], \"très faible\", \"#FFF4D6\", \"faible\", \"#FFD98A\", \"modéré\", \"#F9A03F\", \"élevé\", \"#D9541E\", \"très élevé\", \"#8E1F0F\", \"#FFFFFF\")",
+     None, "Couleur du point de la zone sur la carte satellite (plus vive que celle du tableau, pour rester lisible sur l'image)."),
+]
+
 
 def tmdl_mesures():
     lignes = ["table Mesures", f"\tlineageTag: {tag('table', 'Mesures')}", ""]
@@ -576,8 +803,17 @@ def tmdl_mesures():
 
 
 def generer_modele():
+    # On garde le cache local de Power BI Desktop (.pbi) : sans lui, chaque régénération impose une actualisation complète
+    cache, garde = MODELE / ".pbi", SORTIE / "_cache_pbi"
+    if cache.exists():
+        if garde.exists():
+            shutil.rmtree(garde)
+        shutil.move(str(cache), str(garde))
     if MODELE.exists():
         shutil.rmtree(MODELE)
+    if garde.exists():
+        MODELE.mkdir(parents=True)
+        shutil.move(str(garde), str(cache))
     d = MODELE / "definition"
     ecrire(MODELE / "definition.pbism", {
         "$schema": f"{SCHEMA}/item/semanticModel/definitionProperties/1.0.0/schema.json",
@@ -589,8 +825,7 @@ def generer_modele():
                      noeud("Zones", 600, 350, 290), noeud("JourZone", 900, 0, 640),
                      noeud("Simulations", 1250, 0, 640), noeud("SimulationPas", 1550, 0, 320), noeud("SimulationShap", 1550, 350, 290)]
     places = {n["nodeIndex"] for n in constellation}
-    autres = [t for t in ["Mesures", "Seuil", "FiabiliteEcheance", "FiabiliteClasse", "GardeFou", "Continuite", "Fraicheur",
-                          "Lots", "Rejets", "Controles", "QualiteDetections"]]
+    autres = [t for t in list(TABLES) + ["Mesures"] if t not in places]
     toutes = list(constellation) + [noeud(t, (i % 6) * 280, 720 + (i // 6) * 240, 210) for i, t in enumerate(autres)]
     def diagramme(i, nom, noeuds):
         return {"ordinal": i, "scrollPosition": {"x": 0, "y": 0}, "nodes": noeuds, "name": nom, "zoomValue": 100,
@@ -688,9 +923,7 @@ def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False)
     o["background"] = [{"properties": {"show": lit(True), "color": couleur(fond or "#FFFFFF"),
                                        "transparency": lit(0)}}]
     o["border"] = [{"properties": {"show": lit(bordure), "color": couleur("#E3DDD5"), "radius": lit(8)}}]
-    o["dropShadow"] = [{"properties": {"show": lit(ombre), "color": couleur("#00000020"),
-                                       "position": lit("Outer"), "preset": lit("BottomRight"),
-                                       "transparency": lit(70)}}]
+    o["dropShadow"] = [{"properties": {"show": lit(False)}}]      # pas d'ombre : une bordure fine suffit
     o["padding"] = [{"properties": {"top": lit(8), "bottom": lit(8), "left": lit(12), "right": lit(12)}}]
     return o
 
@@ -753,7 +986,7 @@ class Page:
         objets = {"labels": [{"properties": labels}],
                   "categoryLabels": [{"properties": {"show": lit(False)}}],
                   "wordWrap": [{"properties": {"show": lit(bool(retour))}}]}
-        vco = conteneur(titre, fond, ombre=True)
+        vco = conteneur(titre, fond)
         if couleur_fond_mesure:
             vco["background"] = [{"properties": {"show": lit(True), "color": couleur_mesure(couleur_fond_mesure),
                                                  "transparency": lit(0)}}]
@@ -840,7 +1073,7 @@ class Page:
         return self.ajouter(cle, x, y, w, h, visual, vco=conteneur(titre, sous_titre=sous_titre))
 
     def tableau(self, cle, x, y, w, h, titre, colonnes, noms=None, tri=None, formats=None, sous_titre=None,
-                type_v="tableEx", lignes=None, colonnes_mat=None, largeur_col=None):
+                type_v="tableEx", lignes=None, colonnes_mat=None, largeur_col=None, taille=10, marge=4):
         noms = noms or {}
         if type_v == "pivotTable":
             qs = {"Rows": {"projections": [projection(r, noms.get(r), active=True) for r in lignes]},
@@ -852,9 +1085,9 @@ class Page:
         if tri:
             ref, sens = tri
             query["sortDefinition"] = {"sort": [{"field": champ(ref), "direction": sens}], "isDefaultSort": False}
-        objets = {"grid": [{"properties": {"textSize": lit(10), "gridVertical": lit(False),
+        objets = {"grid": [{"properties": {"textSize": lit(taille), "gridVertical": lit(False),
                                           "gridHorizontal": lit(True), "gridHorizontalColor": couleur(GRILLE),
-                                          "rowPadding": lit(4), "outlineWeight": lit(0)}}],
+                                          "rowPadding": lit(marge), "outlineWeight": lit(0)}}],
                   "columnHeaders": [{"properties": {"fontSize": lit(10), "bold": lit(True),
                                                     "fontColor": couleur(TEXTE), "backColor": couleur("#F5F2ED"),
                                                     "outline": lit("None")}}],
@@ -873,10 +1106,51 @@ class Page:
         return self.ajouter(cle, x, y, w, h, {"visualType": type_v, "query": query, "objects": objets},
                             vco=conteneur(titre, sous_titre=sous_titre))
 
+    def carte_sat(self, cle, x, y, w, h, titre, sous_titre, fond, points, serie=None, taille=None, x_mes=None, y_mes=None,
+                  objets=None, legende=False, bulle=-10, couleur_points="#FFB020", noms=None):
+        """Nuage de points posé sur une image satellite : les axes sont calés sur l'emprise de l'image."""
+        noms = noms or {}
+        o, s, e, n = emprise(fond)
+        qs = {"Category": {"projections": [projection(points, noms.get(points), active=True)]},
+              "X": {"projections": [projection(x_mes, "Longitude")]},
+              "Y": {"projections": [projection(y_mes, "Latitude")]}}
+        if serie:
+            qs["Series"] = {"projections": [projection(serie, noms.get(serie))]}
+        if taille:
+            qs["Size"] = {"projections": [projection(taille, noms.get(taille))]}
+        axe = {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}
+        obj = {
+            "plotArea": [{"properties": {"transparency": lit(0), "image": {"image": {
+                "name": lit(f"carte_{fond}.jpg"), "scaling": lit("Fit"),
+                "url": {"expr": {"ResourcePackageItem": {"PackageName": "RegisteredResources", "PackageType": 1,
+                                                         "ItemName": f"carte_{fond}.jpg"}}}}}}}],
+            "categoryAxis": [{"properties": dict(axe, start=lit(o), end=lit(e))}],
+            "valueAxis": [{"properties": dict(axe, start=lit(s), end=lit(n))}],
+            "legend": [{"properties": {"show": lit(bool(legende)), "position": lit("Top"), "fontSize": lit(9),
+                                       "showTitle": lit(False)}}],
+            "bubbles": [{"properties": {"bubbleSize": lit(bulle)}}],
+            "fillPoint": [{"properties": {"show": lit(True)}}],
+            "dataPoint": [{"properties": {"fill": couleur(couleur_points), "defaultColor": couleur(couleur_points)}}],
+        }
+        obj.update(objets or {})
+        return self.ajouter(cle, x, y, w, h, {"visualType": "scatterChart", "query": {"queryState": qs}, "objects": obj},
+                            vco=conteneur(titre, sous_titre=sous_titre))
+
+    def segment_date(self, cle, x, y, w=200, h=86):
+        """Sélecteur du jour de référence (calendrier) : vide, le tableau de bord montre le jour courant."""
+        visuel = {"visualType": "slicer",
+                  "query": {"queryState": {"Values": {"projections": [projection("Reference.date_ref", "Jour", active=True)]}}},
+                  "objects": {"data": [{"properties": {"mode": lit("Before")}}],
+                              "general": [{"properties": {"responsive": lit(False)}}],
+                              "header": [{"properties": {"show": lit(False)}}],
+                              "slider": [{"properties": {"show": lit(False)}}]},
+                  "syncGroup": {"groupName": "reference", "fieldChanges": True, "filterChanges": True}}
+        return self.ajouter(cle, x, y, w, h, visuel, vco=conteneur("Jour de référence"))
+
     def bandeau(self, y=64):
         """Bandeau d'état des données (couleur selon la fraîcheur)."""
-        self.carte("bandeau", "[Message état des données]", None, 16, y, 1248, 36, taille=10,
-                   couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur état des données]", retour=True)
+        self.carte("bandeau", "[Bandeau]", None, 16, y, 1248, 36, taille=10,
+                   couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur bandeau]", retour=True)
 
 
 def format_cellule(colonne, fond, texte):
@@ -888,8 +1162,9 @@ def format_cellule(colonne, fond, texte):
 def page_synthese():
     p = Page("synthese", "Synthèse décisionnelle", "Situation du jour, recommandation et fiabilité de l'indice · nord de la Tunisie")
     p.bandeau()
-    p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 108, 1028, 86, taille=11,
+    p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 108, 812, 86, taille=11,
             couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur décision]", retour=True)
+    p.segment_date("s_ref", 840, 108, 208, 86)
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 1056, 108, 208, 86, unique=True, defaut=0.3, groupe="seuil")
     y = 204
     p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=26, couleur_v=ACCENT)
@@ -898,27 +1173,36 @@ def page_synthese():
     p.carte("k_7j", "[Feux 7 jours]", "Foyers en 7 jours", 646, y, 198, 86, taille=26)
     p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=26, couleur_v=EAU)
     p.carte("k_gain", "[Gain à J+1]", "Gain sur la climatologie", 1066, y, 198, 86, taille=26, couleur_v=VERT)
+    p.carte_sat("carte", 16, 300, 380, 336, "Carte du danger au jour de référence",
+                "Un point par zone · plus il est gros et foncé, plus le danger est fort", "haut",
+                "Zones.zone_code", taille="[Probabilité de feu (réf.)]", x_mes="[Longitude de la zone]", y_mes="[Latitude de la zone]",
+                bulle=-15, noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Probabilité"},
+                objets={"dataPoint": [{"properties": {"fill": couleur_mesure("[Couleur carte (réf.)]")},
+                                       "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}],
+                        "categoryLabels": [{"properties": {"show": lit(True), "color": couleur("#FFFFFF"), "fontSize": lit(11),
+                                                           "enableBackground": lit(True), "backgroundColor": couleur("#1E1E1E"),
+                                                           "backgroundTransparency": lit(35)}}]})
     fond = [format_cellule("[Classe de danger (réf.)]", "[Couleur classe (réf.)]", "[Couleur texte classe (réf.)]")]
-    p.tableau("zones", 16, 300, 836, 336, "Danger par zone au jour de référence",
-              ["Zones.zone", "[Classe de danger (réf.)]", "[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]",
-               "[Rapport à la normale (réf.)]", "[Facteur principal (réf.)]", "[Météo (réf.)]"],
+    p.tableau("zones", 408, 300, 510, 336, "Danger par zone au jour de référence",
+              ["Zones.zone", "[Classe de danger (réf.)]", "[Probabilité de feu (réf.)]", "[Rapport à la normale (réf.)]",
+               "[Facteur principal (réf.)]"],
               noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Probabilité de feu (réf.)]": "Prob.",
-                    "[Normale saisonnière (réf.)]": "Normale", "[Rapport à la normale (réf.)]": "× normale",
-                    "[Facteur principal (réf.)]": "Facteur dominant", "[Météo (réf.)]": "Météo"},
-              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond,
-              sous_titre="Classes : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 % · Normale : fréquence habituelle du mois")
-    p.graphique("tendance", "lineChart", 864, 300, 400, 336, "Probabilité de feu de J-7 à J+7",
+                    "[Rapport à la normale (réf.)]": "× normale", "[Facteur principal (réf.)]": "Facteur dominant"},
+              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond, taille=11, marge=9,
+              sous_titre="Danger élevé à partir de 30 % · × normale : rapport à la fréquence habituelle du mois")
+    p.graphique("tendance", "lineChart", 930, 300, 334, 336, "Probabilité de feu de J-7 à J+7",
                 "Dates.date_jour", ["[Probabilité (J-7 à J+7)]"], serie="Zones.zone_code",
                 noms={"Dates.date_jour": "Jour", "[Probabilité (J-7 à J+7)]": "Probabilité", "Zones.zone_code": "Zone"},
-                sous_titre="Mobiliser quand la courbe d'une zone dépasse le seuil d'alerte")
+                sous_titre="Mobiliser quand une courbe dépasse le seuil")
     p.carte("fiab", "[Fiabilité (texte)]", None, 16, 646, 1248, 50, taille=10, couleur_v=TEXTE, fond="#EEF3EE", retour=True)
     return p
 
 
 def page_prevision():
     p = Page("prevision", "Prévision à sept jours", "Où et quand mobiliser · probabilité de feu par zone, du jour de référence à J+7")
-    p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 16, 64, 230, 76, unique=True, defaut=0.3, groupe="seuil")
-    p.carte("lecture", "[Lecture du seuil]", "Comment lire ce seuil", 258, 64, 814, 76, taille=10, retour=True)
+    p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 16, 64, 210, 76, unique=True, defaut=0.3, groupe="seuil")
+    p.segment_date("s_ref", 238, 64, 210, 76)
+    p.carte("lecture", "[Lecture du seuil]", "Comment lire ce seuil", 460, 64, 612, 76, taille=10, retour=True)
     p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Jours-zone à mobiliser", 1084, 64, 180, 76, taille=22, couleur_v=ACCENT)
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
@@ -926,14 +1210,14 @@ def page_prevision():
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Probabilité (prévision)]": "Prob."},
               formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite connue la veille",
-              largeur_col=118)
+              largeur_col=136)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
     p.tableau("plan", 16, 432, 850, 272, "Plan de mobilisation selon le seuil choisi",
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
               formats=fond2, sous_titre="Mobiliser : la probabilité prévue atteint le seuil · Veille : surveillance courante",
-              largeur_col=82)
-    p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Aujourd'hui face à la normale",
+              largeur_col=86)
+    p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Le jour de référence face à la normale",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],
                 noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Indice du jour", "[Normale saisonnière (réf.)]": "Normale du mois"},
                 sous_titre="Indice du jour et fréquence habituelle de feu ce mois-ci", legende=True)
@@ -950,73 +1234,58 @@ def page_temps_reel():
     p.carte("k_sat", "[Satellites (texte)]", "Satellites en service", 642, y, 250, 80, taille=14, couleur_v=EAU, retour=True)
     p.carte("k_pass", "[Dernier passage de la chaîne]", "Dernier passage", 904, y, 200, 80, taille=14)
     p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Intervalle max (h)", 1116, y, 148, 80, taille=20)
-    p.ajouter("carte", 16, 198, 600, 506, {
-        "visualType": "scatterChart",
-        "query": {"queryState": {
-            "Category": {"projections": [projection("Detections.detection_key", "Détection", active=True)]},
-            "Series": {"projections": [projection("Detections.satellite", "Satellite")]},
-            "X": {"projections": [projection("[Longitude (30 j)]", "Longitude")]},
-            "Y": {"projections": [projection("[Latitude (30 j)]", "Latitude")]},
-            "Size": {"projections": [projection("[FRP (30 j)]", "Puissance (MW)")]}}},
-        "objects": {
-            "legend": [{"properties": {"show": lit(True), "position": lit("Top"), "fontSize": lit(9)}}],
-            "categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "start": lit(8), "end": lit(11)}}],
-            "valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "start": lit(36), "end": lit(37.5)}}],
-        }}, vco=conteneur("Position des foyers des trente derniers jours",
-                          sous_titre="Longitude et latitude · taille : puissance radiative · couleur : satellite"))
+    p.carte_sat("carte", 16, 198, 600, 506, "Position des foyers des trente derniers jours",
+                "Image satellite · un point par foyer · taille : puissance radiative", "haut",
+                "Detections.detection_key", taille="[FRP (30 j)]", x_mes="[Longitude (30 j)]", y_mes="[Latitude (30 j)]",
+                bulle=-28, noms={"Detections.detection_key": "Détection", "[FRP (30 j)]": "Puissance (MW)"})
     p.graphique("jours", "clusteredColumnChart", 628, 198, 636, 240, "Foyers par jour et par satellite",
                 "Dates.date_jour", ["[Feux (30 j)]"], serie="Detections.satellite",
                 noms={"Dates.date_jour": "Jour", "[Feux (30 j)]": "Foyers", "Detections.satellite": "Satellite"},
                 sous_titre="Deux satellites au moins survolent la zone chaque jour", empile=True)
     p.tableau("liste", 628, 448, 636, 256, "Dernières détections",
               ["Detections.observation_utc", "Zones.zone", "Detections.satellite", "Detections.frp_mw",
-               "Detections.confiance_niveau", "Detections.moment", "[Feux (30 j)]"],
-              noms={"Detections.observation_utc": "Observation (Tunis)", "Zones.zone": "Zone", "Detections.satellite": "Satellite",
-                    "Detections.frp_mw": "Puissance (MW)", "Detections.confiance_niveau": "Confiance", "Detections.moment": "Moment",
-                    "[Feux (30 j)]": "Foyers"},
+               "Detections.confiance_niveau", "[Feux (30 j)]"],
+              noms={"Detections.observation_utc": "Observé le", "Zones.zone": "Zone", "Detections.satellite": "Satellite",
+                    "Detections.frp_mw": "MW", "Detections.confiance_niveau": "Confiance", "[Feux (30 j)]": "Nb"},
               tri=("Detections.observation_utc", "Descending"))
     return p
 
 
 def page_activite():
     p = Page("activite", "Activité des feux", "Détections retenues depuis 2024 · volume, saison, zones et satellites")
-    p.segment("s_annee", "Dates.annee", "Année", 16, 64, 150, 76)
-    p.segment("s_zone", "Zones.zone", "Zone", 178, 64, 200, 76)
-    p.segment("s_sat", "Detections.satellite", "Satellite", 390, 64, 170, 76)
+    p.segment("s_annee", "Dates.annee", "Année", 16, 64, 130, 76)
+    p.segment("s_zone", "Zones.zone", "Zone", 154, 64, 190, 76)
+    p.segment("s_sat", "Detections.satellite", "Satellite", 352, 64, 162, 76)
     y = 64
-    p.carte("k_feux", "[Feux détectés]", "Foyers détectés", 572, y, 130, 76, taille=18, couleur_v=ACCENT)
-    p.carte("k_jz", "[Jours-zone avec feu (détections)]", "Jours avec feu", 710, y, 130, 76, taille=18)
-    p.carte("k_frp", "[Puissance radiative totale (MW)]", "Puissance (MW)", 848, y, 140, 76, taille=18)
-    p.carte("k_conf", "[Part confiance élevée]", "Confiance élevée", 996, y, 130, 76, taille=18)
-    p.carte("k_nuit", "[Part détections nuit]", "De nuit", 1134, y, 130, 76, taille=18)
-    p.graphique("mois", "clusteredColumnChart", 16, 150, 700, 268, "Foyers détectés par mois",
+    p.carte("k_feux", "[Feux détectés]", "Foyers détectés", 524, y, 140, 76, taille=18, couleur_v=ACCENT)
+    p.carte("k_jz", "[Jours-zone avec feu (détections)]", "Jours avec feu", 674, y, 140, 76, taille=18)
+    p.carte("k_frp", "[Puissance radiative totale (MW)]", "Puissance (MW)", 824, y, 140, 76, taille=18)
+    p.carte("k_conf", "[Part confiance élevée]", "Confiance haute", 974, y, 140, 76, taille=18)
+    p.carte("k_nuit", "[Part détections nuit]", "De nuit", 1124, y, 140, 76, taille=18)
+    p.carte_sat("carte", 16, 150, 640, 554, "Localisation des foyers",
+                "Image satellite · un point par foyer · les sélecteurs Année, Zone et Satellite filtrent la carte", "haut",
+                "Detections.detection_key", x_mes="[Longitude (point)]", y_mes="[Latitude (point)]", bulle=-30,
+                noms={"Detections.detection_key": "Détection"})
+    p.graphique("mois", "clusteredColumnChart", 668, 150, 596, 180, "Foyers détectés par mois",
                 "Dates.nom_mois", ["[Feux détectés]"], serie="Dates.annee",
                 noms={"Dates.nom_mois": "Mois", "Dates.annee": "Année"},
-                sous_titre="La saison des feux va de juin à octobre, avec un maximum en juillet et août")
-    p.graphique("zones", "clusteredBarChart", 728, 150, 262, 268, "Par zone", "Zones.zone_code",
-                ["[Feux détectés]"], tri=("[Feux détectés]", "Descending"), noms={"Zones.zone_code": "Zone"})
-    p.graphique("sat", "clusteredBarChart", 1002, 150, 262, 268, "Jours-zone avec feu vus par chaque satellite",
+                sous_titre="La saison des feux va de juin à octobre, avec un maximum en juillet et août",
+                objets={"labels": [{"properties": {"show": lit(False)}}]})
+    marge = {"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
+                                              "showAxisTitle": lit(False), "maxMarginFactor": lit(45)}}]}
+    sans_axe = {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}}]}
+    p.graphique("zones", "clusteredBarChart", 668, 340, 292, 190, "Par zone", "Zones.zone_code",
+                ["[Feux détectés]"], tri=("[Feux détectés]", "Descending"), noms={"Zones.zone_code": "Zone"}, objets=sans_axe)
+    p.graphique("sat", "clusteredBarChart", 972, 340, 292, 190, "Jours-zone avec feu par satellite",
                 "Detections.satellite", ["[Jours-zone avec feu (détections)]"],
                 noms={"Detections.satellite": "Satellite", "[Jours-zone avec feu (détections)]": "Jours-zone"},
-                sous_titre="Aucun satellite ne voit tout")
-    p.ajouter("carte", 16, 428, 700, 276, {
-        "visualType": "scatterChart",
-        "query": {"queryState": {
-            "Category": {"projections": [projection("Detections.detection_key", "Détection", active=True)]},
-            "Series": {"projections": [projection("Zones.zone", "Zone")]},
-            "X": {"projections": [projection("[Longitude (point)]", "Longitude")]},
-            "Y": {"projections": [projection("[Latitude (point)]", "Latitude")]},
-            "Size": {"projections": [projection("[Puissance radiative totale (MW)]", "Puissance (MW)")]}}},
-        "objects": {
-            "legend": [{"properties": {"show": lit(True), "position": lit("Right"), "fontSize": lit(9)}}],
-            "categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "start": lit(8), "end": lit(11)}}],
-            "valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "start": lit(36), "end": lit(37.5)}}],
-        }}, vco=conteneur("Localisation des foyers",
-                          sous_titre="Taille : puissance radiative · couleur : zone"))
-    p.graphique("type", "clusteredBarChart", 728, 428, 536, 276, "Par niveau de confiance et moment de la journée",
+                objets=dict(marge, **sans_axe))
+    p.graphique("type", "clusteredBarChart", 668, 540, 596, 164, "Par niveau de confiance et moment de la journée",
                 "Detections.confiance_niveau", ["[Feux détectés]"], serie="Detections.moment",
                 noms={"Detections.confiance_niveau": "Confiance", "Detections.moment": "Moment"},
-                tri=("[Feux détectés]", "Descending"))
+                tri=("[Feux détectés]", "Descending"), empile=True,
+                objets=dict(sans_axe, legend=[{"properties": {"show": lit(True), "position": lit("Right"), "fontSize": lit(9)}}],
+                            labels=[{"properties": {"show": lit(True), "fontSize": lit(8), "labelDisplayUnits": lit(1)}}]))
     return p
 
 
@@ -1079,10 +1348,76 @@ def page_scenarios():
                     "[Facteur de croissance]": "× initiale", "[Distance max (km)]": "Portée (km)"},
               tri=("[Surface finale (ha)]", "Descending"))
     p.graphique("shap", "clusteredBarChart", 16, 396, 1248, 308,
-                "Facteurs d'influence : effet de chaque variable météo sur la surface (valeurs SHAP)",
-                "SimulationShap.libelle", ["[Effet de la variable (ha)]"], serie="Simulations.scenario_libelle",
-                noms={"SimulationShap.libelle": "Variable", "Simulations.scenario_libelle": "Scénario"},
-                sous_titre="Positif : aggrave le feu · négatif : le limite")
+                "Facteurs d'influence : effet de chaque variable météo sur la surface (valeurs SHAP, en hectares)",
+                "SimulationShap.libelle", ["[Effet de la variable (ha)]"], tri=("[Effet de la variable (ha)]", "Descending"),
+                noms={"SimulationShap.libelle": "Variable", "[Effet de la variable (ha)]": "Effet (ha)"},
+                sous_titre="Moyenne des cinq scénarios · cliquer sur un scénario du tableau pour voir le sien · positif : aggrave le feu, négatif : le limite",
+                objets={"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(10), "labelColor": couleur(TEXTE),
+                                                         "showAxisTitle": lit(False), "maxMarginFactor": lit(30)}}]})
+    return p
+
+
+def couleurs_contours():
+    """Une couleur par contour du simulateur (série Front.contour)."""
+    def sel(valeur, c):
+        return {"properties": {"fill": couleur(c)},
+                "selector": {"data": [{"scopeId": {"Comparison": {
+                    "ComparisonKind": 0, "Left": champ("Front.contour"),
+                    "Right": {"Literal": {"Value": "'" + valeur + "'"}}}}}]}}
+    return [sel(k, v) for k, v in COULEUR_CONTOUR.items()]
+
+
+def page_simulateur():
+    p = Page("simulateur", "Simulateur de propagation",
+             "Si un feu se déclenche ici, où peut-il aller ? Contours atteints en 1, 2, 3, 6 et 12 h, sans intervention")
+    y = 64
+    p.segment("s_depart", "Departs.libelle", "1. Lieu de départ du feu", 16, y, 236, 72, unique=True, defaut=DEPART_SIM_DEFAUT)
+    p.segment("s_mode", "SourceMeteo.mode", "2. Météo utilisée", 262, y, 176, 72, unique=True, defaut=DEMO.get("mode", "Météo du jour"))
+    p.segment("s_vent", "Vent.vent_kmh", "Vent (km/h)", 448, y, 120, 72, unique=True, defaut=DEMO.get("vent", 30))
+    p.segment("s_dir", "DirectionVent.secteur", "Vent venant du", 578, y, 152, 72, unique=True, defaut="Nord-ouest")
+    p.segment("s_hum", "Humidite.humidite_pct", "Humidité (%)", 740, y, 120, 72, unique=True, defaut=DEMO.get("humidite", 30))
+    p.segment("s_temp", "Temperature.temperature_c", "Température (°C)", 870, y, 160, 72, unique=True, defaut=DEMO.get("temperature", 30))
+    p.segment_date("s_ref", 1040, y, 224, 72)
+    p.carte("lecture", "[Sim lecture]", None, 16, 144, 1248, 76, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
+    p.carte_sat("carte", 16, 228, 640, 476, "Où le feu peut aller",
+                "Chaque contour est la limite atteinte par le feu au bout du délai indiqué · météo supposée constante",
+                "large", "Front.point_id", serie="Front.contour", x_mes="[Sim point longitude]", y_mes="[Sim point latitude]",
+                legende=True, bulle=-24, noms={"Front.point_id": "Point", "Front.contour": "Délai"},
+                objets={"dataPoint": couleurs_contours()})
+    p.carte("k_vit", "[Sim vitesse du front (km/h)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20, couleur_v=ACCENT)
+    p.carte("k_dist", "[Sim distance en 6 h (km)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
+    p.carte("k_surf", "[Sim surface en 6 h (ha)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
+    axe = {"show": lit(False), "showAxisTitle": lit(False), "gridlineShow": lit(False)}
+    vco = conteneur("Forme du front", fond="#2B2B2B", sous_titre="Nord en haut · point blanc : départ du feu")
+    vco["title"][0]["properties"]["text"] = {"expr": champ("[Sim titre du plan]")}
+    vco["title"][0]["properties"]["fontColor"] = couleur("#FFFFFF")
+    vco["subTitle"][0]["properties"]["fontColor"] = couleur("#D8D8D8")
+    p.ajouter("zoom", 668, 308, 300, 216, {
+        "visualType": "scatterChart",
+        "query": {"queryState": {
+            "Category": {"projections": [projection("Front.point_id", "Point", active=True)]},
+            "Series": {"projections": [projection("Front.contour", "Délai")]},
+            "X": {"projections": [projection("[Sim plan est]", "Est")]},
+            "Y": {"projections": [projection("[Sim plan nord]", "Nord")]}}},
+        "objects": {
+            "legend": [{"properties": {"show": lit(False)}}],
+            "categoryAxis": [{"properties": dict(axe, start=lit(-0.57 * RATIO_ZOOM), end=lit(0.57 * RATIO_ZOOM))}],
+            "valueAxis": [{"properties": dict(axe, start=lit(-0.57), end=lit(0.57))}],
+            "bubbles": [{"properties": {"bubbleSize": lit(-35)}}],
+            "fillPoint": [{"properties": {"show": lit(True)}}],
+            "plotArea": [{"properties": {"transparency": lit(0)}}],
+            "dataPoint": couleurs_contours(),
+        }}, vco=vco)
+    p.tableau("echeances", 978, 308, 286, 216, "Étendue du feu selon le délai",
+              ["Front.contour", "[Sim distance parcourue (km)]", "[Sim largeur (km)]", "[Sim surface (ha)]"],
+              noms={"Front.contour": "Délai", "[Sim distance parcourue (km)]": "Avancée", "[Sim largeur (km)]": "Largeur",
+                    "[Sim surface (ha)]": "Surface"}, marge=3, sous_titre="Avancée et largeur en km, surface en ha")
+    p.tableau("localites", 668, 532, 596, 172, "Localités atteintes en moins de 24 h si la météo se maintient",
+              ["Localites.nom", "[Sim arrivée]", "[Sim distance de la localité (km)]", "[Sim arrivée (h)]"],
+              noms={"Localites.nom": "Localité", "[Sim arrivée]": "Atteinte en", "[Sim distance de la localité (km)]": "Distance (km)",
+                    "[Sim arrivée (h)]": "Délai (h)"},
+              tri=("[Sim arrivée (h)]", "Ascending"),
+              sous_titre="Ordre de grandeur : le calcul ignore le relief, la végétation et les moyens de lutte")
     return p
 
 
@@ -1178,6 +1513,9 @@ def generer_rapport():
     base = ICI / "CY24SU10.json"
     shutil.copy(base, ecrire_dir(RAPPORT / "StaticResources" / "SharedResources" / "BaseThemes") / "CY24SU10.json")
     ecrire(RAPPORT / "StaticResources" / "RegisteredResources" / "FireWatch.json", THEME)
+    fonds = sorted((ICI / "fonds").glob("carte_*.jpg"))
+    for f in fonds:
+        shutil.copy(f, RAPPORT / "StaticResources" / "RegisteredResources" / f.name)
     ecrire(d / "report.json", {
         "$schema": f"{SCHEMA}/item/report/definition/report/3.0.0/schema.json",
         "themeCollection": {
@@ -1189,11 +1527,13 @@ def generer_rapport():
             {"name": "SharedResources", "type": "SharedResources",
              "items": [{"name": "CY24SU10", "path": "BaseThemes/CY24SU10.json", "type": "BaseTheme"}]},
             {"name": "RegisteredResources", "type": "RegisteredResources",
-             "items": [{"name": "FireWatch.json", "path": "FireWatch.json", "type": "CustomTheme"}]}],
+             "items": [{"name": "FireWatch.json", "path": "FireWatch.json", "type": "CustomTheme"}]
+                      + [{"name": f.name, "path": f.name, "type": "Image"} for f in fonds]}],
         "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": "AllowSummarized",
                      "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True,
                      "useEnhancedTooltips": True, "useDefaultAggregateDisplayName": True}})
-    pages = [page_synthese(), page_prevision(), page_temps_reel(), page_activite(), page_fiabilite(), page_scenarios(), page_qualite()]
+    pages = [page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
+             page_scenarios(), page_qualite()]
     ecrire(d / "pages" / "pages.json", {
         "$schema": f"{SCHEMA}/item/report/definition/pagesMetadata/1.0.0/schema.json",
         "pageOrder": [p.id for p in pages], "activePageName": pages[0].id})

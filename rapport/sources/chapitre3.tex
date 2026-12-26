@@ -634,7 +634,7 @@ Les indicateurs techniques fondent la confiance dans les chiffres : ils mesurent
     \end{tabularx}
 \end{table}
 
-Le taux de rejet affiché par le tableau de bord (0,18~\%) cumule les lots de la production. Au dernier passage, aucune ligne n'est rejetée. Le dernier indicateur relie la qualité des données à la qualité de la décision : il est analysé au chapitre~\ref{chap:innovation}.
+Le taux de rejet affiché par le tableau de bord (0,17~\%) cumule les lots de la production. Au dernier passage, aucune ligne n'est rejetée. Le dernier indicateur relie la qualité des données à la qualité de la décision : il est analysé au chapitre~\ref{chap:innovation}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Restitution et visualisation des données}
@@ -657,16 +657,17 @@ in
 
 Le mode Import a été préféré au mode DirectQuery, car les volumes sont faibles et un modèle importé répond sans délai aux filtres. En contrepartie, les chiffres affichés sont ceux de la dernière actualisation : un bandeau le rappelle en haut des pages.
 
-Le modèle sémantique compte 20 tables et reprend la logique en étoile de l'entrepôt :
+Le modèle sémantique compte 29 tables et reprend la logique en étoile de l'entrepôt :
 \begin{itemize}
     \item quatre dimensions : \emph{Dates} (D\_DATE), \emph{Zones} (D\_ZONE, enrichie du nom de la zone), \emph{Heures} (D\_HEURE) et \emph{Satellites} (vue de couverture par satellite) ;
     \item deux tables de faits principales : \emph{Detections} (vue des détections retenues) et \emph{JourZone} (vue \texttt{v\_danger\_jour}), reliées aux dimensions par des relations de un à plusieurs ;
     \item une petite étoile pour la simulation : \emph{Simulations} (une ligne par exécution) reliée à \emph{SimulationPas} et à \emph{SimulationShap} ;
     \item des tables de suivi lues telles quelles : fiabilité par échéance et par classe, garde-fou, continuité, fraîcheur, lots, rejets, contrôles et qualité des détections ;
-    \item une table de paramètres, \emph{Seuil}, et une table \emph{Mesures} qui regroupe les 97 mesures DAX.
+    \item des tables de paramètres, sans lien avec les faits : \emph{Seuil} (seuil d'alerte), \emph{Reference} (jour de référence) et les huit tables du simulateur de propagation (lieux de départ, localités, points des contours, réglages de la météo) ;
+    \item une table \emph{Mesures} qui regroupe les 137 mesures DAX.
 \end{itemize}
 
-Les heures, stockées en UTC dans l'entrepôt, sont converties en heure de Tunis à l'import. Les mesures DAX sont rangées par thème (repères, danger, feux, décision, scénarios, qualité, fiabilité, collecte). Le seuil d'alerte en est un exemple central. Il repose sur le rapport entre le coût d'une mobilisation et la perte évitée : si mobiliser coûte 30~\% de la perte causée par un feu non anticipé, il est rationnel de mobiliser dès que la probabilité de feu atteint 30~\%. Le décideur choisit ce seuil dans un segment, et les mesures s'y adaptent :
+Les heures, stockées en UTC dans l'entrepôt, sont converties en heure de Tunis à l'import. Les mesures DAX sont rangées par thème (repères, danger, feux, décision, scénarios, qualité, fiabilité, collecte, simulateur). Le seuil d'alerte en est un exemple central. Il repose sur le rapport entre le coût d'une mobilisation et la perte évitée : si mobiliser coûte 30~\% de la perte causée par un feu non anticipé, il est rationnel de mobiliser dès que la probabilité de feu atteint 30~\%. Le décideur choisit ce seuil dans un segment, et les mesures s'y adaptent :
 
 \begin{lstlisting}
 Seuil d'alerte = SELECTEDVALUE(Seuil[seuil], 0.3)
@@ -679,45 +680,67 @@ RETURN COUNTROWS(
 
 Ce segment est synchronisé entre les pages : le seuil choisi sur la synthèse s'applique aussi au plan de mobilisation de la page de prévision.
 
-Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le rapport en PBIR, deux formats texte qui se versionnent dans Git. L'ensemble est produit par le script \texttt{generer\_pbip.py}, qui décrit les tables, les relations, les mesures et les sept pages. Le tableau de bord est donc reproductible : toute modification passe par le script, et le projet peut être régénéré à l'identique.
+Un second segment, le \emph{jour de référence}, est lui aussi synchronisé. Laissé tel quel, le tableau de bord montre le jour courant. Si l'utilisateur choisit une date passée dans le calendrier, les pages de décision rejouent ce jour : elles affichent les valeurs enregistrées dans l'entrepôt pour ce jour et les sept suivants, et un bandeau gris le signale. Ce réglage sert au retour d'expérience après une journée de feux, et à la démonstration hors saison.
+
+Les cartes du tableau de bord sont des nuages de points posés sur une image satellite. L'image est la mosaïque sans nuages Sentinel-2 cloudless~\cite{s2cloudless}, découpée sur le nord de la Tunisie et calée sur les axes de longitude et de latitude. Les noms des principales localités, tirés de GeoNames~\cite{geonames}, y sont inscrits. L'image est enregistrée dans le projet : la carte s'affiche donc sans service de cartographie externe, y compris dans un rapport publié sur le web.
+
+Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le rapport en PBIR, deux formats texte qui se versionnent dans Git. L'ensemble est produit par le script \texttt{generer\_pbip.py}, qui décrit les tables, les relations, les mesures et les huit pages. Le tableau de bord est donc reproductible : toute modification passe par le script, et le projet peut être régénéré à l'identique.
 
 \subsection{Visualisation et analyse des tableaux de bord}
 
-Le tableau de bord comporte sept pages. Les trois premières servent la décision, les deux suivantes l'analyse, les deux dernières le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire.
+Le tableau de bord comporte huit pages. Les quatre premières servent la décision, les trois suivantes l'analyse, la dernière le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire. Les figures~\ref{fig:dash-synthese}, \ref{fig:dash-prevision} et \ref{fig:dash-simulateur} rejouent la journée du 29 août 2026, en pleine saison des feux ; les autres montrent l'état du 26 décembre 2026.
 
-\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». Le bandeau vert confirme que les données sont à jour. La recommandation est formulée en une phrase : le 26 décembre, veille courante, aucune zone n'atteint le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 14~\% à Nabeul ouest. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, foyers en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
+\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 26 décembre, la même page indique une veille courante, avec 14~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, foyers en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_synthese.png}
-    \caption{Page « Synthèse décisionnelle » : recommandation du jour, indicateurs clés et danger par zone.}
+    \caption{Page « Synthèse décisionnelle » : recommandation, indicateurs clés, carte et danger par zone (journée du 29 août 2026 rejouée).}
     \label{fig:dash-synthese}
 \end{figure}
 
-\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique s'il faut mobiliser ou rester en veille. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
+\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique s'il faut mobiliser ou rester en veille. Sur la semaine du 29 août 2026, 42 jours-zone sur 48 dépassent le seuil, et seule la zone du Cap Bon reste le plus souvent en veille. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_prevision.png}
-    \caption{Page « Prévision à sept jours » : probabilité de feu par zone et plan de mobilisation selon le seuil d'alerte.}
+    \caption{Page « Prévision à sept jours » : probabilité de feu par zone et plan de mobilisation selon le seuil d'alerte (semaine du 29 août 2026 rejouée).}
     \label{fig:dash-prevision}
 \end{figure}
 
-\textbf{Surveillance en temps quasi réel.} La page de la figure~\ref{fig:dash-temps-reel} présente les foyers des trente derniers jours : leur position, leur puissance et le satellite qui les a vus. Les cartes du haut donnent la dernière détection, les satellites en service (NOAA-20 et NOAA-21), l'heure du dernier passage de la chaîne et le plus long intervalle entre deux passages. Le décideur y vérifie qu'un foyer signalé est récent et que l'absence de foyer ne vient pas d'une panne de collecte.
+\textbf{Surveillance en temps quasi réel.} La page de la figure~\ref{fig:dash-temps-reel} présente les foyers des trente derniers jours. Ils sont placés sur l'image satellite, avec une taille proportionnelle à leur puissance. Les cartes du haut donnent la dernière détection, les satellites en service (NOAA-20 et NOAA-21), l'heure du dernier passage de la chaîne et le plus long intervalle entre deux passages. Le décideur y vérifie qu'un foyer signalé est récent et que l'absence de foyer ne vient pas d'une panne de collecte.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_temps_reel.png}
-    \caption{Page « Surveillance en temps quasi réel » : foyers récents par satellite et état de la collecte.}
+    \caption{Page « Surveillance en temps quasi réel » : foyers récents sur l'image satellite et état de la collecte.}
     \label{fig:dash-temps-reel}
 \end{figure}
 
-\textbf{Activité des feux.} La page de la figure~\ref{fig:dash-activite} sert le bilan de saison. Trois segments filtrent par année, par zone et par satellite. On y lit les 11\,253 foyers retenus depuis 2024, la saison des feux de juin à octobre avec son maximum de juillet 2026, le classement des zones, la part des détections nocturnes (28~\%) et le nombre de jours-zone avec feu vus par chaque satellite. Cette page appuie les décisions de prévention : zones à équiper en priorité et période de vigilance renforcée.
+\textbf{Simulateur de propagation.} La page de la figure~\ref{fig:dash-simulateur} répond à la question « si un feu se déclenche ici, où peut-il aller ? ». Le décideur choisit un lieu de départ parmi quarante localités et les huit derniers foyers détectés par les satellites. Par défaut, le calcul utilise la météo du jour dans la zone : vent maximal, humidité minimale et température maximale, c'est-à-dire les conditions les plus défavorables de la journée. Il peut aussi régler lui-même le vent, sa direction, l'humidité et la température. La carte satellite trace les contours atteints par le feu au bout de 1, 2, 3, 6 et 12 heures. Les cartes donnent la vitesse du front, la distance parcourue et la surface à six heures ; un tableau liste les localités atteintes en moins de 24 heures, avec le délai. Pour un départ à Aïn Draham le 29 août 2026 (vent de 18~km/h venant du sud, humidité de 25~\%, 39~°C), le front avance vers le nord à 1,8~km/h, parcourt 10,8~km et couvre environ 4\,350~ha en six heures, et atteint Tabarka en 16~h~34 si rien ne l'arrête. Le décideur sait ainsi dans quelle direction envoyer les moyens et quelles localités prévenir.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_simulateur.png}
+    \caption{Page « Simulateur de propagation » : contours atteints par le feu, forme du front et localités menacées (départ à Aïn Draham, météo du 29 août 2026).}
+    \label{fig:dash-simulateur}
+\end{figure}
+
+Le calcul est écrit en DAX et se refait à chaque changement de sélection, sans table de faits. Il repose sur trois relations publiées, où $U$ est le vent à 10~m en km/h, $H$ l'humidité de l'air en \% et $T$ la température en °C :
+\begin{itemize}
+    \item \textbf{la vitesse du front} : par temps sec, elle vaut environ 10~\% du vent, soit $0{,}10\,U$~\cite{cruz2019rule} ;
+    \item \textbf{le frein de l'humidité} : la teneur en eau du combustible fin est estimée par $m = 2{,}76 + 0{,}124\,H - 0{,}0187\,T$, et la vitesse est multipliée par $\min(1 ;\ 18{,}35\,m^{-1{,}495})$, coefficient qui vaut 1 pour un combustible à 7~\% d'eau~\cite{gould2007vesta} ;
+    \item \textbf{la forme} : le feu occupe une ellipse dont le point de départ est un foyer, et dont le rapport entre la longueur et la largeur croît avec le vent, $1 + 8{,}729\,(1 - e^{-0{,}030\,U})^{2{,}155}$~\cite{fbp1992}.
+\end{itemize}
+
+Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une météo constante, ignore le relief, la végétation et les moyens de lutte, et ses relations ont été établies sur des feux australiens et nord-américains, sans calage sur des feux tunisiens. Il complète la page des scénarios, dont les résultats viennent du modèle d'apprentissage profond, sans la remplacer : le simulateur répond tout de suite à une question posée par le décideur, les scénarios détaillent des départs de feu réels.
+
+\textbf{Activité des feux.} La page de la figure~\ref{fig:dash-activite} sert le bilan de saison. Trois segments filtrent par année, par zone et par satellite. On y lit les 11\,254 foyers retenus depuis 2024 à l'heure de la capture, leur position sur l'image satellite, la saison des feux de juin à octobre avec son maximum de juillet 2026, le classement des zones, la part des détections nocturnes (28~\%) et le nombre de jours-zone avec feu vus par chaque satellite. Cette page appuie les décisions de prévention : zones à équiper en priorité et période de vigilance renforcée.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_activite.png}
-    \caption{Page « Activité des feux » : volume, saisonnalité, zones, confiance et satellites.}
+    \caption{Page « Activité des feux » : localisation sur l'image satellite, saisonnalité, zones, confiance et satellites.}
     \label{fig:dash-activite}
 \end{figure}
 
@@ -730,7 +753,7 @@ Le tableau de bord comporte sept pages. Les trois premières servent la décisio
     \label{fig:dash-fiabilite}
 \end{figure}
 
-\textbf{Scénarios de propagation.} La page de la figure~\ref{fig:dash-simulation} part d'un départ de feu réel, choisi dans un segment, et compare cinq scénarios météorologiques. Pour le départ du 2 juillet 2024 dans la zone de Béja, le scénario de vent très fort conduit à 3\,300~ha, soit 8,3 fois la surface initiale. Le graphique du bas donne l'effet de chaque variable sur la surface simulée : le vent domine largement. Le décideur en tire le dimensionnement des moyens lorsqu'un renforcement du vent est annoncé.
+\textbf{Scénarios de propagation.} La page de la figure~\ref{fig:dash-simulation} part d'un départ de feu réel, choisi dans un segment, et compare cinq scénarios météorologiques. Pour le départ du 2 juillet 2024 dans la zone de Béja, le scénario de vent très fort conduit à 3\,300~ha, soit 8,3 fois la surface initiale. Le graphique du bas donne l'effet moyen de chaque variable sur la surface simulée, et celui d'un seul scénario quand on clique sur sa ligne dans le tableau : le vent domine largement. Le décideur en tire le dimensionnement des moyens lorsqu'un renforcement du vent est annoncé.
 
 \begin{figure}[H]
     \centering
@@ -769,4 +792,4 @@ Les perspectives sont de passer la page de surveillance en mode DirectQuery pour
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}
 
-Ce chapitre a présenté la réalisation du projet décisionnel. Quatre sources ouvertes et une source de simulation alimentent un entrepôt en constellation de six dimensions et six tables de faits, organisé en trois schémas et construit de façon ascendante. Dix jobs Talend collectent les données de trois satellites et la météo jusqu'à sept jours, les font transiter par Kafka, appliquent des règles de qualité vérifiées par des contrôles croisés, et chargent les mesures. Au 26 décembre 2026, l'entrepôt contient 17\,024 détections, dont 11\,253 retenues, et 6\,588 jours-zone de météo. Les indicateurs stratégiques, opérationnels et techniques sont restitués dans un tableau de bord Power BI de sept pages, généré par script. Le chapitre suivant présente l'innovation portée par cette architecture : l'indice de danger FireWatch, qui archive ses prévisions, les vérifie et ne se corrige que lorsque c'est nécessaire.
+Ce chapitre a présenté la réalisation du projet décisionnel. Quatre sources ouvertes et une source de simulation alimentent un entrepôt en constellation de six dimensions et six tables de faits, organisé en trois schémas et construit de façon ascendante. Dix jobs Talend collectent les données de trois satellites et la météo jusqu'à sept jours, les font transiter par Kafka, appliquent des règles de qualité vérifiées par des contrôles croisés, et chargent les mesures. Au 26 décembre 2026, l'entrepôt contient 17\,024 détections, dont 11\,253 retenues, et 6\,588 jours-zone de météo. Les indicateurs stratégiques, opérationnels et techniques sont restitués dans un tableau de bord Power BI de huit pages, généré par script. Le chapitre suivant présente l'innovation portée par cette architecture : l'indice de danger FireWatch, qui archive ses prévisions, les vérifie et ne se corrige que lorsque c'est nécessaire.

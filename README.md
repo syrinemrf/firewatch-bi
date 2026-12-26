@@ -61,7 +61,7 @@ Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafk
                                Neon (PostgreSQL) : stg ─▶ dwh (constellation) ─▶ ops (lots, rejets, contrôles)
                                         │
                                         ▼
-                               Power BI : 7 pages, seuil d'alerte réglable, actualisation planifiée
+                               Power BI : 8 pages, cartes satellite, simulateur de propagation, seuil d'alerte réglable
 ```
 
 ## Tableaux de bord Power BI
@@ -79,7 +79,7 @@ Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBL
 | `data/` | fichiers sources mis à jour par la chaîne, `data/verification/` pour l'étude de l'indice |
 | `sql/` | scripts de création des schémas, vues, contrôles et de la boucle de vérification |
 | `base/` | sauvegarde initiale de l'entrepôt |
-| `powerbi/` | projet Power BI au format PBIP (7 pages, modèle TMDL) et son générateur Python |
+| `powerbi/` | projet Power BI au format PBIP (8 pages, modèle TMDL) et son générateur Python |
 | `deploy/` | `docker-compose.yml` (Kafka et sa console), lancement local de la chaîne vers Neon |
 | `recherche/` | étude de l'indice : comparaison aux références, échéances, garde-fou, valeur pour la décision |
 | `simulation/` | inférence du modèle de propagation et explications SHAP |

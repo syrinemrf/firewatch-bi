@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "edf7965ee5600dd20429",
   "position": {
-    "x": 16,
+    "x": 408,
     "y": 300,
-    "z": 12000,
+    "z": 14000,
     "height": 336,
-    "width": 836,
-    "tabOrder": 12000
+    "width": 510,
+    "tabOrder": 14000
   },
   "visual": {
     "visualType": "tableEx",
@@ -68,21 +68,6 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Normale saisonnière (réf.)"
-                }
-              },
-              "queryRef": "Mesures.Normale saisonnière (réf.)",
-              "nativeQueryRef": "Normale saisonnière (réf.)",
-              "displayName": "Normale"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
                   "Property": "Rapport à la normale (réf.)"
                 }
               },
@@ -104,21 +89,6 @@
               "queryRef": "Mesures.Facteur principal (réf.)",
               "nativeQueryRef": "Facteur principal (réf.)",
               "displayName": "Facteur dominant"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Météo (réf.)"
-                }
-              },
-              "queryRef": "Mesures.Météo (réf.)",
-              "nativeQueryRef": "Météo (réf.)",
-              "displayName": "Météo"
             }
           ]
         }
@@ -149,7 +119,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "11D"
                 }
               }
             },
@@ -181,7 +151,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
+                  "Value": "9D"
                 }
               }
             },
@@ -372,7 +342,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Classes : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 % · Normale : fréquence habituelle du mois'"
+                  "Value": "'Danger élevé à partir de 30 % · × normale : rapport à la fréquence habituelle du mois'"
                 }
               }
             },
@@ -473,38 +443,6 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#00000020'"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Outer'"
-                }
-              }
-            },
-            "preset": {
-              "expr": {
-                "Literal": {
-                  "Value": "'BottomRight'"
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "70D"
                 }
               }
             }

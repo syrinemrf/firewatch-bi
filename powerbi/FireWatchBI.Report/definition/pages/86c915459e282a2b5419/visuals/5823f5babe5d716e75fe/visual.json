@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Message état des données"
+                  "Property": "Bandeau"
                 }
               },
-              "queryRef": "Mesures.Message état des données",
-              "nativeQueryRef": "Message état des données"
+              "queryRef": "Mesures.Bandeau",
+              "nativeQueryRef": "Bandeau"
             }
           ]
         }
@@ -133,7 +133,7 @@
                           "Entity": "Mesures"
                         }
                       },
-                      "Property": "Couleur état des données"
+                      "Property": "Couleur bandeau"
                     }
                   }
                 }
@@ -186,39 +186,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#00000020'"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Outer'"
-                }
-              }
-            },
-            "preset": {
-              "expr": {
-                "Literal": {
-                  "Value": "'BottomRight'"
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "70D"
+                  "Value": "false"
                 }
               }
             }

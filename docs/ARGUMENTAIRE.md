@@ -46,10 +46,17 @@ Trois chiffres à retenir :
 | Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou brique, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
 | Prévision à sept jours | Où et quand mobiliser cette semaine ? | Le segment « seuil d'alerte » traduit le rapport coût/perte du décideur. Le plan « Mobiliser / Veille » se recalcule aussitôt. Deux décideurs aux moyens différents n'ont pas le même plan : l'outil le respecte. |
 | Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Foyers des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
-| Activité des feux | Quelle est la saison, quelles zones ? | Vue historique filtrable par année, zone et satellite. |
+| Simulateur de propagation | Si un feu se déclenche ici, où peut-il aller ? | On choisit un lieu de départ (40 localités ou les 8 derniers foyers détectés). Le calcul prend la météo du jour de la zone, ou un réglage manuel du vent, de l'humidité et de la température. La carte satellite montre les contours à 1, 2, 3, 6 et 12 h, et un tableau donne les localités atteintes en moins de 24 h. |
+| Activité des feux | Quelle est la saison, quelles zones ? | Vue historique filtrable par année, zone et satellite, avec chaque foyer placé sur l'image satellite. |
 | Fiabilité de l'indice | Puis-je faire confiance à l'indice ? | C'est la page de l'innovation : erreur selon l'échéance face à la climatologie, probabilité annoncée face à fréquence observée, verdict du garde-fou. |
 | Scénarios de propagation | Si un feu part, jusqu'où ira-t-il ? | Cinq scénarios météo sur des départs réels, avec l'effet de chaque variable (SHAP). |
 | Qualité et chaîne de collecte | Les données sont-elles fiables ? | Passages par jour, lots, rejets, contrôles croisés. Transparence complète sur la chaîne. |
+
+Trois choix communs à plusieurs pages :
+
+- **Cartes sur image satellite.** Les cartes sont des nuages de points posés sur la mosaïque Sentinel-2 cloudless (EOX, licence CC BY 4.0), calée sur les axes de longitude et de latitude. L'image est dans le projet : la carte s'affiche sans service de cartographie externe, donc aussi avec « Publier sur le web ». Les visuels de carte de Power BI (Azure Maps, ArcGIS) dépendent des réglages du compte et ne sont pas tous acceptés par la publication sur le web.
+- **Jour de référence.** Un calendrier, synchronisé entre les pages de décision, permet de rejouer un jour passé. Vide, il montre le jour courant. Utile pour le retour d'expérience et pour la démonstration hors saison. Un bandeau gris prévient que les valeurs sont celles enregistrées pour chaque jour, et non la prévision émise ce jour-là.
+- **Simulateur calculé en DAX.** Aucune table de faits : les contours sont recalculés à chaque sélection. Vitesse du front = 10 % du vent à 10 m par temps sec (Cruz et Alexander, 2019), freinée par l'humidité du combustible (Gould et al., 2007) ; forme = ellipse dont l'allongement croît avec le vent (méthode canadienne FBP, 1992).
 
 Couleurs : une teinte brique pour le danger et les valeurs clés, un bleu sarcelle pour la référence, un vert pour ce qui est conforme. Pas de rouge vif : l'outil informe, il n'alarme pas.
 
@@ -74,7 +81,7 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 ### Démonstration conseillée
 1. Page GitHub Actions : la liste des passages horaires au vert.
 2. Console Kafka (`http://localhost:8085` après `docker compose -f deploy/docker-compose.yml up -d`) : les deux sujets et leurs messages.
-3. Power BI : synthèse, puis prévision avec le seuil, puis fiabilité.
+3. Power BI : synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 foyers en 24 h. Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
 4. Si le jury le demande : `dwh.f_prevision_idf` et `dwh.v_fiabilite_echeance` dans pgAdmin.
 
 ## 6. Questions probables et réponses
@@ -123,6 +130,15 @@ Nous avons comparé les deux. À deux personnes, sans Product Owner ni Scrum Mas
 
 **Pourquoi rien n'est-il planifié du 7 au 12 décembre sur le Gantt ?**
 Aucune tâche planifiée ne couvre cette semaine, entre la phase 2 et la phase 3. (À compléter par ce que vous avez réellement fait cette semaine-là.)
+
+**Le simulateur est-il fiable ? D'où viennent ses formules ?**
+Il donne un ordre de grandeur, et la page le dit. Les trois relations sont publiées : la règle des 10 % du vent (Cruz et Alexander, 2019, établie sur 118 feux de forêt et de maquis), la fonction d'humidité du projet Vesta (Gould et al., 2007) et l'ellipse de la méthode canadienne (Forestry Canada, 1992). Limites à dire nous-mêmes : météo supposée constante, pas de relief, pas de végétation, pas de moyens de lutte, relations établies en Australie et en Amérique du Nord et non calées sur des feux tunisiens. Avec la météo du jour, il prend le vent maximal et l'humidité minimale : c'est donc une estimation prudente.
+
+**Quelle différence entre le simulateur et la page des scénarios ?**
+Les scénarios viennent du modèle d'apprentissage profond, calculé hors ligne sur des départs de feu réels et stocké dans l'entrepôt. Le simulateur est calculé dans Power BI au moment où le décideur pose sa question, pour n'importe quel lieu. Il ne remplace pas le modèle : il répond tout de suite, avec moins de finesse.
+
+**Pourquoi la carte n'est-elle pas une carte Power BI classique ?**
+Pour qu'elle s'affiche partout, y compris dans un rapport publié sur le web, et pour avoir une vraie image satellite comme sur le site FIRMS de la NASA. En contrepartie, on ne peut pas zoomer dans l'image.
 
 **Une simulation n'est pas une donnée réelle : pourquoi une table de faits ?**
 Une table de faits enregistre les mesures d'un processus ; ce processus peut être un calcul. Les entrepôts de gestion stockent ainsi des budgets et des prévisions à côté du réalisé. La règle à respecter est de ne jamais les mélanger : nos faits simulés sont dans une étoile séparée (visible dans la vue de modèle de Power BI), aucune mesure ne les additionne aux détections réelles, et seule la page « Scénarios de propagation » les lit.

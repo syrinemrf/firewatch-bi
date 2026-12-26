@@ -47,29 +47,29 @@
                 }
               },
               "queryRef": "Mesures.Effet de la variable (ha)",
-              "nativeQueryRef": "Effet de la variable (ha)"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Simulations"
-                    }
-                  },
-                  "Property": "scenario_libelle"
-                }
-              },
-              "queryRef": "Simulations.scenario_libelle",
-              "nativeQueryRef": "scenario_libelle",
-              "displayName": "Scénario"
+              "nativeQueryRef": "Effet de la variable (ha)",
+              "displayName": "Effet (ha)"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Mesures"
+                  }
+                },
+                "Property": "Effet de la variable (ha)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {
@@ -79,7 +79,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
@@ -124,7 +124,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "10D"
                 }
               }
             },
@@ -133,7 +133,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A9199'"
+                      "Value": "'#2B2B2B'"
                     }
                   }
                 }
@@ -143,6 +143,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "30D"
                 }
               }
             }
@@ -272,7 +279,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Facteurs d''influence : effet de chaque variable météo sur la surface (valeurs SHAP)'"
+                  "Value": "'Facteurs d''influence : effet de chaque variable météo sur la surface (valeurs SHAP, en hectares)'"
                 }
               }
             },
@@ -324,7 +331,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Positif : aggrave le feu · négatif : le limite'"
+                  "Value": "'Moyenne des cinq scénarios · cliquer sur un scénario du tableau pour voir le sien · positif : aggrave le feu, négatif : le limite'"
                 }
               }
             },
@@ -425,38 +432,6 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#00000020'"
-                    }
-                  }
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Outer'"
-                }
-              }
-            },
-            "preset": {
-              "expr": {
-                "Literal": {
-                  "Value": "'BottomRight'"
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "70D"
                 }
               }
             }

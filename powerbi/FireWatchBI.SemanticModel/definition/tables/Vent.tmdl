@@ -1,0 +1,21 @@
+table Vent
+	lineageTag: c51457f6-5316-5300-ac14-cd41f46d3929
+
+	column vent_kmh
+		dataType: double
+		formatString: 0
+		lineageTag: 3c4b9085-5d2c-5950-8dd6-7f7a310f13d1
+		summarizeBy: none
+		sourceColumn: vent_kmh
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Vent = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({List.Transform({1..18}, each _ * 5)}, type table [vent_kmh = number])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

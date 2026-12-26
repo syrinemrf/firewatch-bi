@@ -1,0 +1,21 @@
+table Humidite
+	lineageTag: a38bb003-68f8-57b2-ad2c-3dafaa7e2fac
+
+	column humidite_pct
+		dataType: double
+		formatString: 0
+		lineageTag: ee5f1e1a-0123-5283-9137-fc7b220b518b
+		summarizeBy: none
+		sourceColumn: humidite_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Humidite = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({List.Transform({2..19}, each _ * 5)}, type table [humidite_pct = number])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

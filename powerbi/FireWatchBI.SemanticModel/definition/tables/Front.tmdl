@@ -1,0 +1,73 @@
+table Front
+	lineageTag: 1c0809f6-135f-538e-8f8a-0f69a46b2a45
+
+	column type
+		dataType: string
+		lineageTag: b9281c69-ea57-5d3a-b40c-805960dbb5dd
+		summarizeBy: none
+		sourceColumn: type
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance_h
+		dataType: int64
+		formatString: 0
+		lineageTag: 44cca1a5-51fd-52b7-88f0-a26ab2474189
+		summarizeBy: none
+		sourceColumn: echeance_h
+
+		annotation SummarizationSetBy = Automatic
+
+	column angle_deg
+		dataType: int64
+		formatString: 0
+		lineageTag: 835f9e34-61f8-5491-b695-418dc92f7ffa
+		summarizeBy: none
+		sourceColumn: angle_deg
+
+		annotation SummarizationSetBy = Automatic
+
+	column contour
+		dataType: string
+		lineageTag: 1a7500c9-f041-531c-9ae4-cd9b02f5d856
+		summarizeBy: none
+		sourceColumn: contour
+		sortByColumn: ordre
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordre
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: d457d179-2c4c-5222-92f2-2a40731c2f39
+		summarizeBy: none
+		sourceColumn: ordre
+
+		annotation SummarizationSetBy = Automatic
+
+	column point_id
+		dataType: int64
+		formatString: 0
+		lineageTag: c0fcd186-887d-5129-b961-efafd9b6ed6b
+		summarizeBy: none
+		sourceColumn: point_id
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Front = m
+		mode: import
+		source =
+				let
+				    Echeances = {1, 2, 3, 6, 12},
+				    Angles = List.Transform({0..71}, each _ * 5),
+				    Contours = List.Combine(List.Transform(Echeances, (e) => List.Transform(Angles, (a) => [type = "contour", echeance_h = e, angle_deg = a]))),
+				    Depart = {[type = "depart", echeance_h = 0, angle_deg = 0]},
+				    Points = Table.FromRecords(Depart & Contours, type table [type = text, echeance_h = Int64.Type, angle_deg = Int64.Type]),
+				    Libelle = Table.AddColumn(Points, "contour", each if [type] = "depart" then "Départ" else "En " & Text.From([echeance_h]) & " h", type text),
+				    Ordre = Table.AddColumn(Libelle, "ordre", each [echeance_h], Int64.Type),
+				    Index = Table.AddIndexColumn(Ordre, "point_id", 1, 1, Int64.Type)
+				in
+				    Index
+
+	annotation PBI_ResultType = Table
