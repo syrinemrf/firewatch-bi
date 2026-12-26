@@ -4,7 +4,7 @@
 \section{Introduction}
 \label{sec:intro-contexte}
 
-Ce chapitre situe le projet FireWatch BI dans son cadre académique et dans son contexte métier. Il présente d'abord l'établissement dans lequel le projet est réalisé, puis l'étude des solutions existantes de surveillance des feux, leurs limites et la problématique qui en découle. Il expose ensuite la solution proposée et ses objectifs, puis les trois méthodologies retenues : Scrum pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Il se termine par le choix des outils et par la planification du travail.
+Ce chapitre situe le projet FireWatch BI dans son cadre académique et dans son contexte métier. Il présente d'abord l'établissement dans lequel le projet est réalisé, puis l'étude des solutions existantes de surveillance des feux, leurs limites et la problématique qui en découle. Il expose ensuite la solution proposée et ses objectifs, puis les trois méthodologies retenues : Kanban pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Il se termine par le choix des outils et par la planification du travail.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Présentation de l'organisme d'accueil}
@@ -232,44 +232,44 @@ Le tableau~\ref{tab:methodes} compare les trois approches sur les critères qui 
     \end{tabularx}
 \end{table}
 
-\subsection{Justification du choix méthodologique : Scrum}
-\label{sec:scrum}
+\subsection{Justification du choix méthodologique : Kanban}
+\label{sec:kanban}
 
-Le projet a été conduit avec Scrum, pour quatre raisons liées au projet lui-même.
+Le plan du rapport propose Scrum à cet endroit. Après comparaison, le projet a été conduit avec Kanban, pour quatre raisons liées au projet lui-même.
 
 \begin{itemize}
-    \item \textbf{Les besoins ont évolué au contact des données.} Les sources fixes à exclure, l'arrêt du flux temps réel d'un satellite, le passage à une collecte multi-satellite ou le remplacement du premier prototype de tableau de bord n'étaient pas prévisibles au départ. Scrum permet de réviser le backlog entre deux sprints sans remettre en cause ce qui est déjà livré.
-    \item \textbf{Le projet a une échéance ferme.} Des sprints de durée fixe obligent à découper le travail et à terminer chaque partie, ce que le flux continu de Kanban ne garantit pas.
-    \item \textbf{L'encadrante valide régulièrement.} La revue de sprint correspond exactement au suivi demandé : à chaque fin de sprint, une partie du projet qui fonctionne est montrée, et les remarques alimentent le sprint suivant.
-    \item \textbf{Chaque sprint produit un incrément utilisable.} Un entrepôt chargé, une chaîne temps réel ou une page de tableau de bord se démontrent, contrairement à un document de conception.
+    \item \textbf{L'équipe est un binôme.} Les trois rôles et les cérémonies de Scrum auraient pesé plus lourd que le travail lui-même. Kanban n'impose aucun rôle : chacune prend la tâche suivante dès qu'elle en termine une.
+    \item \textbf{Les besoins ont évolué au contact des données.} Les sources fixes à exclure, l'arrêt du flux temps réel d'un satellite, le passage à une collecte multi-satellite ou le remplacement du premier prototype de tableau de bord n'étaient pas prévisibles au départ. Un flux continu absorbe ces changements tout de suite, sans attendre la fin d'une itération.
+    \item \textbf{Les tâches sont de tailles très inégales.} Écrire une règle de qualité prend une heure, auditer une chaîne ETL prend plusieurs jours. Une capacité fixe par itération se prête mal à de tels écarts.
+    \item \textbf{La limite des tâches en cours oblige à finir.} Avec au plus deux tâches en cours par personne, une tâche est terminée et testée avant qu'une autre ne commence, ce qui évite d'accumuler des jobs à moitié faits.
 \end{itemize}
 
-Scrum a été adapté à la taille de l'équipe. Les rôles sont répartis ainsi : l'encadrante tient le rôle de Product Owner (elle fixe le plan du projet et valide les résultats), Syrine Maaref celui de Scrum Master (elle suit l'avancement et lève les blocages) et le binôme forme l'équipe de réalisation. Les cérémonies sont réduites à l'essentiel : une planification en début de sprint, des points d'avancement réguliers au sein du binôme et une revue de fin de sprint avec l'encadrante. La figure~\ref{fig:scrum} résume cette organisation.
+Le tableau Kanban comporte quatre colonnes : à faire, en cours, en test et terminé. Une tâche passe en test lorsqu'elle s'exécute sans erreur, et en terminé lorsque son résultat a été vérifié (contrôle croisé, relecture par l'autre membre du binôme). La figure~\ref{fig:kanban} montre le tableau pendant la dernière phase du projet.
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{schemas/scrum_sprints.png}
-    \caption{Organisation Scrum du projet : rôles, déroulement d'un sprint et les cinq sprints.}
-    \label{fig:scrum}
+    \includegraphics[width=\textwidth]{schemas/kanban_tableau.png}
+    \caption{Organisation Kanban du projet : tableau des tâches et les cinq phases.}
+    \label{fig:kanban}
 \end{figure}
 
-Le projet compte cinq sprints, du 27 octobre au 31 décembre 2026. Les sprints 1 à 3 durent deux semaines. Le sprint 0, consacré au cadrage, et le sprint 4, borné par la date de livraison, sont un peu plus courts. Le tableau~\ref{tab:sprints} donne l'objectif de chaque sprint et l'incrément présenté à sa revue.
+Kanban n'impose pas d'itérations, mais le projet a une échéance ferme. Le travail a donc été jalonné en cinq phases, du 27 octobre au 31 décembre 2026, chacune terminée par un point d'avancement avec l'encadrante, où une partie du projet qui fonctionne est montrée. Le tableau~\ref{tab:phases} donne l'objectif de chaque phase et le résultat présenté.
 
 \begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \caption{Les cinq sprints du projet.}
-    \label{tab:sprints}
+    \caption{Les cinq phases du projet.}
+    \label{tab:phases}
     \begin{tabularx}{\linewidth}{@{}P{0.13\linewidth}P{0.17\linewidth}XX@{}}
         \toprule
-        \textbf{Sprint} & \textbf{Période (2026)} & \textbf{Objectif} & \textbf{Incrément présenté} \\
+        \textbf{Phase} & \textbf{Période (2026)} & \textbf{Objectif} & \textbf{Résultat présenté} \\
         \midrule
-        Sprint 0 : cadrage & 27 octobre au 8 novembre & Choisir le sujet, étudier l'existant, les sources et les API, constituer le backlog & Cahier des charges et backlog classé par priorité \\
-        Sprint 1 : entrepôt et ETL & 9 au 22 novembre & Modéliser l'entrepôt et charger l'historique & Modèle en constellation, jobs J0 à J4, règles de qualité et contrôles croisés \\
-        Sprint 2 : analytique et temps réel & 23 novembre au 6 décembre & Ajouter les simulations, l'indice de danger et la mise à jour automatique & Job J5, chaîne temps réel, indice évalué, premier déploiement sur GitHub Actions et Neon \\
-        Sprint 3 : fiabilisation et Power BI & 7 au 20 décembre & Corriger la chaîne et construire la restitution & Chaîne ETL auditée et corrigée, modèle sémantique, mesures DAX et premières pages Power BI \\
-        Sprint 4 : innovation et livraison & 21 au 31 décembre & Étendre la collecte, vérifier l'indice et livrer & Collecte multi-satellite avec Kafka, boucle de vérification de l'indice, rapport Power BI complet, rapport écrit \\
+        Phase 0 : cadrage & 27 octobre au 8 novembre & Choisir le sujet, étudier l'existant, les sources et les API, constituer le tableau des tâches & Cahier des charges et tâches classées par priorité \\
+        Phase 1 : entrepôt et ETL & 9 au 22 novembre & Modéliser l'entrepôt et charger l'historique & Modèle en constellation, jobs J0 à J4, règles de qualité et contrôles croisés \\
+        Phase 2 : analytique et temps réel & 23 novembre au 6 décembre & Ajouter les simulations, l'indice de danger et la mise à jour automatique & Job J5, chaîne temps réel, indice évalué, premier déploiement sur GitHub Actions et Neon \\
+        Phase 3 : fiabilisation et Power BI & 13 au 20 décembre & Corriger la chaîne et construire la restitution & Chaîne ETL auditée et corrigée, modèle sémantique, mesures DAX et premières pages Power BI \\
+        Phase 4 : innovation et livraison & 21 au 31 décembre & Étendre la collecte, vérifier l'indice et livrer & Collecte multi-satellite avec Kafka, boucle de vérification de l'indice, rapport Power BI complet, rapport écrit \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -618,9 +618,9 @@ Le tableau~\ref{tab:outils-synthese} récapitule l'environnement technique reten
 \section{Planification du projet : diagramme de Gantt}
 \label{sec:gantt}
 
-Le projet s'est déroulé du 27 octobre au 31 décembre 2026. Le diagramme de Gantt de la figure~\ref{fig:gantt} place les cinq sprints sur le calendrier. Il a été réalisé avec l'application en ligne Online Gantt (onlinegantt.com)~\cite{onlinegantt}. Il comporte dix-neuf tâches et cinq jalons : une revue à la fin de chacun des sprints 0 à 3, puis la livraison le 31 décembre.
+Le projet s'est déroulé du 27 octobre au 31 décembre 2026. Le diagramme de Gantt de la figure~\ref{fig:gantt} place les cinq phases sur le calendrier. Il a été réalisé avec l'application en ligne Online Gantt (onlinegantt.com)~\cite{onlinegantt}. Il comporte dix-neuf tâches et cinq jalons : un point d'avancement à la fin de chacune des phases 0 à 3, puis la livraison le 31 décembre.
 
-Deux remarques aident à le lire. D'abord, les tâches d'un même sprint se chevauchent, car plusieurs tâches avancent en parallèle. Ensuite, l'outil calcule la barre d'un sprint à partir de ses tâches : celle du sprint 3 commence le 13 décembre et non le 7, parce qu'aucune tâche planifiée ne couvre la première semaine de ce sprint.
+Deux remarques aident à le lire. D'abord, les tâches d'une même phase se chevauchent, car plusieurs tâches avancent en parallèle, dans la limite fixée par le tableau Kanban. Ensuite, l'outil calcule la barre d'une phase à partir de ses tâches : aucune tâche n'est planifiée du 7 au 12 décembre, entre la phase 2 et la phase 3.
 
 \begin{sidewaysfigure}
     \centering
@@ -633,4 +633,4 @@ Deux remarques aident à le lire. D'abord, les tâches d'un même sprint se chev
 \section{Conclusion}
 \label{sec:conclusion-contexte}
 
-Ce chapitre a présenté le cadre académique du projet, les solutions existantes de surveillance des feux et leurs limites pour un décideur du nord de la Tunisie. Il a défini la problématique, la solution proposée et son apport original, un indice de danger vérifié en continu. Il a ensuite justifié les méthodologies retenues : Scrum pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Les outils et la planification en cinq sprints ont été présentés. Le chapitre suivant dresse l'état de l'art du domaine et spécifie les besoins du système.
+Ce chapitre a présenté le cadre académique du projet, les solutions existantes de surveillance des feux et leurs limites pour un décideur du nord de la Tunisie. Il a défini la problématique, la solution proposée et son apport original, un indice de danger vérifié en continu. Il a ensuite justifié les méthodologies retenues : Kanban pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Les outils et la planification en cinq phases ont été présentés. Le chapitre suivant dresse l'état de l'art du domaine et spécifie les besoins du système.

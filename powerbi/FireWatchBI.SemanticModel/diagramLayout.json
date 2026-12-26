@@ -1,0 +1,385 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 0,
+            "y": 0
+          },
+          "nodeIndex": "Satellites",
+          "size": {
+            "height": 300,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 340
+          },
+          "nodeIndex": "Heures",
+          "size": {
+            "height": 220,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 300,
+            "y": 0
+          },
+          "nodeIndex": "Detections",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 600,
+            "y": 0
+          },
+          "nodeIndex": "Dates",
+          "size": {
+            "height": 320,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 600,
+            "y": 350
+          },
+          "nodeIndex": "Zones",
+          "size": {
+            "height": 290,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 900,
+            "y": 0
+          },
+          "nodeIndex": "JourZone",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1250,
+            "y": 0
+          },
+          "nodeIndex": "Simulations",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1550,
+            "y": 0
+          },
+          "nodeIndex": "SimulationPas",
+          "size": {
+            "height": 320,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1550,
+            "y": 350
+          },
+          "nodeIndex": "SimulationShap",
+          "size": {
+            "height": 290,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 720
+          },
+          "nodeIndex": "Mesures",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 280,
+            "y": 720
+          },
+          "nodeIndex": "Seuil",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 720
+          },
+          "nodeIndex": "FiabiliteEcheance",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 840,
+            "y": 720
+          },
+          "nodeIndex": "FiabiliteClasse",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1120,
+            "y": 720
+          },
+          "nodeIndex": "GardeFou",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1400,
+            "y": 720
+          },
+          "nodeIndex": "Continuite",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 960
+          },
+          "nodeIndex": "Fraicheur",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 280,
+            "y": 960
+          },
+          "nodeIndex": "Lots",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 960
+          },
+          "nodeIndex": "Rejets",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 840,
+            "y": 960
+          },
+          "nodeIndex": "Controles",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1120,
+            "y": 960
+          },
+          "nodeIndex": "QualiteDetections",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    },
+    {
+      "ordinal": 1,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 0,
+            "y": 0
+          },
+          "nodeIndex": "Satellites",
+          "size": {
+            "height": 300,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 340
+          },
+          "nodeIndex": "Heures",
+          "size": {
+            "height": 220,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 300,
+            "y": 0
+          },
+          "nodeIndex": "Detections",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 600,
+            "y": 0
+          },
+          "nodeIndex": "Dates",
+          "size": {
+            "height": 320,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 600,
+            "y": 350
+          },
+          "nodeIndex": "Zones",
+          "size": {
+            "height": 290,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 900,
+            "y": 0
+          },
+          "nodeIndex": "JourZone",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1250,
+            "y": 0
+          },
+          "nodeIndex": "Simulations",
+          "size": {
+            "height": 640,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1550,
+            "y": 0
+          },
+          "nodeIndex": "SimulationPas",
+          "size": {
+            "height": 320,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1550,
+            "y": 350
+          },
+          "nodeIndex": "SimulationShap",
+          "size": {
+            "height": 290,
+            "width": 250
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Constellation",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Constellation",
+  "defaultDiagram": "All tables"
+}

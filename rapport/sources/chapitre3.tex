@@ -323,14 +323,18 @@ La table F\_PREVISION\_IDF distingue deux origines. Les prévisions \emph{opéra
 
 \subsection{Définition des relations entre les tables}
 
-La figure~\ref{fig:constellation} présente le modèle en constellation. Toutes les relations vont d'une dimension (côté 1) vers une table de faits (côté plusieurs) et sont garanties par des clés étrangères dans PostgreSQL. D\_DATE et D\_ZONE sont partagées par les détections, la météo, les prévisions et les simulations ; D\_HEURE et D\_SATELLITE ne concernent que les détections ; D\_SCENARIO et D\_MODELE ne concernent que les simulations. F\_SIMULATION\_PAS référence deux fois D\_DATE, pour la date du départ de feu et pour la date du jour simulé. F\_GARDE\_FOU, qui n'a pas de clé étrangère, n'apparaît pas sur le schéma.
+Toutes les relations de l'entrepôt vont d'une dimension (côté 1) vers une table de faits (côté plusieurs) et sont garanties par des clés étrangères dans PostgreSQL. D\_DATE et D\_ZONE sont partagées par les détections, la météo, les prévisions et les simulations ; D\_HEURE et D\_SATELLITE ne concernent que les détections ; D\_SCENARIO et D\_MODELE ne concernent que les simulations.
+
+La figure~\ref{fig:constellation} présente ce modèle tel que Power BI le génère dans sa vue de modèle, à partir des tables importées de l'entrepôt. Les noms y sont ceux du modèle sémantique : \emph{Detections} correspond à F\_DETECTION, \emph{JourZone} à F\_METEO\_JOUR enrichie du nombre de détections du jour, \emph{Dates}, \emph{Zones}, \emph{Heures} et \emph{Satellites} aux dimensions D\_DATE, D\_ZONE, D\_HEURE et D\_SATELLITE. Les deux tables de faits partagent les dimensions date et zone, tandis que l'heure et le satellite ne décrivent que les détections : c'est ce partage qui fait du modèle une constellation. Power BI indique la cardinalité de chaque relation (1 du côté de la dimension, * du côté du fait) et le sens du filtre.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.98\textwidth]{modele/constellation.png}
-    \caption{Schéma en constellation de l'entrepôt : dimensions, tables de faits et clés.}
+    \includegraphics[width=\textwidth]{modele/modele_powerbi.png}
+    \caption{Modèle décisionnel généré par Power BI (vue de modèle) : faits observés à gauche, faits simulés à droite.}
     \label{fig:constellation}
 \end{figure}
+
+Les simulations forment une étoile à part, à droite de la figure : \emph{SimulationPas} (F\_SIMULATION\_PAS) et \emph{SimulationShap} (F\_SIMULATION\_SHAP) sont reliées à \emph{Simulations}, qui porte l'exécution, son scénario et son départ de feu. Cette séparation est voulue. Une simulation n'est pas une observation : c'est le résultat d'un calcul, qui répond à la question « que se passerait-il si ». Elle a sa place dans l'entrepôt, comme un budget ou une prévision dans un entrepôt de gestion, à condition de ne jamais être mélangée aux faits observés. Aucune mesure du tableau de bord n'additionne donc une surface simulée et une détection réelle, et les pages de suivi ne lisent que les faits observés.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conception de l'architecture globale de l'entrepôt de données}
@@ -354,7 +358,7 @@ L'entrepôt a été construit selon l'approche ascendante de Kimball~\cite{kimba
         Premier résultat visible & Dès le premier data mart livré & Après la modélisation de l'ensemble \\
         Cohérence d'ensemble & Assurée par les dimensions conformes & Assurée par le modèle central \\
         Évolution & Ajout d'un data mart ou d'une table de faits sans refonte & Révision du modèle central \\
-        Adéquation au projet & Forte : binôme, sprints courts, besoins qui évoluent & Faible : effort initial trop élevé pour trois processus \\
+        Adéquation au projet & Forte : binôme, livraisons par phases, besoins qui évoluent & Faible : effort initial trop élevé pour trois processus \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -653,9 +657,9 @@ in
 
 Le mode Import a été préféré au mode DirectQuery, car les volumes sont faibles et un modèle importé répond sans délai aux filtres. En contrepartie, les chiffres affichés sont ceux de la dernière actualisation : un bandeau le rappelle en haut des pages.
 
-Le modèle sémantique compte 19 tables et reprend la logique en étoile de l'entrepôt :
+Le modèle sémantique compte 20 tables et reprend la logique en étoile de l'entrepôt :
 \begin{itemize}
-    \item trois dimensions : \emph{Dates} (D\_DATE), \emph{Zones} (D\_ZONE, enrichie du nom de la zone) et \emph{Satellites} (vue de couverture par satellite) ;
+    \item quatre dimensions : \emph{Dates} (D\_DATE), \emph{Zones} (D\_ZONE, enrichie du nom de la zone), \emph{Heures} (D\_HEURE) et \emph{Satellites} (vue de couverture par satellite) ;
     \item deux tables de faits principales : \emph{Detections} (vue des détections retenues) et \emph{JourZone} (vue \texttt{v\_danger\_jour}), reliées aux dimensions par des relations de un à plusieurs ;
     \item une petite étoile pour la simulation : \emph{Simulations} (une ligne par exécution) reliée à \emph{SimulationPas} et à \emph{SimulationShap} ;
     \item des tables de suivi lues telles quelles : fiabilité par échéance et par classe, garde-fou, continuité, fraîcheur, lots, rejets, contrôles et qualité des détections ;

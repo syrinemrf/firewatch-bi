@@ -1,0 +1,51 @@
+table Heures
+	lineageTag: c0838681-9a9f-5705-b988-e8fd4e9da51b
+
+	column heure_key
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: dc6fac42-acc8-5684-ba31-fefcbbb5e770
+		summarizeBy: none
+		sourceColumn: heure_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column heure_utc
+		dataType: int64
+		formatString: 0
+		lineageTag: e37d9d98-5436-5dc5-8f2f-e21d094d2dd9
+		summarizeBy: none
+		sourceColumn: heure_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column libelle
+		dataType: string
+		lineageTag: 667ff008-5c84-5d69-8eb8-a79d057b8347
+		summarizeBy: none
+		sourceColumn: libelle
+		sortByColumn: heure_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column tranche
+		dataType: string
+		lineageTag: 80574572-476b-5db1-84d5-dcf6d051ab3a
+		summarizeBy: none
+		sourceColumn: tranche
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Heures = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="d_heure"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"heure_key", "heure_utc", "libelle", "tranche"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"heure_key", Int64.Type}, {"heure_utc", Int64.Type}, {"libelle", type text}, {"tranche", type text}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

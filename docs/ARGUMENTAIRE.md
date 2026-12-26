@@ -15,7 +15,7 @@ Trois chiffres à retenir :
 
 | Choix | Pourquoi | Pourquoi pas l'alternative |
 |---|---|---|
-| **Scrum** (5 sprints de 2 semaines environ) | Le besoin a évolué en cours de route (Streamlit puis Power BI, un satellite puis trois, l'indice reconstruit). Des sprints courts avec une revue à chaque fin permettent de réorienter sans tout replanifier. Chaque sprint livre quelque chose de démontrable. | Cascade : suppose un besoin figé dès le départ. Kanban : pas de jalons de livraison, peu adapté à des revues régulières avec l'encadrante. |
+| **Kanban** (tableau à 4 colonnes, au plus 2 tâches en cours par personne, 5 phases jalonnées) | L'équipe est un binôme : les rôles et cérémonies de Scrum auraient pesé plus que le travail. Le besoin a évolué en cours de route (un satellite puis trois, Streamlit puis Power BI, l'indice reconstruit) : un flux continu absorbe le changement tout de suite. Les tâches sont de tailles très inégales. La limite d'en-cours oblige à finir avant de commencer autre chose. Un point d'avancement avec l'encadrante clôt chaque phase. | Cascade : suppose un besoin figé dès le départ. Scrum (proposé par le plan) : trois rôles et des sprints à capacité fixe, trop lourd pour deux personnes ; à dire tel quel si la question est posée. |
 | **GIMSI** pour la partie décisionnelle | La méthode part des objectifs du décideur et descend vers les indicateurs, puis vers le système. C'est ce qui a donné la page de synthèse : une recommandation, pas un catalogue de graphiques. | Kimball seul : centré sur l'entrepôt, pas sur le choix des indicateurs. Balanced Scorecard : pensé pour la stratégie d'entreprise, quatre axes qui ne correspondent pas à un observatoire. |
 | **CRISP-DM** pour l'indice | Cycle court en six étapes avec retour explicite de l'évaluation vers la compréhension du métier. Ce retour a servi : la première version de l'indice a échoué à l'évaluation et a été reconstruite. | CRISP-ML(Q) : ajoute l'assurance qualité et la surveillance d'un modèle lourd en production, démesuré pour une régression logistique ; nous en reprenons une idée, la surveillance, avec le garde-fou. SEMMA et KDD : pas d'étape métier ni de déploiement. |
 
@@ -29,7 +29,7 @@ Trois chiffres à retenir :
 | **PostgreSQL, hébergé sur Neon** | Libre, SQL complet (fonctions de fenêtre pour l'AUC, fonctions PL/pgSQL pour le garde-fou), connecteur natif dans Talend et Power BI. Neon : offre gratuite, mise en veille automatique, aucune administration. |
 | **Schéma en constellation** | Plusieurs faits de grains différents (détection, jour-zone, pas de simulation, prévision émise) partagent les mêmes dimensions (date, zone). Une étoile unique aurait forcé un grain commun et perdu de l'information. |
 | **Trois schémas stg / dwh / ops** | Sépare le brut, le modèle dimensionnel et la traçabilité (lots, rejets, contrôles). On peut tout recharger depuis stg et tout auditer dans ops. |
-| **Architecture ascendante (Bottom-Up, Kimball)** | Chaque fait est un data mart livré dans un sprint ; l'entrepôt est l'union de ces marts reliés par des dimensions conformes. Adapté à une livraison par incréments. |
+| **Architecture ascendante (Bottom-Up, Kimball)** | Chaque fait est un data mart livré dans une phase ; l'entrepôt est l'union de ces marts reliés par des dimensions conformes. Adapté à une livraison par incréments. |
 | **Table de faits bitemporelle `f_prevision_idf`** | Le grain porte le jour visé et le jour d'émission. Sans cela on ne pourrait pas juger une prévision à J+3 : on ne garderait que la dernière valeur. |
 | **Power BI** à la place de Streamlit | Outil de restitution de référence en entreprise, modèle sémantique et mesures DAX, filtres croisés, publication et actualisation planifiée sans serveur à maintenir. Streamlit était un prototype : il demandait du code pour chaque interaction et un hébergement à surveiller. |
 | **Rapport Power BI généré par script** (`powerbi/_generateur/generer_pbip.py`, format PBIP) | Le rapport est du texte versionné : reproductible, comparable d'une version à l'autre, et reconstruit en une commande si le modèle change. |
@@ -118,8 +118,14 @@ L'appel est réessayé, un avertissement est journalisé et affiché dans le ré
 **Quelles sont les limites ?**
 Trois années et six zones ; la cible est une détection satellitaire (feux sous nuages non vus, brûlages agricoles comptés) ; à l'intérieur d'une même zone et d'un même mois l'AUC n'est que de 0,656, donc l'essentiel du pouvoir vient du lieu et de la saison ; le modèle de propagation a été appris sur des feux américains.
 
-**Pourquoi le Sprint 3 commence-t-il le 13 décembre sur le Gantt ?**
-Le sprint court du 7 au 20 décembre. Aucune tâche planifiée ne couvre la semaine du 7 au 12 : sur le site, la barre d'un sprint démarre à sa première tâche. (À compléter par ce que vous avez réellement fait cette semaine-là.)
+**Pourquoi Kanban alors que le plan indique Scrum ?**
+Nous avons comparé les deux. À deux personnes, sans Product Owner ni Scrum Master distincts, Scrum aurait été appliqué de façon artificielle. Kanban correspond à la façon dont nous avons réellement travaillé ; nous avons gardé de Scrum l'idée d'un point régulier avec l'encadrante, à la fin de chaque phase.
+
+**Pourquoi rien n'est-il planifié du 7 au 12 décembre sur le Gantt ?**
+Aucune tâche planifiée ne couvre cette semaine, entre la phase 2 et la phase 3. (À compléter par ce que vous avez réellement fait cette semaine-là.)
+
+**Une simulation n'est pas une donnée réelle : pourquoi une table de faits ?**
+Une table de faits enregistre les mesures d'un processus ; ce processus peut être un calcul. Les entrepôts de gestion stockent ainsi des budgets et des prévisions à côté du réalisé. La règle à respecter est de ne jamais les mélanger : nos faits simulés sont dans une étoile séparée (visible dans la vue de modèle de Power BI), aucune mesure ne les additionne aux détections réelles, et seule la page « Scénarios de propagation » les lit.
 
 ## 7. Où trouver les preuves
 

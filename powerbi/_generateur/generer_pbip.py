@@ -92,8 +92,12 @@ TABLES = {
         ("longitude", "num", dict(cat="Longitude", fmt="0.000")), ("frp_mw", "num", dict(fmt="#,0.0")),
         ("bright_ti4_k", "num", dict(fmt="0.0")), ("confiance_niveau", "txt", {}),
         ("type_libelle", "txt", {}), ("jour_nuit", "txt", {}), ("est_confiance_elevee", "int", {}),
-        ("flux_origine", "txt", {}), ("satellite", "txt", {}),
+        ("flux_origine", "txt", {}), ("satellite", "txt", {}), ("heure_key", "int", dict(hidden=True)),
     ], ajouts=[("moment", "txt", 'each if [jour_nuit] = "N" then "Nuit" else "Jour"', {})]),
+    "Heures": dict(schema="dwh", vue="d_heure", cols=[
+        ("heure_key", "int", dict(hidden=True)), ("heure_utc", "int", dict(fmt="0")),
+        ("libelle", "txt", dict(sortBy="heure_key")), ("tranche", "txt", {}),
+    ]),
     "JourZone": dict(schema="dwh", vue="v_danger_jour", cols=[
         ("date_jour", "date", {}), ("zone_code", "txt", {}), ("statut_meteo", "txt", {}),
         ("tmax_c", "num", dict(fmt="0.0")), ("humidite_min_pct", "num", dict(fmt="0")),
@@ -184,6 +188,7 @@ RELATIONS = [
     ("Detections", "date_jour", "Dates", "date_jour"),
     ("Detections", "zone_code", "Zones", "zone_code"),
     ("Detections", "satellite", "Satellites", "satellite"),
+    ("Detections", "heure_key", "Heures", "heure_key"),
     ("JourZone", "date_jour", "Dates", "date_jour"),
     ("JourZone", "zone_code", "Zones", "zone_code"),
     ("SimulationPas", "execution_code", "Simulations", "execution_code"),
@@ -577,6 +582,22 @@ def generer_modele():
     ecrire(MODELE / "definition.pbism", {
         "$schema": f"{SCHEMA}/item/semanticModel/definitionProperties/1.0.0/schema.json",
         "version": "4.0", "settings": {}})
+    # Disposition de la vue de modèle : un onglet « Constellation » (faits et dimensions) et l'onglet de toutes les tables
+    def noeud(nom, x, y, h=300, w=250):
+        return {"location": {"x": x, "y": y}, "nodeIndex": nom, "size": {"height": h, "width": w}, "zIndex": 0}
+    constellation = [noeud("Satellites", 0, 0, 300), noeud("Heures", 0, 340, 220), noeud("Detections", 300, 0, 640), noeud("Dates", 600, 0, 320),
+                     noeud("Zones", 600, 350, 290), noeud("JourZone", 900, 0, 640),
+                     noeud("Simulations", 1250, 0, 640), noeud("SimulationPas", 1550, 0, 320), noeud("SimulationShap", 1550, 350, 290)]
+    places = {n["nodeIndex"] for n in constellation}
+    autres = [t for t in ["Mesures", "Seuil", "FiabiliteEcheance", "FiabiliteClasse", "GardeFou", "Continuite", "Fraicheur",
+                          "Lots", "Rejets", "Controles", "QualiteDetections"]]
+    toutes = list(constellation) + [noeud(t, (i % 6) * 280, 720 + (i // 6) * 240, 210) for i, t in enumerate(autres)]
+    def diagramme(i, nom, noeuds):
+        return {"ordinal": i, "scrollPosition": {"x": 0, "y": 0}, "nodes": noeuds, "name": nom, "zoomValue": 100,
+                "pinKeyFieldsToTop": False, "showExtraHeaderInfo": False, "hideKeyFieldsWhenCollapsed": False, "tablesLocked": False}
+    ecrire(MODELE / "diagramLayout.json", {"version": "1.1.0",
+           "diagrams": [diagramme(0, "All tables", toutes), diagramme(1, "Constellation", constellation)],
+           "selectedDiagram": "Constellation", "defaultDiagram": "All tables"})
     ecrire(MODELE / ".platform", {
         "$schema": f"{SCHEMA}/gitIntegration/platformProperties/2.0.0/schema.json",
         "metadata": {"type": "SemanticModel", "displayName": NOM},

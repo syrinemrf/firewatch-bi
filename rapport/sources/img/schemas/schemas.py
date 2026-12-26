@@ -94,47 +94,47 @@ def solution():
     sauver(fig, "solution_firewatch.png")
 
 
-# ---------------------------------------------------------------- 2. Scrum
-def scrum():
-    fig, ax = toile(13, 8.6)          # 100 x 66.2
-    ax.text(50, 63.6, "Scrum appliqué au projet FireWatch BI", ha="center", va="center", fontsize=17, fontweight="bold", color=MARINE)
-    # rôles
-    ax.text(1, 58.6, "Rôles", fontsize=13, fontweight="bold", color=ARDOISE, va="center")
-    boite(ax, 1, 47.5, 31, 9, "Product Owner", "l'encadrante : fixe le plan et valide", c=BRIQUE, fc=10.5, ft=12.5)
-    boite(ax, 34.5, 47.5, 31, 9, "Scrum Master", "Syrine Maaref : suit l'avancement", c=SARCELLE, fc=10.5, ft=12.5)
-    boite(ax, 68, 47.5, 31, 9, "Équipe de réalisation", "le binôme : conçoit, développe, teste", c=OLIVE, fc=10.5, ft=12.5)
-    # cycle
-    ax.text(1, 43, "Déroulement d'un sprint", fontsize=13, fontweight="bold", color=ARDOISE, va="center")
-    xs = [1, 21, 41, 61, 81]; w = 18
-    noms = [("Backlog produit", "besoins classés\npar priorité"), ("Planification", "choix des tâches\ndu sprint"),
-            ("Réalisation", "points d'avancement\ndu binôme"), ("Revue de sprint", "démonstration\nà l'encadrante"),
-            ("Incrément", "partie du projet\nqui fonctionne")]
-    for x, (t, c) in zip(xs, noms):
-        boite(ax, x, 28.5, w, 11.5, t, c, c=MARINE, fc=10.5, ft=12.5)
-    for x in xs[:-1]:
-        fleche(ax, (x + w, 34.2), (x + 20, 34.2), lw=2.2)
-    # retour
-    ax.plot([90, 90, 10, 10], [28.5, 24.6, 24.6, 26.6], color=BRIQUE, lw=2.2, zorder=5)
-    fleche(ax, (10, 26.4), (10, 28.4), c=BRIQUE, lw=2.2)
-    ax.text(50, 24.6, "  remarques de la revue : le backlog est ajusté avant le sprint suivant  ", ha="center", va="center",
-            fontsize=11, color=BRIQUE, fontweight="bold", bbox=dict(fc="white", ec="none", pad=1.5), zorder=6)
-    # sprints
-    ax.text(1, 20.3, "Les cinq sprints (27 octobre au 31 décembre 2026)", fontsize=13, fontweight="bold", color=ARDOISE, va="center")
-    sp = [("Sprint 0", "Cadrage", "27/10 au 08/11", "sujet, existant,\nbacklog", ARDOISE),
-          ("Sprint 1", "Entrepôt et ETL", "09/11 au 22/11", "constellation,\njobs J0 à J4", SARCELLE),
-          ("Sprint 2", "Analytique\net temps réel", "23/11 au 06/12", "simulations, indice,\nchaîne temps réel", MARINE),
-          ("Sprint 3", "Fiabilisation\net Power BI", "07/12 au 20/12", "corrections,\nmodèle et mesures DAX", OLIVE),
-          ("Sprint 4", "Innovation\net livraison", "21/12 au 31/12", "multi-satellite, Kafka,\nvérification, rapport", BRIQUE)]
+# ---------------------------------------------------------------- 2. Kanban
+def kanban():
+    fig, ax = toile(13, 8.9)          # 100 x 68.5
+    ax.text(50, 66, "Kanban appliqué au projet FireWatch BI", ha="center", va="center", fontsize=17, fontweight="bold", color=MARINE)
+    ax.text(1, 61.6, "Tableau Kanban pendant la dernière phase (fin décembre 2026)", fontsize=13, fontweight="bold", color=ARDOISE, va="center")
+    cols = [("À faire", ARDOISE, ["Publication du rapport\nPower BI", "Préparation de\nla soutenance"]),
+            ("En cours (limite : 4)", BRIQUE, ["Rédaction du rapport", "Boucle de vérification\nde l'indice", "Pages Power BI\nde décision"]),
+            ("En test", SARCELLE, ["Collecte multi-satellite\net Kafka"]),
+            ("Terminé", OLIVE, ["Modèle en constellation", "Jobs J0 à J4 et\ncontrôles croisés", "Simulations et SHAP (J5)",
+                                 "Chaîne temps réel et\ndéploiement", "Audit et correctifs\nde la chaîne ETL"])]
+    w = 23.5
+    for i, (t, c, cartes) in enumerate(cols):
+        x = 1 + i * 24.75
+        ax.add_patch(FancyBboxPatch((x, 24), w, 35, boxstyle="round,pad=0,rounding_size=1.2", fc=clair(c, 0.92), ec=c, lw=1.8, zorder=2))
+        ax.add_patch(FancyBboxPatch((x, 54.4), w, 4.6, boxstyle="round,pad=0,rounding_size=1.2", fc=c, ec=c, lw=1.8, zorder=3))
+        ax.add_patch(plt.Rectangle((x, 54.4), w, 2.2, fc=c, ec=c, lw=0, zorder=3))
+        ax.text(x + w / 2, 56.7, t, ha="center", va="center", fontsize=12.5, fontweight="bold", color="white", zorder=4)
+        for k, carte in enumerate(cartes):
+            y = 48.2 - k * 5.9
+            ax.add_patch(FancyBboxPatch((x + 1.2, y), w - 2.4, 5.1, boxstyle="round,pad=0,rounding_size=0.7", fc="white", ec=c, lw=1.3, zorder=4))
+            ax.text(x + w / 2, y + 2.55, carte, ha="center", va="center", fontsize=10.2, color=TEXTE, zorder=5, linespacing=1.15)
+    for i in range(3):
+        fleche(ax, (1 + i * 24.75 + w + 0.1, 41.5), (1 + (i + 1) * 24.75 - 0.1, 41.5), lw=2)
+    ax.text(50, 21.6, "une carte avance dès qu'une place se libère ; au plus deux tâches en cours par personne",
+            ha="center", va="center", fontsize=11, color=BRIQUE, fontweight="bold")
+    ax.text(1, 18.4, "Les cinq phases du projet (27 octobre au 31 décembre 2026)", fontsize=13, fontweight="bold", color=ARDOISE, va="center")
+    sp = [("Phase 0", "Cadrage", "27/10 au 08/11", "sujet, existant,\ntableau des tâches", ARDOISE),
+          ("Phase 1", "Entrepôt et ETL", "09/11 au 22/11", "constellation,\njobs J0 à J4", SARCELLE),
+          ("Phase 2", "Analytique\net temps réel", "23/11 au 06/12", "simulations, indice,\nchaîne temps réel", MARINE),
+          ("Phase 3", "Fiabilisation\net Power BI", "13/12 au 20/12", "corrections,\nmodèle et mesures DAX", OLIVE),
+          ("Phase 4", "Innovation\net livraison", "21/12 au 31/12", "multi-satellite, Kafka,\nvérification, rapport", BRIQUE)]
     for x, (n, t, d, c, col) in zip([1, 20.8, 40.6, 60.4, 80.2], sp):
         ww = 18.8
-        ax.add_patch(FancyBboxPatch((x, 1), ww, 17, boxstyle="round,pad=0,rounding_size=1.2", fc=clair(col), ec=col, lw=1.8, zorder=2))
-        ax.add_patch(FancyBboxPatch((x, 12.2), ww, 5.8, boxstyle="round,pad=0,rounding_size=1.2", fc=col, ec=col, lw=1.8, zorder=3))
-        ax.add_patch(plt.Rectangle((x, 12.2), ww, 2.5, fc=col, ec=col, lw=0, zorder=3))
-        ax.text(x + ww / 2, 16.1, n, ha="center", va="center", fontsize=12.5, fontweight="bold", color="white", zorder=4)
-        ax.text(x + ww / 2, 13.7, d, ha="center", va="center", fontsize=10.5, color="white", zorder=4)
-        ax.text(x + ww / 2, 9.3, t, ha="center", va="center", fontsize=11, fontweight="bold", color=TEXTE, zorder=4, linespacing=1.15)
-        ax.text(x + ww / 2, 4.0, c, ha="center", va="center", fontsize=10, color=TEXTE, zorder=4, linespacing=1.25)
-    sauver(fig, "scrum_sprints.png")
+        ax.add_patch(FancyBboxPatch((x, 0.6), ww, 15.6, boxstyle="round,pad=0,rounding_size=1.2", fc=clair(col), ec=col, lw=1.8, zorder=2))
+        ax.add_patch(FancyBboxPatch((x, 10.6), ww, 5.6, boxstyle="round,pad=0,rounding_size=1.2", fc=col, ec=col, lw=1.8, zorder=3))
+        ax.add_patch(plt.Rectangle((x, 10.6), ww, 2.5, fc=col, ec=col, lw=0, zorder=3))
+        ax.text(x + ww / 2, 14.4, n, ha="center", va="center", fontsize=12.5, fontweight="bold", color="white", zorder=4)
+        ax.text(x + ww / 2, 12.0, d, ha="center", va="center", fontsize=10.5, color="white", zorder=4)
+        ax.text(x + ww / 2, 8.0, t, ha="center", va="center", fontsize=11, fontweight="bold", color=TEXTE, zorder=4, linespacing=1.15)
+        ax.text(x + ww / 2, 3.3, c, ha="center", va="center", fontsize=10, color=TEXTE, zorder=4, linespacing=1.25)
+    sauver(fig, "kanban_tableau.png")
 
 
 # ---------------------------------------------------------------- 3. GIMSI
@@ -278,4 +278,4 @@ def bi_predictive():
 
 
 if __name__ == "__main__":
-    solution(); scrum(); gimsi(); crispdm(); chaine_bi(); etl_elt(); bi_predictive()
+    solution(); kanban(); gimsi(); crispdm(); chaine_bi(); etl_elt(); bi_predictive()
