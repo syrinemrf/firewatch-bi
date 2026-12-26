@@ -1,0 +1,21 @@
+table Seuil
+	lineageTag: d5188008-2f39-5219-9b84-d38ced11a9b8
+
+	column seuil
+		dataType: double
+		formatString: 0%
+		lineageTag: ba733a07-7e66-5519-8baa-fe42dd7bc579
+		summarizeBy: none
+		sourceColumn: seuil
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Seuil = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({List.Transform({1..12}, each Number.Round(_ * 0.05, 2))}, type table [seuil = number])
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

@@ -3,9 +3,9 @@
   "name": "90518e2f25764283bfb7",
   "position": {
     "x": 648,
-    "y": 370,
+    "y": 408,
     "z": 13000,
-    "height": 342,
+    "height": 296,
     "width": 616,
     "tabOrder": 13000
   },
@@ -87,7 +87,8 @@
                 }
               },
               "queryRef": "Mesures.Lignes lues",
-              "nativeQueryRef": "Lignes lues"
+              "nativeQueryRef": "Lignes lues",
+              "displayName": "Lues"
             },
             {
               "field": {
@@ -101,7 +102,8 @@
                 }
               },
               "queryRef": "Mesures.Lignes chargées",
-              "nativeQueryRef": "Lignes chargées"
+              "nativeQueryRef": "Lignes chargées",
+              "displayName": "Chargées"
             },
             {
               "field": {
@@ -115,7 +117,8 @@
                 }
               },
               "queryRef": "Mesures.Lignes rejetées",
-              "nativeQueryRef": "Lignes rejetées"
+              "nativeQueryRef": "Lignes rejetées",
+              "displayName": "Rejetées"
             }
           ]
         }
@@ -244,7 +247,7 @@
       "total": [
         {
           "properties": {
-            "show": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"

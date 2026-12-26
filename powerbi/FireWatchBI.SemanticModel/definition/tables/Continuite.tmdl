@@ -1,0 +1,56 @@
+table Continuite
+	lineageTag: ab9d8306-0ab7-5497-bc47-b2495abebf67
+
+	column jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c82378ad-3356-5250-ac9f-9e26840efebd
+		summarizeBy: none
+		sourceColumn: jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column nb_passages
+		dataType: int64
+		formatString: 0
+		lineageTag: 523848c5-763a-5775-b317-0a562eed5b10
+		summarizeBy: none
+		sourceColumn: nb_passages
+
+		annotation SummarizationSetBy = Automatic
+
+	column intervalle_max_h
+		dataType: double
+		formatString: 0.0
+		lineageTag: d440e019-3df8-5ad4-a9a0-043632acaa4b
+		summarizeBy: none
+		sourceColumn: intervalle_max_h
+
+		annotation SummarizationSetBy = Automatic
+
+	column dernier_passage
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: c8f7e0c9-b500-525f-bbfd-78b500eddb5b
+		summarizeBy: none
+		sourceColumn: dernier_passage
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Continuite = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_continuite_collecte"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"jour", "nb_passages", "intervalle_max_h", "dernier_passage"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"dernier_passage", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
+				    TypesDates = Table.TransformColumns(Heures, {{"jour", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_passages", Int64.Type}, {"intervalle_max_h", type number}}),
+				    Filtre = Table.SelectRows(Types, each [jour] >= Date.AddDays(Date.From(DateTimeZone.UtcNow()), -30))
+				in
+				    Filtre
+
+	annotation PBI_ResultType = Table

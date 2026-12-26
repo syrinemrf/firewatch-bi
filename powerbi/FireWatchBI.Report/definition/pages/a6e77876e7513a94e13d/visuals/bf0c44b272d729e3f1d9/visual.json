@@ -3,9 +3,9 @@
   "name": "bf0c44b272d729e3f1d9",
   "position": {
     "x": 788,
-    "y": 130,
+    "y": 150,
     "z": 8000,
-    "height": 280,
+    "height": 236,
     "width": 476,
     "tabOrder": 8000
   },
@@ -202,7 +202,7 @@
       "total": [
         {
           "properties": {
-            "show": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"

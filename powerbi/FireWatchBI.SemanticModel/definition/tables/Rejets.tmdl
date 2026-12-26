@@ -61,7 +61,7 @@ table Rejets
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="ops", Item="rejet"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"rejet_id", "lot_id", "job", "cible", "cause", "rejete_le"}),
-				    Heures = Table.TransformColumns(Colonnes, {{"rejete_le", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Heures = Table.TransformColumns(Colonnes, {{"rejete_le", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
 				    Types = Table.TransformColumnTypes(Heures, {{"rejet_id", Int64.Type}, {"lot_id", Int64.Type}, {"job", type text}, {"cible", type text}, {"cause", type text}})
 				in
 				    Types

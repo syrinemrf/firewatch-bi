@@ -1,0 +1,134 @@
+# Argumentaire du projet FireWatch BI
+
+Ce document donne, pour chaque choix du projet, l'argument à avancer devant le jury. Il se termine par la façon de présenter l'innovation et par les questions probables avec leur réponse. Tous les chiffres viennent de l'entrepôt ou de `recherche/resultats_etude.json` (état au 26/12/2026).
+
+## 1. L'idée en une minute
+
+> Les plateformes existantes (EFFIS, GWIS, FIRMS) montrent des feux et des indices météo, mais aucune ne dit au décideur tunisien si l'indice affiché hier s'est révélé juste. FireWatch BI construit avec Talend un entrepôt qui réunit feux, météo et simulations, et y ajoute un indice de danger **qui se vérifie lui-même** : il annonce une probabilité de feu par zone jusqu'à 7 jours à l'avance, archive chaque prévision, la confronte à ce que les satellites ont vu, et se recalibre seulement si un biais est prouvé. Le décideur lit dans Power BI où surveiller, quand mobiliser, et quelle confiance accorder à l'indice.
+
+Trois chiffres à retenir :
+- **0,889** : AUC de l'indice sur 2026, année jamais vue à l'apprentissage.
+- **15,8 %** d'erreur en moins que la climatologie par zone et par mois (encore **10,8 %** à 7 jours).
+- **42,8 %** des jours de feu auraient été manqués avec un seul satellite.
+
+## 2. Choix méthodologiques
+
+| Choix | Pourquoi | Pourquoi pas l'alternative |
+|---|---|---|
+| **Scrum** (5 sprints de 2 semaines environ) | Le besoin a évolué en cours de route (Streamlit puis Power BI, un satellite puis trois, l'indice reconstruit). Des sprints courts avec une revue à chaque fin permettent de réorienter sans tout replanifier. Chaque sprint livre quelque chose de démontrable. | Cascade : suppose un besoin figé dès le départ. Kanban : pas de jalons de livraison, peu adapté à des revues régulières avec l'encadrante. |
+| **GIMSI** pour la partie décisionnelle | La méthode part des objectifs du décideur et descend vers les indicateurs, puis vers le système. C'est ce qui a donné la page de synthèse : une recommandation, pas un catalogue de graphiques. | Kimball seul : centré sur l'entrepôt, pas sur le choix des indicateurs. Balanced Scorecard : pensé pour la stratégie d'entreprise, quatre axes qui ne correspondent pas à un observatoire. |
+| **CRISP-DM** pour l'indice | Cycle court en six étapes avec retour explicite de l'évaluation vers la compréhension du métier. Ce retour a servi : la première version de l'indice a échoué à l'évaluation et a été reconstruite. | CRISP-ML(Q) : ajoute l'assurance qualité et la surveillance d'un modèle lourd en production, démesuré pour une régression logistique ; nous en reprenons une idée, la surveillance, avec le garde-fou. SEMMA et KDD : pas d'étape métier ni de déploiement. |
+
+## 3. Choix techniques
+
+| Choix | Argument |
+|---|---|
+| **Talend Open Studio 8** | Outil imposé par le module, gratuit, visuel, et chaque job est un programme Java exportable : c'est ce qui permet de l'exécuter sur GitHub Actions sans serveur Talend. |
+| **Tout le calcul dans Talend** (tMap, routines Java) | Les mesures sont stockées dans les tables de faits, pas recalculées par le tableau de bord. Un seul endroit de vérité, et l'indice est disponible pour n'importe quel outil de restitution. |
+| **Contrôles croisés Java / SQL** (job J4) | Chaque règle métier écrite en Java est recalculée en SQL et l'écart est journalisé. Résultat : 0 écart sur 17 024 lignes. C'est la preuve que l'ETL fait ce qu'il dit. |
+| **PostgreSQL, hébergé sur Neon** | Libre, SQL complet (fonctions de fenêtre pour l'AUC, fonctions PL/pgSQL pour le garde-fou), connecteur natif dans Talend et Power BI. Neon : offre gratuite, mise en veille automatique, aucune administration. |
+| **Schéma en constellation** | Plusieurs faits de grains différents (détection, jour-zone, pas de simulation, prévision émise) partagent les mêmes dimensions (date, zone). Une étoile unique aurait forcé un grain commun et perdu de l'information. |
+| **Trois schémas stg / dwh / ops** | Sépare le brut, le modèle dimensionnel et la traçabilité (lots, rejets, contrôles). On peut tout recharger depuis stg et tout auditer dans ops. |
+| **Architecture ascendante (Bottom-Up, Kimball)** | Chaque fait est un data mart livré dans un sprint ; l'entrepôt est l'union de ces marts reliés par des dimensions conformes. Adapté à une livraison par incréments. |
+| **Table de faits bitemporelle `f_prevision_idf`** | Le grain porte le jour visé et le jour d'émission. Sans cela on ne pourrait pas juger une prévision à J+3 : on ne garderait que la dernière valeur. |
+| **Power BI** à la place de Streamlit | Outil de restitution de référence en entreprise, modèle sémantique et mesures DAX, filtres croisés, publication et actualisation planifiée sans serveur à maintenir. Streamlit était un prototype : il demandait du code pour chaque interaction et un hébergement à surveiller. |
+| **Rapport Power BI généré par script** (`powerbi/_generateur/generer_pbip.py`, format PBIP) | Le rapport est du texte versionné : reproductible, comparable d'une version à l'autre, et reconstruit en une commande si le modèle change. |
+| **Apache Kafka** | Découple la collecte du chargement, conserve les messages, permet d'ajouter un consommateur (alerte) sans toucher aux jobs. Voir section 5 pour l'intégration à Talend. |
+| **GitHub Actions, toutes les heures** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
+| **Docker** | Kafka en local (`deploy/docker-compose.yml`) et comme service du flux de travail ; base de test identique à la production. Même environnement partout. |
+| **Données ouvertes NASA FIRMS et Open-Meteo** | Gratuites, mondiales, mises à jour plusieurs fois par jour, documentées. VIIRS 375 m détecte des feux plus petits que MODIS 1 km. ERA5 pour le passé, ECMWF IFS pour le récent et la prévision : la meilleure prévision globale disponible gratuitement. |
+| **Six zones** | Compromis entre finesse et nombre d'observations : assez de jours de feu par zone pour apprendre une saison propre à chacune. |
+
+## 4. Choix des tableaux de bord
+
+| Page | Question du décideur | Argument de conception |
+|---|---|---|
+| Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou brique, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
+| Prévision à sept jours | Où et quand mobiliser cette semaine ? | Le segment « seuil d'alerte » traduit le rapport coût/perte du décideur. Le plan « Mobiliser / Veille » se recalcule aussitôt. Deux décideurs aux moyens différents n'ont pas le même plan : l'outil le respecte. |
+| Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Foyers des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
+| Activité des feux | Quelle est la saison, quelles zones ? | Vue historique filtrable par année, zone et satellite. |
+| Fiabilité de l'indice | Puis-je faire confiance à l'indice ? | C'est la page de l'innovation : erreur selon l'échéance face à la climatologie, probabilité annoncée face à fréquence observée, verdict du garde-fou. |
+| Scénarios de propagation | Si un feu part, jusqu'où ira-t-il ? | Cinq scénarios météo sur des départs réels, avec l'effet de chaque variable (SHAP). |
+| Qualité et chaîne de collecte | Les données sont-elles fiables ? | Passages par jour, lots, rejets, contrôles croisés. Transparence complète sur la chaîne. |
+
+Couleurs : une teinte brique pour le danger et les valeurs clés, un bleu sarcelle pour la référence, un vert pour ce qui est conforme. Pas de rouge vif : l'outil informe, il n'alarme pas.
+
+## 5. L'innovation et comment la présenter
+
+### Ce qui est nouveau
+1. **Un indice qui se vérifie lui-même, à plusieurs échéances.** Calcul dans le tMap de J3 ; archivage de chaque prévision (zone, jour visé, jour d'émission) ; vérification par des vues SQL (Brier, AUC, biais, par échéance) ; garde-fou qui ne corrige que si le biais sur 180 jours est significatif (écart réduit d'au moins 3).
+2. **Une collecte multi-satellite avec reprise** : trois satellites VIIRS, la chaîne continue si l'un s'arrête.
+3. **Kafka dans Talend Open Studio** sans composant payant, par le client Java officiel, avec un mode direct de secours.
+4. **Un déploiement gratuit et autonome**, et un exécutable Talend reconstruit sans le Studio (`etl/construire.py`).
+
+Le modèle U-Net de propagation vient d'un projet antérieur : le présenter comme réutilisé, pas comme une nouveauté.
+
+### Le récit à tenir (3 minutes)
+1. **Le problème.** « Tous les systèmes affichent un indice de danger. Aucun ne montre s'il avait raison. »
+2. **Notre première version nous a trompées.** « Elle avait une AUC de 0,85, cela semblait bon. Nous l'avons comparée à une référence triviale, la fréquence habituelle par zone et par mois : 0,86. Notre indice ne servait à rien de plus qu'un calendrier. » Cette honnêteté est un point fort : elle montre une démarche scientifique.
+3. **Ce que nous avons changé.** Saison propre à chaque zone, météo, feux récents vus par satellite. Trois sources déjà dans l'entrepôt. Montrer le tableau d'apport de chaque source (rapport, chapitre 4).
+4. **La preuve.** AUC 0,889 ; 15,8 % d'erreur en moins que la climatologie, intervalle de confiance qui exclut zéro ; stable sur trois années ; encore 10,8 % à 7 jours avec les prévisions météo réellement émises à l'époque.
+5. **Le garde-fou.** Montrer la figure du biais : l'ancien indice dérive jusqu'à −28 points, le garde-fou le corrige 351 jours sur 351 ; le nouvel indice n'est jamais touché.
+6. **La décision.** Ouvrir Power BI, page « Prévision à sept jours », passer le seuil de 30 % à 10 % : le plan de mobilisation change sous les yeux du jury. Puis page « Fiabilité de l'indice ».
+
+### Démonstration conseillée
+1. Page GitHub Actions : la liste des passages horaires au vert.
+2. Console Kafka (`http://localhost:8085` après `docker compose -f deploy/docker-compose.yml up -d`) : les deux sujets et leurs messages.
+3. Power BI : synthèse, puis prévision avec le seuil, puis fiabilité.
+4. Si le jury le demande : `dwh.f_prevision_idf` et `dwh.v_fiabilite_echeance` dans pgAdmin.
+
+## 6. Questions probables et réponses
+
+**Pourquoi une régression logistique et pas un modèle plus puissant ?**
+Elle donne une probabilité, chaque coefficient s'explique, et elle s'écrit en quelques lignes de Java dans un tMap : Talend la calcule lui-même. Avec 4 386 jours-zone d'apprentissage, un modèle complexe aurait surtout appris le bruit. Le gain vient des bonnes variables, pas de la complexité.
+
+**Pourquoi le vent n'est-il pas dans l'indice ?**
+Il a été testé : aucun gain en validation croisée sur trois années. Dans le nord tunisien les feux détectés sont surtout agricoles ou humains, allumés par temps calme. Le vent ne crée pas le feu, il l'étend : il domine la simulation de propagation.
+
+**Qu'est-ce que la climatologie et pourquoi est-ce la bonne référence ?**
+La fréquence de feu observée en 2024-2025 pour la même zone et le même mois. C'est ce qu'un décideur expérimenté sait déjà. Un indice qui ne fait pas mieux n'apporte rien : c'est la référence standard en vérification des prévisions.
+
+**Qu'est-ce que le score de Brier ?**
+La moyenne du carré de l'écart entre la probabilité annoncée et ce qui s'est passé (0 ou 1). Plus il est bas, mieux c'est. Contrairement à l'AUC, il sanctionne une probabilité mal dosée.
+
+**Votre historique de prévisions est « reconstitué » : est-ce honnête ?**
+Oui. Open-Meteo conserve les prévisions ECMWF telles qu'elles ont été émises depuis mars 2024. Nous avons recalculé l'indice avec ces prévisions d'époque, jamais avec la météo observée après coup. Ces lignes sont marquées RECONSTITUEE dans la table ; les prévisions émises par la chaîne sont marquées OPERATIONNELLE.
+
+**L'indice n'utilise-t-il pas le futur ?**
+Non. Pour un jour à venir, l'activité récente est celle du dernier jour connu au moment de l'émission.
+
+**Le gain de 15,8 % est-il significatif ?**
+Oui : réduction de Brier de 0,0224, intervalle à 95 % de 0,0158 à 0,0297, obtenu en rééchantillonnant des journées entières (les six zones d'un même jour ne sont pas indépendantes).
+
+**Pourquoi le garde-fou ne corrige-t-il qu'un paramètre ?**
+Nous avons essayé d'en corriger deux (niveau et pente) : sur un indice déjà correct, cela dégradait l'AUC de 0,84 à 0,79. Corriger le niveau seulement, et seulement si le biais est significatif, répare un indice qui dérive sans abîmer un indice juste.
+
+**Kafka est-il vraiment utile pour un passage par heure ?**
+Pour le volume actuel, non, et nous le disons. Il apporte le découplage (ajouter une alerte sans modifier les jobs), la conservation des messages et la possibilité de passer à une collecte à chaque survol. Et si Kafka tombe, la chaîne continue en mode direct.
+
+**Comment Kafka est-il relié à Talend sans composant Kafka ?**
+Un job Talend est du Java. La routine `FireFlux` utilise la bibliothèque officielle `kafka-clients` ; les tJava de `J0_nasa_nrt` et `J0_meteo` publient, le job `J0_kafka_fichiers` consomme.
+
+**Est-ce du temps réel ?**
+Du temps quasi réel. Les satellites passent quelques fois par jour et la NASA publie avec un délai ; la chaîne interroge toutes les heures. Aller plus vite n'apporterait pas de donnée plus fraîche.
+
+**Que se passe-t-il si la NASA ne répond pas ?**
+L'appel est réessayé, un avertissement est journalisé et affiché dans le résumé du passage, les données existantes sont conservées. Le bandeau de Power BI passe à « en retard » si la dernière mise à jour est trop ancienne.
+
+**Quelles sont les limites ?**
+Trois années et six zones ; la cible est une détection satellitaire (feux sous nuages non vus, brûlages agricoles comptés) ; à l'intérieur d'une même zone et d'un même mois l'AUC n'est que de 0,656, donc l'essentiel du pouvoir vient du lieu et de la saison ; le modèle de propagation a été appris sur des feux américains.
+
+**Pourquoi le Sprint 3 commence-t-il le 13 décembre sur le Gantt ?**
+Le sprint court du 7 au 20 décembre. Aucune tâche planifiée ne couvre la semaine du 7 au 12 : sur le site, la barre d'un sprint démarre à sa première tâche. (À compléter par ce que vous avez réellement fait cette semaine-là.)
+
+## 7. Où trouver les preuves
+
+| Affirmation | Preuve |
+|---|---|
+| Résultats de l'indice | `recherche/etude_idf.py`, `recherche/resultats_etude.json`, `data/verification/*.csv` |
+| Calcul dans Talend | `talend/routines/FireRoutines.java` (section IDF), tMap de `J3_f_meteo_jour` |
+| Archivage et vérification | `sql/09_multisatellite_verification.sql` : `dwh.f_prevision_idf`, `dwh.v_fiabilite_echeance`, `dwh.fn_boucle_verification` |
+| Kafka | `talend/routines/FireFlux.java`, `talend/code_tjava/`, `deploy/docker-compose.yml` |
+| Automatisation | `.github/workflows/temps_reel.yml`, onglet Actions du dépôt |
+| Reconstruction sans Studio | `etl/construire.py` |
+| Tableaux de bord | `powerbi/FireWatchBI.pbip`, `powerbi/_generateur/generer_pbip.py` |

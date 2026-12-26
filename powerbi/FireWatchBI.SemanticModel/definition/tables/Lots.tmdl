@@ -87,7 +87,7 @@ table Lots
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_kpi_technique"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"lot_id", "job", "flux", "debut", "statut", "duree_s", "lignes_lues", "lignes_chargees", "lignes_rejetees"}),
-				    Heures = Table.TransformColumns(Colonnes, {{"debut", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Heures = Table.TransformColumns(Colonnes, {{"debut", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
 				    Types = Table.TransformColumnTypes(Heures, {{"lot_id", Int64.Type}, {"job", type text}, {"flux", type text}, {"statut", type text}, {"duree_s", type number}, {"lignes_lues", Int64.Type}, {"lignes_chargees", Int64.Type}, {"lignes_rejetees", Int64.Type}})
 				in
 				    Types

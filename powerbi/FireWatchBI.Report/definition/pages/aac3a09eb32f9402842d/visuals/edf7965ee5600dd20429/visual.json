@@ -3,11 +3,11 @@
   "name": "edf7965ee5600dd20429",
   "position": {
     "x": 16,
-    "y": 296,
-    "z": 11000,
-    "height": 416,
-    "width": 620,
-    "tabOrder": 11000
+    "y": 300,
+    "z": 12000,
+    "height": 336,
+    "width": 836,
+    "tabOrder": 12000
   },
   "visual": {
     "visualType": "tableEx",
@@ -68,12 +68,42 @@
                       "Entity": "Mesures"
                     }
                   },
+                  "Property": "Normale saisonnière (réf.)"
+                }
+              },
+              "queryRef": "Mesures.Normale saisonnière (réf.)",
+              "nativeQueryRef": "Normale saisonnière (réf.)",
+              "displayName": "Normale"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Rapport à la normale (réf.)"
+                }
+              },
+              "queryRef": "Mesures.Rapport à la normale (réf.)",
+              "nativeQueryRef": "Rapport à la normale (réf.)",
+              "displayName": "× normale"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
                   "Property": "Facteur principal (réf.)"
                 }
               },
               "queryRef": "Mesures.Facteur principal (réf.)",
               "nativeQueryRef": "Facteur principal (réf.)",
-              "displayName": "Facteur"
+              "displayName": "Facteur dominant"
             },
             {
               "field": {
@@ -89,21 +119,6 @@
               "queryRef": "Mesures.Météo (réf.)",
               "nativeQueryRef": "Météo (réf.)",
               "displayName": "Météo"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Feux 7 jours"
-                }
-              },
-              "queryRef": "Mesures.Feux 7 jours",
-              "nativeQueryRef": "Feux 7 jours",
-              "displayName": "7 j"
             }
           ]
         }
@@ -232,7 +247,7 @@
       "total": [
         {
           "properties": {
-            "show": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -279,6 +294,13 @@
             }
           },
           "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
             "metadata": "Mesures.Classe de danger (réf.)"
           }
         }
@@ -350,7 +372,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'IDF : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 %'"
+                  "Value": "'Classes : très faible < 5 %, faible, modéré ≥ 15 %, élevé ≥ 30 %, très élevé ≥ 50 % · Normale : fréquence habituelle du mois'"
                 }
               }
             },

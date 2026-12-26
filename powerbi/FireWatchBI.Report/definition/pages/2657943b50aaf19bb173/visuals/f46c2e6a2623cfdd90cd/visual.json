@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "f46c2e6a2623cfdd90cd",
   "position": {
-    "x": 788,
-    "y": 422,
-    "z": 13000,
-    "height": 290,
-    "width": 476,
-    "tabOrder": 13000
+    "x": 728,
+    "y": 428,
+    "z": 15000,
+    "height": 276,
+    "width": 536,
+    "tabOrder": 15000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -23,12 +23,12 @@
                       "Entity": "Detections"
                     }
                   },
-                  "Property": "type_libelle"
+                  "Property": "confiance_niveau"
                 }
               },
-              "queryRef": "Detections.type_libelle",
-              "nativeQueryRef": "type_libelle",
-              "displayName": "Type",
+              "queryRef": "Detections.confiance_niveau",
+              "nativeQueryRef": "confiance_niveau",
+              "displayName": "Confiance",
               "active": true
             }
           ]
@@ -115,12 +115,12 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A9199'"
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -146,7 +146,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -154,6 +154,13 @@
                       "Value": "'#8A9199'"
                     }
                   }
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
@@ -177,7 +184,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -192,6 +199,20 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             },
@@ -243,6 +264,13 @@
                   }
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -262,7 +290,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Par type et moment'"
+                  "Value": "'Par niveau de confiance et moment de la journée'"
                 }
               }
             },

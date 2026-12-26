@@ -1,0 +1,401 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPITRE 4 : INNOVATION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+
+Ce chapitre présente ce que le projet apporte au-delà d'un entrepôt et de ses tableaux de bord. L'apport principal est un indice de danger qui se vérifie lui-même : l'Indice de Danger FireWatch (IDF) annonce chaque jour, pour chaque zone, la probabilité qu'un feu soit détecté, jusqu'à sept jours à l'avance ; chaque prévision est archivée, puis confrontée à ce que les satellites ont réellement observé. Le décideur ne reçoit donc pas seulement un niveau de danger : il sait aussi, chiffres à l'appui, quelle confiance lui accorder à chaque échéance.
+
+Trois apports techniques rendent cet indice exploitable sans interruption : une collecte sur trois satellites qui survit à l'arrêt de l'un d'eux, l'intégration d'Apache Kafka dans Talend Open Studio, et un déploiement automatique et gratuit. Le chapitre se termine par la simulation de propagation, qui réutilise un modèle d'apprentissage profond issu d'un projet antérieur de l'équipe : elle complète l'indice mais n'est pas présentée comme une contribution nouvelle.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Un indice de danger qui se vérifie lui-même}
+\label{sec:idf}
+
+\subsection{Constat de départ}
+
+Les plateformes étudiées au chapitre~\ref{chap:contexte} publient des indices de danger météorologique, comme le Fire Weather Index canadien (FWI)~\cite{vanwagner1987fwi} ou l'indice HDW~\cite{srock2018hdw}. Ces indices posent deux difficultés à un décideur local. D'abord, leur valeur n'est pas une probabilité : un FWI de 30 ne dit pas combien de fois sur dix un feu se déclare dans la région de Béja. Ensuite, aucune de ces plateformes ne montre, pour la zone qui l'intéresse, si l'indice annoncé les jours précédents s'est révélé juste.
+
+La première version de notre indice souffrait du même défaut. Elle combinait la météo, une saison commune et un effet de zone, et son pouvoir de discrimination paraissait bon (AUC de 0,848 sur 2026). Une vérification plus exigeante a montré qu'elle ne faisait pas mieux qu'une référence très simple : la climatologie, c'est-à-dire la fréquence de feu observée par le passé dans la même zone et le même mois (AUC de 0,859). Cette leçon a orienté tout le travail : un indice n'a de valeur que s'il bat la climatologie, et il faut pouvoir le prouver en continu. Elle a conduit à deux décisions : reconstruire l'indice, et inscrire sa vérification dans l'entrepôt lui-même.
+
+\subsection{Cible, données et protocole d'évaluation}
+
+La cible est définie au grain de la table de faits météo : pour une zone et un jour donnés, elle vaut 1 si au moins une détection retenue par les règles de qualité est observée dans la zone ce jour-là, et 0 sinon. Les détections des trois satellites VIIRS sont réunies, ce qui change beaucoup la cible, comme le montre la section~\ref{sec:multisat}.
+
+Le modèle est appris sur 2024 et 2025 (4~386 jours-zone, dont 22,1~\% avec feu) et évalué sur 2026, année qu'il n'a jamais vue (2~142 jours-zone, dont 29,6~\% avec feu). Trois mesures sont utilisées :
+\begin{itemize}
+    \item l'AUC~\cite{fawcett2006roc}, qui mesure la capacité à classer les jours avec feu au-dessus des jours sans feu (0,5 pour le hasard, 1 pour un classement parfait) ;
+    \item le score de Brier~\cite{brier1950verification}, moyenne du carré de l'écart entre la probabilité annoncée et ce qui s'est produit (plus il est bas, meilleure est la prévision) ;
+    \item le gain par rapport à la climatologie, c'est-à-dire la part de l'erreur de Brier de la climatologie que l'indice supprime~\cite{jolliffe2012verification}.
+\end{itemize}
+Les intervalles de confiance à 95~\% sont obtenus par rééchantillonnage~\cite{efron1993bootstrap} de journées entières (1~000 tirages), pour tenir compte du fait que les six zones d'une même journée ne sont pas indépendantes.
+
+\subsection{Le modèle : trois sources de l'entrepôt}
+
+L'indice est une régression logistique. Ce choix a trois raisons : elle produit directement une probabilité, chaque terme s'explique, et elle se transpose en quelques lignes de Java dans un tMap, ce qui permet à Talend de la calculer sans appeler un service extérieur~\cite{preisler2004probability}. Elle combine trois sources déjà présentes dans l'entrepôt :
+\begin{equation}
+    \operatorname{logit}(p) \;=\; \beta_0 + \alpha_z + c_z\cos(a_j) + s_z\sin(a_j) \;+\; \beta_T\,T_{\max} + \beta_H\,H_{\min} \;+\; \beta_1\,F_{\text{veille}} + \beta_7\,F_{7}
+\end{equation}
+où $z$ est la zone, $a_j = 2\pi\,(j-213)/365{,}25$ situe le jour $j$ dans l'année, $T_{\max}$ est la température maximale, $H_{\min}$ l'humidité minimale, $F_{\text{veille}}$ vaut 1 si un feu a été détecté la veille dans la zone et $F_7$ compte les jours avec feu parmi les sept derniers jours connus.
+
+\begin{itemize}
+    \item \textbf{La saison propre à chaque zone} (termes $\alpha_z$, $c_z$, $s_z$). Les six zones n'ont pas la même saison des feux, comme le montre la figure~\ref{fig:saison-zone} : l'activité de Nabeul ouest et de Bizerte reste élevée une grande partie de l'année, celle de Jendouba est concentrée sur l'été. Donner à chaque zone sa propre courbe est ce qui permet de rejoindre la climatologie.
+    \item \textbf{La météo} (température maximale et humidité minimale), observée pour le passé et prévue par le modèle européen ECMWF pour les sept jours à venir.
+    \item \textbf{L'activité récente vue par satellite}. Un feu détecté la veille ou plusieurs jours de feu dans la semaine annoncent une période active (brûlages agricoles, reprises de feu).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/saison_par_zone.png}
+    \caption{Saison des feux apprise pour chaque zone (probabilité à météo moyenne et sans feu récent).}
+    \label{fig:saison-zone}
+\end{figure}
+
+Deux variables ont été testées puis écartées, car elles n'apportaient rien en validation croisée : le vent maximal (AUC et Brier identiques à la troisième décimale près sur les trois années) et le nombre de jours consécutifs sans pluie. L'absence du vent s'explique : dans le nord tunisien, la plupart des feux détectés sont des feux agricoles ou d'origine humaine, allumés par temps calme. Le vent ne fait pas apparaître un feu, il le fait grandir : il domine en revanche la simulation de propagation (section~\ref{sec:simulation}). Un modèle plus court est aussi plus facile à expliquer et à maintenir.
+
+\subsection{Calcul dans Talend}
+
+L'indice n'est pas calculé par le tableau de bord ni par un script à part : c'est une mesure de la table de faits, calculée par le tMap du job J3 pour chaque zone et chaque jour, y compris les sept jours de prévision. La routine \texttt{FireRoutines} porte les coefficients et les fonctions appelées par le tMap :
+
+\begin{lstlisting}[language=Java]
+// Activité récente lue dans l'entrepôt : {feu la veille (0/1), jours de feu sur 7 jours}
+int[] feux = FireRoutines.feuxRecents(context, zone, date);
+
+public static Double probabiliteFeu(String zone, String date, Double tmax,
+                                    Double hmin, int[] feux) {
+    double[] c = contributionsIdf(zone, date, tmax, hmin, feux);
+    return c == null ? null : arrondi(1 / (1 + Math.exp(-c[4])), 4);
+}
+public static String classeDanger(Double p) {
+    if (p == null) return null;
+    return p >= 0.50 ? "très élevé" : p >= 0.30 ? "élevé"
+         : p >= 0.15 ? "modéré" : p >= 0.05 ? "faible" : "très faible";
+}
+\end{lstlisting}
+
+Deux autres fonctions donnent l'explication de chaque prévision : \texttt{facteurPrincipal} désigne le terme qui fait le plus monter le danger ce jour-là (chaleur, air sec, feux récents dans la zone ou pleine saison des feux) et \texttt{contributionPrincipale} en donne la valeur. Comme le modèle est additif, cette explication est exacte et non approchée. Pour une journée à venir, l'activité récente est celle du dernier jour connu : l'indice n'utilise jamais une information du futur.
+
+Le calcul Java a été comparé au calcul de référence en Python sur les 6~528 jours-zone de l'historique : aucune différence supérieure à $10^{-4}$.
+
+\subsection{Archiver chaque prévision}
+
+Vérifier un indice suppose de retrouver ce qu'il annonçait à l'époque, et non ce qu'il annoncerait aujourd'hui avec une météo corrigée après coup. À chaque passage, la chaîne enregistre donc ses prévisions dans une table de faits dédiée, \texttt{dwh.f\_prevision\_idf}, dont le grain porte deux dates : le jour visé et le jour d'émission. Une même journée est ainsi prévue huit fois, de sept jours avant jusqu'au jour même, et chaque version est conservée.
+
+Pour ne pas attendre des mois avant de disposer d'un recul suffisant, l'historique a été reconstitué honnêtement : le service Open-Meteo conserve les prévisions ECMWF telles qu'elles ont été réellement émises depuis mars 2024~\cite{zippenfenig2023openmeteo}. L'indice a été recalculé avec ces prévisions d'époque, ce qui donne 49~110 prévisions archivées, marquées « reconstituées » pour les distinguer des prévisions émises par la chaîne en exploitation. La figure~\ref{fig:boucle} résume la boucle complète.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{innovation/boucle_idf.png}
+    \caption{Boucle de l'indice auto-vérifié : prévoir, archiver, vérifier, corriger si nécessaire.}
+    \label{fig:boucle}
+\end{figure}
+
+\subsection{Résultats de la vérification}
+
+\subsubsection*{Face aux indices de référence}
+
+La figure~\ref{fig:comparaison} classe les indicateurs comparés sur 2026. Les indices purement météorologiques (score à seuils, HDW, FWI brut) sont loin derrière. Le FWI calibré sur la zone, la première version de l'indice et la climatologie sont proches. L'IDF atteint une AUC de 0,889 (intervalle de 0,873 à 0,903). Son avance sur la climatologie est de 0,030 point d'AUC, avec un intervalle de 0,019 à 0,042 qui exclut zéro : l'écart n'est pas dû au hasard.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{innovation/comparaison_indicateurs.png}
+    \caption{AUC des indicateurs sur 2026, avec intervalles de confiance à 95~\%.}
+    \label{fig:comparaison}
+\end{figure}
+
+L'AUC ne juge que le classement. Le score de Brier juge la probabilité elle-même, et c'est lui qui a révélé la faiblesse de la première version (figure~\ref{fig:brier}) : elle faisait moins bien que la climatologie, alors que l'IDF réduit l'erreur de 15,8~\%. Le tableau~\ref{tab:echelle} détaille ce que chaque source apporte.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{innovation/brier_indicateurs.png}
+    \caption{Score de Brier des indicateurs probabilistes sur 2026.}
+    \label{fig:brier}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Apport de chaque source à l'indice (année de test 2026).}
+    \label{tab:echelle}
+    \begin{tabularx}{\linewidth}{@{}Xccc@{}}
+        \toprule
+        \textbf{Indicateur} & \textbf{AUC} & \textbf{Brier} & \textbf{Gain sur la climatologie} \\
+        \midrule
+        FWI canadien calibré sur la zone & 0,838 & 0,1526 & $-7{,}3$~\% \\
+        Première version de l'indice (météo, saison commune, zone) & 0,848 & 0,1474 & $-3{,}6$~\% \\
+        Climatologie par zone et par mois (référence) & 0,859 & 0,1423 & 0 \\
+        Saison propre à chaque zone & 0,864 & 0,1412 & $+0{,}8$~\% \\
+        Saison par zone et météo & 0,881 & 0,1289 & $+9{,}4$~\% \\
+        \textbf{IDF : saison par zone, météo et activité satellite} & \textbf{0,889} & \textbf{0,1198} & $\mathbf{+15{,}8}$~\textbf{\%} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection*{Des probabilités fiables}
+
+Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée. L'indice reste un peu prudent (biais moyen de $-3{,}3$ points), parce que 2026 a compté plus de jours de feu que les deux années d'apprentissage.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/fiabilite_classes.png}
+    \caption{Probabilité annoncée et fréquence de feu observée, par classe de danger (2026).}
+    \label{fig:fiabilite}
+\end{figure}
+
+\subsubsection*{Un résultat stable d'une année à l'autre}
+
+Pour vérifier que le résultat ne dépend pas de l'année choisie, chaque année a servi de test à son tour, le modèle étant appris sur les deux autres. L'IDF devance la climatologie dans les trois cas (figure~\ref{fig:validation}), avec un gain de Brier de 11,8~\% en 2024, 12,1~\% en 2025 et 15,8~\% en 2026.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/validation_annees.png}
+    \caption{Validation croisée par année : AUC de l'IDF, de la climatologie et du FWI calibré.}
+    \label{fig:validation}
+\end{figure}
+
+\subsubsection*{Jusqu'à sept jours à l'avance}
+
+La question la plus utile pour un décideur est celle de l'échéance : la prévision reste-t-elle valable quand elle repose sur une météo prévue et non observée ? Le tableau~\ref{tab:echeances} et la figure~\ref{fig:echeances} répondent avec les prévisions d'époque. L'erreur de la température prévue double entre le jour même et J+7, mais l'indice se dégrade peu : le gain sur la climatologie passe de 17,0~\% à 10,8~\%, et l'intervalle de confiance reste au-dessus de zéro à toutes les échéances.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Qualité de l'indice selon l'échéance, prévisions émises pour 2026.}
+    \label{tab:echeances}
+    \begin{tabularx}{0.95\linewidth}{@{}cXcc@{}}
+        \toprule
+        \textbf{Échéance} & \textbf{Gain de Brier sur la climatologie [IC 95~\%]} & \textbf{AUC} & \textbf{Erreur sur $T_{\max}$} \\
+        \midrule
+        J+0 & 17,0~\% [11,8 ; 22,2] & 0,888 & 0,9~°C \\
+        J+1 & 14,7~\% [9,2 ; 19,7] & 0,883 & 1,0~°C \\
+        J+2 & 14,5~\% & 0,883 & \\
+        J+3 & 14,4~\% & 0,882 & \\
+        J+4 & 13,2~\% & 0,880 & \\
+        J+5 & 13,3~\% & 0,880 & \\
+        J+6 & 10,0~\% [5,3 ; 14,9] & 0,873 & \\
+        J+7 & 10,8~\% [5,9 ; 15,3] & 0,874 & 2,0~°C \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/gain_echeance.png}
+    \caption{Gain de l'indice sur la climatologie selon l'échéance, avec intervalles de confiance à 95~\%.}
+    \label{fig:echeances}
+\end{figure}
+
+Ces mêmes mesures sont recalculées dans l'entrepôt par deux vues SQL du schéma \texttt{dwh}, \texttt{v\_fiabilite\_echeance} et \texttt{v\_fiabilite\_classe}, que Power BI affiche dans la page « Fiabilité de l'indice ». Les valeurs obtenues en SQL reproduisent celles de l'étude en Python (AUC de 0,888 le jour même et de 0,883 à J+1).
+
+\subsection{Le garde-fou de recalibrage}
+
+Un indice peut se dérégler : une saison inhabituelle, un satellite qui s'arrête, un changement de capteur. La chaîne se surveille donc elle-même. À chaque passage, la fonction \texttt{dwh.fn\_boucle\_verification}, appelée par le job J4, compare sur les 180 derniers jours la probabilité moyenne annoncée à la fréquence observée. Si l'écart est statistiquement significatif (écart réduit d'au moins 3), elle calcule le décalage qui annule le biais et l'applique aux prévisions du jour ; sinon elle ne touche à rien. Chaque verdict est historisé dans \texttt{dwh.f\_garde\_fou} et affiché dans Power BI.
+
+Le garde-fou a été éprouvé sur un cas réel : la première version de l'indice, calée quand un seul satellite était collecté. Avec trois satellites, les jours de feu sont plus nombreux et cet ancien indice sous-estime fortement le danger. La figure~\ref{fig:gardefou-biais} montre ce que le garde-fou mesure : un biais qui atteint $-28$ points pour l'ancien indice, alors que celui de l'IDF reste proche de zéro toute l'année.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/garde_fou_biais.png}
+    \caption{Biais mesuré par le garde-fou en 2026 pour l'ancien indice et pour l'IDF.}
+    \label{fig:gardefou-biais}
+\end{figure}
+
+La figure~\ref{fig:gardefou-effet} en montre l'effet. Pour l'ancien indice, le garde-fou s'est déclenché 351 jours sur 351 : l'erreur de Brier à J+1 passe de 0,1846 à 0,1477 et le biais de $-16{,}1$ à $-3{,}8$ points. Pour l'IDF, il ne s'est jamais déclenché et l'indice est resté strictement inchangé. C'est le comportement voulu : corriger un indice qui dérive, sans abîmer un indice juste.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/garde_fou_effet.png}
+    \caption{Effet du garde-fou sur l'erreur à J+1 en 2026.}
+    \label{fig:gardefou-effet}
+\end{figure}
+
+Une première version de cette boucle corrigeait deux paramètres à la fois, le niveau et la pente de l'indice. Elle a été abandonnée après essai : sur un indice déjà correct, elle dégradait la discrimination (AUC de 0,84 à 0,79). La version retenue ne corrige que le niveau et seulement en cas de biais significatif. Nous gardons trace de cet échec parce qu'il justifie la prudence du mécanisme.
+
+\subsection{Ce que l'indice change pour la décision}
+
+Un décideur qui dispose de moyens limités doit choisir où les placer. Deux mesures traduisent la qualité statistique en valeur opérationnelle.
+
+\textbf{Où surveiller.} En 2026, en surveillant chaque jour le tiers des jours-zone que l'indice de la veille classait comme les plus dangereux, on couvre 74,7~\% des jours-zone où un feu a été détecté, contre 68,3~\% avec la climatologie. En ne suivant chaque jour que les trois zones les plus exposées, on en couvre 67,0~\%, contre 65,4~\%.
+
+\textbf{Quand mobiliser.} Le modèle coût/perte~\cite{richardson2000value} donne une règle simple : si une mobilisation préventive coûte $C$ et qu'un feu non anticipé fait perdre $L$, il faut mobiliser dès que la probabilité de feu dépasse le rapport $C/L$. La figure~\ref{fig:coutperte} mesure, pour chaque rapport, la part de l'économie maximale possible que la prévision permet de réaliser. L'IDF fait mieux que la climatologie sur presque toute la plage : la valeur maximale atteint 0,61 contre 0,54, et la valeur moyenne pour des rapports de 0,1 à 0,6 est de 0,47 contre 0,37.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/valeur_cout_perte.png}
+    \caption{Valeur économique relative de la prévision à J+1 selon le rapport coût/perte du décideur.}
+    \label{fig:coutperte}
+\end{figure}
+
+Cette règle est mise entre les mains du décideur dans Power BI : le segment « Seuil d'alerte » lui laisse fixer son propre rapport coût/perte, et le plan de mobilisation à sept jours se recalcule aussitôt (chapitre~\ref{chap:bi}).
+
+\subsection{Limites}
+
+Ces résultats ont des limites que nous préférons énoncer clairement.
+\begin{itemize}
+    \item L'historique ne couvre que trois années et six zones. Les intervalles de confiance en tiennent compte, mais une année exceptionnelle pourrait donner d'autres chiffres.
+    \item La cible est une détection satellitaire, pas un départ de feu constaté au sol : un feu sous les nuages ou trop petit n'est pas vu, et un brûlage agricole compte comme un feu.
+    \item L'essentiel du pouvoir de l'indice vient du lieu et de la saison. À l'intérieur d'une même zone et d'un même mois, l'AUC tombe à 0,656 : l'indice départage alors les jours grâce à la météo et à l'activité récente, mais plus modestement.
+    \item Le garde-fou corrige le niveau de l'indice, pas sa structure. Un changement profond (nouvelle zone, nouveau capteur) demanderait de réapprendre les coefficients.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Une collecte multi-satellite sans interruption}
+\label{sec:multisat}
+
+L'évaluation du projet a révélé une rupture silencieuse : le flux temps réel du satellite Suomi NPP, seul satellite collecté au départ, s'est arrêté le 2 novembre 2026. Depuis cette date, plus aucune détection n'entrait dans l'entrepôt, sans qu'aucune erreur ne soit signalée. La collecte a donc été étendue aux trois satellites qui portent l'instrument VIIRS~\cite{schroeder2014viirs} : Suomi NPP, NOAA-20 et NOAA-21. L'historique a été repris depuis 2024 pour les trois, et une dimension satellite a été ajoutée à l'entrepôt.
+
+L'apport dépasse la simple continuité. Les satellites ne passent pas à la même heure et n'observent pas sous le même angle : aucun ne voit tout. Du 1\textsuperscript{er} janvier 2024 au 2 novembre 2026, période où les trois flux sont disponibles, 1~551 jours-zone ont connu au moins un feu détecté (figure~\ref{fig:satellites}). Suomi NPP seul en aurait vu 887 et manqué 664, soit 42,8~\%, et 690 jours-zone n'ont été vus que par un seul des trois satellites.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{innovation/apport_satellites.png}
+    \caption{Jours-zone avec feu vus par chaque satellite et par les trois réunis.}
+    \label{fig:satellites}
+\end{figure}
+
+La chaîne interroge désormais chaque satellite séparément. Si l'un ne répond pas, un avertissement est journalisé et la collecte continue avec les autres. Deux vues rendent la situation visible dans Power BI : \texttt{dwh.v\_couverture\_satellite} indique pour chaque satellite la date de sa dernière observation et son état (« actif » ou « flux arrêté »), et \texttt{dwh.v\_continuite\_collecte} compte les passages réussis de la chaîne par jour.
+
+Le même contrôle a permis de fermer un second trou, côté météo : le modèle de prévision publie parfois un cumul de pluie très légèrement négatif (par exemple $-0{,}10$~mm), simple résidu de calcul, que la règle de qualité rejetait, ce qui privait de prévision deux zones pour une journée. Ce résidu est maintenant ramené à zéro à la collecte, et une valeur franchement négative reste rejetée. Au 26 décembre 2026, chaque jour de l'historique et des sept jours de prévision porte bien ses six zones.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Apache Kafka dans Talend Open Studio}
+\label{sec:kafka}
+
+\subsection{Le problème et la solution}
+
+Apache Kafka~\cite{kreps2011kafka} est la référence pour transporter des flux d'événements entre des producteurs et des consommateurs qui ne se connaissent pas. Les composants Kafka de Talend ne font pas partie de l'édition libre Open Studio utilisée dans ce projet. Plutôt que de renoncer à Kafka ou de sortir de Talend, nous avons appelé le client Java officiel de Kafka (\texttt{kafka-clients} 3.9.0) depuis Talend, puisque chaque job Talend est un programme Java :
+\begin{itemize}
+    \item une routine, \texttt{FireFlux}, regroupe la publication, la consommation et la fusion des messages ;
+    \item les jobs de collecte \texttt{J0\_nasa\_nrt} et \texttt{J0\_meteo} publient chaque détection et chaque journée météo dans un composant tJava, sur les sujets \texttt{firewatch.detections} et \texttt{firewatch.meteo} ;
+    \item un nouveau job, \texttt{J0\_kafka\_fichiers}, consomme ces sujets au sein du groupe \texttt{firewatch-atterrissage} et écrit les fichiers d'atterrissage que le reste de la chaîne charge comme avant.
+\end{itemize}
+
+Chaque message porte une clé naturelle (la zone et la date pour la météo, l'identité de la détection pour les feux). À la consommation, la version la plus récente d'une clé remplace la précédente : rejouer un message ne crée donc pas de doublon. La figure~\ref{fig:archi-tr} situe Kafka dans la chaîne et la figure~\ref{fig:kafka-console} montre les deux sujets après un passage.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{innovation/architecture_temps_reel.png}
+    \caption{Chaîne temps réel : collecte, Kafka, jobs Talend, entrepôt Neon et Power BI.}
+    \label{fig:archi-tr}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{kafka/console_kafka.png}
+    \caption{Console du courtier Kafka après un passage : 32 détections et 84 journées météo publiées.}
+    \label{fig:kafka-console}
+\end{figure}
+
+\subsection{Pas d'arrêt si Kafka est absent}
+
+Kafka ne doit pas devenir un point de défaillance. Si aucun courtier n'est joignable (variable d'environnement \texttt{KAFKA\_BOOTSTRAP} absente ou courtier arrêté), la routine passe en « mode direct » : les lignes collectées sont fusionnées directement dans les fichiers d'atterrissage, avec les mêmes clés et les mêmes règles. La chaîne produit le même résultat, et le journal indique le mode utilisé. Ce comportement a été vérifié dans les deux sens, courtier démarré puis arrêté.
+
+\subsection{Ce que Kafka apporte au projet}
+
+Dans un projet de cette taille, un passage par heure pourrait se passer de Kafka. Son intérêt est ailleurs. Il découple la collecte du chargement : un autre consommateur (une alerte par message, un second entrepôt) peut s'abonner aux mêmes sujets sans modifier les jobs. Il conserve les messages, ce qui permet de rejouer une période. Enfin, il prépare le passage à une collecte plus fréquente, par exemple à chaque survol d'un satellite, sans changer l'architecture.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Automatisation et déploiement à coût nul}
+\label{sec:deploiement}
+
+\subsection{Un passage par heure, sans poste allumé}
+
+La chaîne ne dépend d'aucun ordinateur personnel. Un flux de travail GitHub Actions~\cite{githubactions} se déclenche toutes les heures. À chaque passage, il démarre une machine éphémère, y lance un courtier Kafka comme conteneur de service (image \texttt{apache/kafka:3.9.0}), exécute le job Talend \texttt{J\_TEMPS\_REEL} exporté en Java, puis enregistre les fichiers de données mis à jour dans le dépôt. L'entrepôt de production est une base PostgreSQL hébergée par Neon~\cite{neon} ; les identifiants de la base et la clé de l'API de la NASA sont des secrets du dépôt et n'apparaissent dans aucun fichier.
+
+Un passage complet dure environ une minute quinze. S'il n'y a rien de nouveau, la chaîne le constate et ne réécrit rien. Si une source ne répond pas, l'avertissement est remonté dans le résumé de l'exécution et les données existantes sont conservées : une panne de la NASA ou d'Open-Meteo ne fait plus échouer le passage.
+
+\subsection{Reconstruire l'exécutable sans Talend Studio}
+
+Un job Talend se modifie normalement dans Talend Studio, puis s'exporte. Pour qu'une correction de règle ne dépende pas d'un poste où le Studio est installé, le script \texttt{etl/construire.py} reconstruit l'exécutable à partir des sources versionnées : il réinjecte le code des composants tJava et des routines dans les jobs exportés, recompile avec le compilateur Java et met à jour les archives. Les fichiers de définition des jobs sont modifiés de la même façon, si bien que le job ouvert dans le Studio et l'exécutable restent identiques.
+
+\subsection{Coûts}
+
+Le tableau~\ref{tab:couts} récapitule les services utilisés. Tous restent dans leur offre gratuite.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Services du déploiement et coût.}
+    \label{tab:couts}
+    \begin{tabularx}{\linewidth}{@{}P{0.24\linewidth}XP{0.24\linewidth}@{}}
+        \toprule
+        \textbf{Service} & \textbf{Rôle dans le projet} & \textbf{Coût} \\
+        \midrule
+        GitHub Actions & Planification horaire et exécution de la chaîne Talend & Gratuit (dépôt public) \\
+        Apache Kafka (Docker) & Transport des flux, démarré à chaque passage & Gratuit (logiciel libre) \\
+        Neon & Entrepôt PostgreSQL de production & Offre gratuite \\
+        NASA FIRMS, Open-Meteo & Sources de données ouvertes & Gratuit \\
+        Power BI & Restitution et actualisation planifiée & Selon la licence de l'établissement \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Simulation de propagation explicable}
+\label{sec:simulation}
+
+L'indice répond à la question « un feu va-t-il apparaître ? ». La simulation répond à la suivante : « s'il apparaît, jusqu'où peut-il aller ? ». Elle réutilise un modèle d'apprentissage profond construit par l'équipe dans un projet antérieur ; l'apport du présent projet est son intégration dans l'entrepôt et son explication, et non le modèle lui-même.
+
+\subsection{Choix du modèle}
+
+Ce travail antérieur a comparé quatre approches sur le jeu de données « Next Day Wildfire Spread »~\cite{huot2022nextday}, qui associe à chaque feu des images de 64 × 64 cellules de 1~km et le masque du feu le lendemain. Le tableau~\ref{tab:modeles} reprend les résultats.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des modèles de propagation (jeu de test, prédiction à J+1).}
+    \label{tab:modeles}
+    \begin{tabularx}{0.9\linewidth}{@{}Xcccc@{}}
+        \toprule
+        \textbf{Modèle} & \textbf{Précision} & \textbf{Rappel} & \textbf{F1} & \textbf{AUC} \\
+        \midrule
+        Automate cellulaire & 0,301 & 0,346 & 0,322 & 0,729 \\
+        ConvLSTM & 0,226 & 0,503 & 0,312 & 0,886 \\
+        Automate cellulaire informé par la physique & 0,284 & 0,378 & 0,324 & 0,764 \\
+        \textbf{U-Net + Attention} & \textbf{0,304} & \textbf{0,570} & \textbf{0,397} & \textbf{0,942} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le réseau U-Net avec portes d'attention~\cite{ronneberger2015unet, oktay2018attention} obtient les meilleurs scores sur tous les critères ; il a donc été retenu.
+
+\subsection{Application au nord tunisien}
+
+Le modèle est appliqué à de vrais départs de feu du nord tunisien, choisis dans l'entrepôt parmi les journées de forte activité. Pour chaque départ, les entrées sont construites à partir de l'entrepôt : la météo observée de la zone, la sécheresse approchée par l'anomalie de pluie sur 90 jours, la végétation par zone et un masque terre/mer. Une contrainte physique a été ajoutée : une cellule ne peut s'enflammer qu'à moins de 3~km du front actif. Le modèle est ensuite relancé avec quatre scénarios météorologiques, décrits dans le tableau~\ref{tab:scenarios}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Scénarios de simulation (dimension des scénarios).}
+    \label{tab:scenarios}
+    \begin{tabularx}{0.9\linewidth}{@{}P{0.3\linewidth}X@{}}
+        \toprule
+        \textbf{Scénario} & \textbf{Modification de la météo} \\
+        \midrule
+        Météo observée & Météo réelle de l'entrepôt pour chaque jour simulé \\
+        Vent fort & Vent observé multiplié par 1,6 \\
+        Vent très fort & Vent observé multiplié par 2,2 \\
+        Canicule et air sec & Température +5~°C, humidité $-20$ points \\
+        Après la pluie & Humidité +20 points, 5~mm de pluie par jour, vent multiplié par 0,7 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Pour le départ du 2 juillet 2024 en zone N2 (Béja), la surface reste de 400~ha avec la météo observée, alors qu'un vent fort la porte à 3~100~ha et un vent très fort à 3~300~ha dès le premier jour. C'est l'information utile au dimensionnement des moyens ; la page « Scénarios de propagation » de Power BI la présente pour chaque départ simulé (chapitre~\ref{chap:bi}).
+
+\subsection{Explication par les valeurs SHAP}
+
+Pour chaque exécution, la contribution de chaque variable météorologique à la surface simulée au premier jour est estimée par la méthode SHAP~\cite{lundberg2017shap}, qui répartit l'écart à une prévision de référence entre les variables. Ces valeurs sont stockées dans une table de faits de l'entrepôt. Sur l'ensemble des simulations, le vent maximal est de loin la variable la plus influente : en vent très fort, il pèse en moyenne 3~217~ha au premier jour, contre 52~ha pour la température maximale. Cela confirme la complémentarité avec l'indice : la chaleur et la sécheresse annoncent l'apparition des feux, le vent commande leur extension.
+
+\subsection{Intégration dans l'entrepôt par Talend}
+
+L'inférence du réseau de neurones est réalisée hors ligne, une fois par départ et par scénario. Ses résultats (fichiers CSV et contours GeoJSON) sont chargés en zone de transit, puis le job J5 les type, calcule dans son tMap les mesures de croissance (taux, facteur, vitesse, indice de forme) et les charge dans la table de faits des pas de simulation. Les exécutions sont tracées dans \texttt{ops.sim\_execution}, et le modèle est identifié dans sa dimension par la version de son code et l'empreinte de ses poids.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+
+Ce chapitre a présenté l'apport propre du projet. L'Indice de Danger FireWatch combine trois sources de l'entrepôt, se calcule dans Talend et se vérifie lui-même : ses prévisions archivées montrent qu'il réduit l'erreur de 15,8~\% par rapport à la climatologie sur une année jamais vue, qu'il reste utile jusqu'à sept jours à l'avance et que ses probabilités sont fiables. Un garde-fou le surveille et ne le corrige qu'en cas de dérive avérée. Autour de lui, la collecte sur trois satellites, l'intégration de Kafka dans Talend Open Studio et le déploiement horaire sur des services gratuits assurent une alimentation continue. La simulation de propagation, héritée d'un travail antérieur, complète l'ensemble en éclairant l'étape suivante de la décision.

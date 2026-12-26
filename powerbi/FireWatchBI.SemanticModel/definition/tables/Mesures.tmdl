@@ -31,7 +31,7 @@ table Mesures
 	/// Probabilité de feu le jour de référence (maximum des zones filtrées).
 	measure 'Probabilité de feu (réf.)' = ```
 			VAR d = [Date de référence]
-			RETURN CALCULATE(MAX(JourZone[probabilite_feu]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)
+			RETURN CALCULATE(MAX(JourZone[probabilite_decision]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)
 			```
 		formatString: 0%
 		displayFolder: 1. Danger
@@ -49,7 +49,7 @@ table Mesures
 	measure 'Facteur principal (réf.)' = ```
 			VAR d = [Date de référence]
 			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] = d)
-			RETURN MAXX(TOPN(1, t, JourZone[probabilite_feu], DESC), JourZone[facteur_principal])
+			RETURN MAXX(TOPN(1, t, JourZone[probabilite_decision], DESC), JourZone[facteur_principal])
 			```
 		displayFolder: 1. Danger
 		lineageTag: 260bbe3e-b68d-58fd-b83b-6c0fa002f1c9
@@ -58,7 +58,7 @@ table Mesures
 	measure 'Météo (réf.)' = ```
 			VAR d = [Date de référence]
 			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] = d)
-			VAR r = TOPN(1, t, JourZone[probabilite_feu], DESC)
+			VAR r = TOPN(1, t, JourZone[probabilite_decision], DESC)
 			RETURN IF(COUNTROWS(t) = 0, BLANK(),
 			    FORMAT(MAXX(r, JourZone[tmax_c]), "0") & " °C · humidité " & FORMAT(MAXX(r, JourZone[humidite_min_pct]), "0") & " % · vent "
 			    & FORMAT(MAXX(r, JourZone[vent_max_kmh]), "0") & " km/h " & MAXX(r, JourZone[vent_secteur]))
@@ -67,12 +67,12 @@ table Mesures
 		lineageTag: a4680b39-23c7-5cb0-a8af-cb56cb80c6e6
 
 	/// Couleur de fond associée à la classe de danger.
-	measure 'Couleur classe (réf.)' = SWITCH([Classe de danger (réf.)], "très faible", "#F3D9C4", "faible", "#E8A56F", "modéré", "#D46F33", "élevé", "#99301F", "très élevé", "#6B1A12", "#FFFFFF")
+	measure 'Couleur classe (réf.)' = SWITCH([Classe de danger (réf.)], "très faible", "#F1EEE8", "faible", "#F0D3B4", "modéré", "#DFA066", "élevé", "#B4441B", "très élevé", "#7A2414", "#FFFFFF")
 		displayFolder: 1. Danger
 		lineageTag: 50c573d6-cccc-5e81-a34a-295bb87e43de
 
 	/// Couleur de texte lisible sur la couleur de classe.
-	measure 'Couleur texte classe (réf.)' = IF([Classe de danger (réf.)] IN {"élevé", "très élevé", "modéré"}, "#FFFFFF", "#2B2B2B")
+	measure 'Couleur texte classe (réf.)' = IF([Classe de danger (réf.)] IN {"élevé", "très élevé"}, "#FFFFFF", "#2B2B2B")
 		displayFolder: 1. Danger
 		lineageTag: 7e59620c-e6a4-5655-b7ef-7dc8df0e3ab1
 
@@ -97,7 +97,7 @@ table Mesures
 	measure 'Probabilité (J-7 à J+7)' = ```
 			VAR d = MAX(Dates[date_jour])
 			VAR r = [Date de référence]
-			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r - 7, MAX(JourZone[probabilite_feu]))
+			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r - 7, MAX(JourZone[probabilite_decision]))
 			```
 		formatString: 0%
 		displayFolder: 1. Danger
@@ -106,7 +106,7 @@ table Mesures
 	/// Probabilité de feu à partir du jour de référence.
 	measure 'Probabilité (prévision)' = ```
 			VAR d = MAX(Dates[date_jour])
-			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= [Date de référence], MAX(JourZone[probabilite_feu]))
+			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= [Date de référence], MAX(JourZone[probabilite_decision]))
 			```
 		formatString: 0%
 		displayFolder: 1. Danger
@@ -115,33 +115,21 @@ table Mesures
 	/// Couleur de la cellule dans la grille de prévision.
 	measure 'Couleur probabilité (prévision)' = ```
 			VAR p = [Probabilité (prévision)]
-			RETURN IF(ISBLANK(p), BLANK(), SWITCH(SWITCH(TRUE(), p >= 0.5, "très élevé", p >= 0.3, "élevé", p >= 0.15, "modéré", p >= 0.05, "faible", "très faible"), "très faible", "#F3D9C4", "faible", "#E8A56F", "modéré", "#D46F33", "élevé", "#99301F", "très élevé", "#6B1A12"))
+			RETURN IF(ISBLANK(p), BLANK(), SWITCH(SWITCH(TRUE(), p >= 0.5, "très élevé", p >= 0.3, "élevé", p >= 0.15, "modéré", p >= 0.05, "faible", "très faible"), "très faible", "#F1EEE8", "faible", "#F0D3B4", "modéré", "#DFA066", "élevé", "#B4441B", "très élevé", "#7A2414"))
 			```
 		displayFolder: 1. Danger
 		lineageTag: 56591a1c-faae-53db-b15c-8f1d53d47702
 
 	/// Texte lisible sur la grille.
-	measure 'Couleur texte probabilité (prévision)' = IF([Probabilité (prévision)] >= 0.15, "#FFFFFF", "#2B2B2B")
+	measure 'Couleur texte probabilité (prévision)' = IF([Probabilité (prévision)] >= 0.3, "#FFFFFF", "#2B2B2B")
 		displayFolder: 1. Danger
 		lineageTag: 3e29a4d7-f658-51d9-bbf2-8db90f08c6fd
 
 	/// Nombre de couples jour × zone classés élevé ou très élevé.
-	measure 'Jours-zone en danger élevé' = CALCULATE(COUNTROWS(JourZone), JourZone[probabilite_feu] >= 0.3) + 0
+	measure 'Jours-zone en danger élevé' = CALCULATE(COUNTROWS(JourZone), JourZone[probabilite_decision] >= 0.3) + 0
 		formatString: #,0
 		displayFolder: 1. Danger
 		lineageTag: efd57fe2-b2dc-546d-b1fb-4ecab652024e
-
-	/// Probabilité moyenne annoncée par l'indice (pondérée par les jours-zone).
-	measure 'Probabilité annoncée' = DIVIDE(SUMX(Fiabilite, Fiabilite[probabilite_annoncee] * Fiabilite[zone_jours]), SUM(Fiabilite[zone_jours]))
-		formatString: 0.0%
-		displayFolder: 1. Danger
-		lineageTag: 3303a33f-f7d6-5e8a-bd4b-d545adc3f1df
-
-	/// Part des jours-zone où un feu a réellement été détecté.
-	measure 'Fréquence observée' = DIVIDE(SUMX(Fiabilite, Fiabilite[frequence_observee] * Fiabilite[zone_jours]), SUM(Fiabilite[zone_jours]))
-		formatString: 0.0%
-		displayFolder: 1. Danger
-		lineageTag: 46e93f6e-007b-5e73-bf86-25db333195f9
 
 	/// Détections satellite retenues (VIIRS).
 	measure 'Feux détectés' = COUNTROWS(Detections)
@@ -244,7 +232,7 @@ table Mesures
 		lineageTag: 5fb925c9-4cfc-5ce9-9fc4-49f1ff41e3b6
 
 	/// Couleur du bandeau d'état.
-	measure 'Couleur état des données' = SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#C77700", "#B3261E")
+	measure 'Couleur état des données' = SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#B98A2E", "#99301F")
 		displayFolder: 3. Décision
 		lineageTag: 73d169a8-87de-5503-ae5e-831af1bd6994
 
@@ -263,27 +251,274 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 92f4dc9a-f391-583f-a9f8-afcecf305012
 
+	/// Probabilité à partir de laquelle on mobilise : égale au rapport entre le coût d'une mobilisation et la perte évitée.
+	measure 'Seuil d''alerte' = SELECTEDVALUE(Seuil[seuil], 0.3)
+		formatString: 0%
+		displayFolder: 3. Décision
+		lineageTag: 0cee15b2-3d1f-5c31-8ef1-4d5e444f0af5
+
+	/// Nombre de zones dont la probabilité atteint le seuil d'alerte le jour de référence.
+	measure 'Zones à mobiliser' = ```
+			VAR s = [Seuil d'alerte]
+			RETURN COUNTROWS(FILTER(VALUES(Zones[zone_code]), [Probabilité de feu (réf.)] >= s)) + 0
+			```
+		formatString: 0
+		displayFolder: 3. Décision
+		lineageTag: b0a813bc-3331-5e90-8d0a-c8de34108957
+
+	/// Codes des zones au-dessus du seuil d'alerte le jour de référence.
+	measure 'Liste des zones à mobiliser' = ```
+			VAR s = [Seuil d'alerte]
+			RETURN CONCATENATEX(FILTER(VALUES(Zones[zone_code]), [Probabilité de feu (réf.)] >= s), Zones[zone_code], ", ", Zones[zone_code], ASC)
+			```
+		displayFolder: 3. Décision
+		lineageTag: 58e1c469-7ae2-5227-9dec-40f219f420f5
+
+	/// Zone dont la probabilité est la plus forte le jour de référence.
+	measure 'Zone la plus exposée' = MAXX(TOPN(1, ALL(Zones[zone]), [Probabilité de feu (réf.)], DESC), Zones[zone])
+		displayFolder: 3. Décision
+		lineageTag: 4be3be1d-a40b-5695-b760-b5c8feb7043f
+
 	/// Recommandation du jour pour le décideur.
 	measure 'Décision du jour' = ```
 			VAR d = [Date de référence]
-			VAR n = [Zones en danger élevé]
-			VAR f = [Feux 24 h]
-			VAR l1 = IF(n > 0,
-			    "VIGILANCE RENFORCÉE le " & FORMAT(d, "dd/mm") & " : " & n & IF(n > 1, " zones", " zone") & " en danger élevé ou très élevé (" & [Liste des zones en danger élevé] & "). Prépositionner les moyens et renforcer la surveillance.",
-			    "Surveillance normale le " & FORMAT(d, "dd/mm") & " : aucune zone en danger élevé (probabilité max " & FORMAT([Probabilité max (réf.)], "0%") & ").")
-			VAR l2 = IF(f > 0,
-			    " " & f & IF(f > 1, " foyers détectés", " foyer détecté") & " par satellite ces dernières 24 h : vérification sur le terrain.",
-			    " Aucun foyer détecté par satellite ces dernières 24 h.")
-			VAR l3 = IF([État des données] = "À jour", "", " Attention : données " & LOWER([État des données]) & ".")
-			RETURN l1 & l2 & l3
+			VAR n = [Zones à mobiliser]
+			VAR s = FORMAT([Seuil d'alerte], "0%")
+			RETURN IF(n > 0,
+			    "MOBILISATION RECOMMANDÉE le " & FORMAT(d, "dd/mm") & " : " & n & IF(n > 1, " zones atteignent", " zone atteint") & " le seuil d'alerte de " & s & " (" & [Liste des zones à mobiliser] & "). Prépositionner les moyens.",
+			    "Veille courante le " & FORMAT(d, "dd/mm") & " : aucune zone n'atteint le seuil d'alerte de " & s & ". Probabilité la plus forte : " & FORMAT([Probabilité max (réf.)], "0%") & " (" & [Zone la plus exposée] & ").")
 			```
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
 
-	/// Rouge si vigilance renforcée, vert sinon.
-	measure 'Couleur décision' = IF([Zones en danger élevé] > 0, "#99301F", "#2E7D5B")
+	/// Brique si mobilisation recommandée, vert sinon.
+	measure 'Couleur décision' = IF([Zones à mobiliser] > 0, "#99301F", "#2E7D5B")
 		displayFolder: 3. Décision
 		lineageTag: 54999a51-f4ea-5ef1-a573-63a110b96310
+
+	/// Explication du seuil d'alerte (règle coût / perte).
+	measure 'Lecture du seuil' = ```
+			VAR s = FORMAT([Seuil d'alerte], "0%")
+			RETURN "Mobiliser dès que la probabilité de feu atteint " & s & " : réglage adapté quand mobiliser coûte " & s & " de la perte d'un feu non anticipé."
+			```
+		displayFolder: 3. Décision
+		lineageTag: d49e89f3-a62f-58e1-91b7-6dba0cdeb270
+
+	/// Fréquence habituelle de feu dans la zone ce mois-ci (2024-2025).
+	measure 'Normale saisonnière (réf.)' = ```
+			VAR d = [Date de référence]
+			RETURN CALCULATE(MAX(JourZone[probabilite_climatologie]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)
+			```
+		formatString: 0%
+		displayFolder: 3. Décision
+		lineageTag: 387ff2bf-162b-5c52-ba24-5557f92825e8
+
+	/// Probabilité du jour rapportée à la normale du mois.
+	measure 'Rapport à la normale (réf.)' = DIVIDE([Probabilité de feu (réf.)], [Normale saisonnière (réf.)])
+		formatString: 0.0" ×"
+		displayFolder: 3. Décision
+		lineageTag: fd9f6e9f-0038-5ae6-aa9f-7b49eab9f248
+
+	/// Action recommandée pour la zone et le jour, selon le seuil d'alerte.
+	measure 'Action (prévision)' = ```
+			VAR p = [Probabilité (prévision)]
+			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Veille"))
+			```
+		displayFolder: 3. Décision
+		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
+
+	/// Fond de la cellule du plan.
+	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#99301F", "#EEF3EE")
+		displayFolder: 3. Décision
+		lineageTag: 5b5d729a-ced4-5399-a717-e005ca5ad6b9
+
+	/// Texte de la cellule du plan.
+	measure 'Couleur texte action' = IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")
+		displayFolder: 3. Décision
+		lineageTag: 7a5cc688-88ca-5120-a0ac-0971b83bc7db
+
+	/// Nombre de couples zone x jour au-dessus du seuil, du jour de référence à J+7.
+	measure 'Jours-zone à mobiliser (7 j)' = ```
+			VAR d = [Date de référence]
+			VAR s = [Seuil d'alerte]
+			RETURN COUNTROWS(FILTER(CALCULATETABLE(JourZone, REMOVEFILTERS(Dates)), JourZone[date_jour] >= d && JourZone[probabilite_decision] >= s)) + 0
+			```
+		formatString: 0
+		displayFolder: 3. Décision
+		lineageTag: 2eaa7746-464d-5ec7-bed1-4a1007c4bea4
+
+	/// Prévisions arrivées à échéance et confrontées aux observations (année de test).
+	measure 'Prévisions vérifiées' = SUM(FiabiliteEcheance[nb_previsions])
+		formatString: #,0
+		displayFolder: 6. Fiabilité
+		lineageTag: dca2b1b9-f830-50e0-ac48-aca0a7d35884
+
+	/// Pouvoir de discrimination de l'indice (1 = parfait, 0,5 = hasard).
+	measure 'AUC (vérification)' = DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[auc] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))
+		formatString: 0.000
+		displayFolder: 6. Fiabilité
+		lineageTag: 581fc546-0e42-5818-a4d2-55d99f880dd4
+
+	/// Erreur quadratique moyenne de la probabilité annoncée.
+	measure 'Brier de l''indice' = DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[brier] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))
+		formatString: 0.000
+		displayFolder: 6. Fiabilité
+		lineageTag: b27fe872-36f3-52ef-a429-e596fac27a61
+
+	/// Erreur de la référence : fréquence habituelle par zone et par mois.
+	measure 'Brier de la climatologie' = DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[brier_climatologie] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))
+		formatString: 0.000
+		displayFolder: 6. Fiabilité
+		lineageTag: 12979d87-aad6-5a83-bd0f-88f65571e7cf
+
+	/// Part de l'erreur de la climatologie que l'indice supprime.
+	measure 'Gain sur la climatologie' = IF(NOT ISBLANK([Brier de la climatologie]), 1 - DIVIDE([Brier de l'indice], [Brier de la climatologie]))
+		formatString: 0.0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 8e0f1cba-7549-5ada-8247-de0a5ba4fd2b
+
+	/// Probabilité annoncée moins fréquence observée.
+	measure 'Biais (vérification)' = DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[biais] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 93a3a956-c46b-5ba6-a4a4-a6a51b43d051
+
+	/// AUC des prévisions émises la veille.
+	measure 'AUC à J+1' = CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)
+		formatString: 0.00
+		displayFolder: 6. Fiabilité
+		lineageTag: 27035b85-7be9-521f-b215-22fb7ac7b956
+
+	/// Gain sur la climatologie des prévisions émises la veille.
+	measure 'Gain à J+1' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)
+		formatString: 0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 2ac889b1-9428-55fb-9ffc-877fdcb0b6a5
+
+	/// Gain sur la climatologie des prévisions émises sept jours avant.
+	measure 'Gain à J+7' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)
+		formatString: 0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 4f7a9ba4-5c9a-50f8-b4e2-30d5db406e1d
+
+	measure 'Biais à J+1' = CALCULATE([Biais (vérification)], FiabiliteEcheance[echeance_j] = 1)
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 6. Fiabilité
+		lineageTag: f2617580-9f6a-56c4-9efc-1cde29878339
+
+	/// Probabilité moyenne annoncée dans la classe (prévisions à J+1).
+	measure 'Probabilité annoncée (J+1)' = CALCULATE(DIVIDE(SUMX(FiabiliteClasse, FiabiliteClasse[probabilite_annoncee] * FiabiliteClasse[nb_previsions]), SUM(FiabiliteClasse[nb_previsions])), FiabiliteClasse[echeance_j] = 1)
+		formatString: 0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 7bb12feb-38f9-5f31-814f-d46d7146c0a3
+
+	/// Part des jours-zone de la classe où un feu a été détecté.
+	measure 'Fréquence observée (J+1)' = CALCULATE(DIVIDE(SUMX(FiabiliteClasse, FiabiliteClasse[frequence_observee] * FiabiliteClasse[nb_previsions]), SUM(FiabiliteClasse[nb_previsions])), FiabiliteClasse[echeance_j] = 1)
+		formatString: 0%
+		displayFolder: 6. Fiabilité
+		lineageTag: 8b3bc54a-1f99-56fc-a95a-254db3ec2b34
+
+	/// Dernier verdict du garde-fou de recalibrage.
+	measure 'État du garde-fou' = ```
+			VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)
+			RETURN IF(COUNTROWS(GardeFou) = 0, "Garde-fou non encore calculé",
+			    MAXX(t, GardeFou[etat]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
+			```
+		displayFolder: 6. Fiabilité
+		lineageTag: f1773c82-17d5-5079-8fae-431f5918f824
+
+	/// Dernier verdict du garde-fou de recalibrage.
+	measure 'Garde-fou (verdict)' = IF(COUNTROWS(GardeFou) = 0, "non encore calculé", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))
+		displayFolder: 6. Fiabilité
+		lineageTag: e49d6160-91aa-5b9f-b124-a72bc7f02a2a
+
+	/// Phrase de synthèse sur la fiabilité de l'indice.
+	measure 'Fiabilité (texte)' = "Indice vérifié sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions de 2026, année jamais vue à l'apprentissage : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0%") & " à J+7)."
+		displayFolder: 6. Fiabilité
+		lineageTag: 94153801-0071-5457-b816-263f36c1c2c7
+
+	/// Satellites ayant publié une détection sur la zone dans les 21 derniers jours.
+	measure 'Satellites actifs' = CALCULATE(COUNTROWS(Satellites), Satellites[etat] = "actif") + 0
+		formatString: 0
+		displayFolder: 7. Collecte
+		lineageTag: 53e4ec00-c71f-5203-b366-984bf799b819
+
+	/// Nom des satellites en service.
+	measure 'Satellites (texte)' = CONCATENATEX(FILTER(Satellites, Satellites[etat] = "actif"), Satellites[satellite], ", ", Satellites[satellite], ASC)
+		displayFolder: 7. Collecte
+		lineageTag: 6dea26cd-e89b-5e09-afb2-b840a8bba616
+
+	/// Nombre de couples jour x zone ayant au moins une détection retenue.
+	measure 'Jours-zone avec feu (détections)' = COUNTROWS(SUMMARIZE(Detections, Detections[date_jour], Detections[zone_code])) + 0
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: a4040a94-1109-5573-bbe1-99eed977f880
+
+	/// Jours-zone avec feu vus par le satellite jusqu'au 02/11/2026, période où les trois satellites publient.
+	measure 'Jours-zone avec feu (satellite)' = CALCULATE([Jours-zone avec feu (détections)], REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: 02e1efce-952e-5cc6-ae57-d522ff0d1d53
+
+	/// Part des jours-zone avec feu que ce satellite seul aurait vus.
+	measure 'Part des jours-zone vus' = DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))
+		formatString: 0%
+		displayFolder: 7. Collecte
+		lineageTag: a3d72623-a208-5d4d-8d11-df079b26f488
+
+	/// Détections des trente derniers jours.
+	measure 'Feux (30 j)' = ```
+			VAR n = [Maintenant (Tunis)]
+			RETURN CALCULATE(COUNTROWS(Detections), Detections[observation_utc] >= n - 30)
+			```
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: 25a1c4b9-ffd4-57c4-a9bb-019a5d73e551
+
+	measure 'Longitude (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[longitude]))
+		formatString: 0.000
+		displayFolder: 7. Collecte
+		lineageTag: 2e229722-7646-5f10-9cb1-7588d3519d58
+
+	measure 'Latitude (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[latitude]))
+		formatString: 0.000
+		displayFolder: 7. Collecte
+		lineageTag: 3ee7e7ab-2fbe-51fa-bfd5-4a4631c8c77e
+
+	measure 'FRP (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), SUM(Detections[frp_mw]))
+		formatString: #,0.0
+		displayFolder: 7. Collecte
+		lineageTag: 18764c18-8545-57fa-9b16-a19433412fdb
+
+	/// Passages réussis de la chaîne.
+	measure Passages = SUM(Continuite[nb_passages])
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: b2a2a165-c3ce-50fc-aeb1-6bd482877126
+
+	/// Passages réussis de la chaîne sur les sept derniers jours.
+	measure 'Passages sur 7 jours' = ```
+			VAR d = [Aujourd'hui (Tunis)]
+			RETURN CALCULATE(SUM(Continuite[nb_passages]), Continuite[jour] >= d - 6) + 0
+			```
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: dad91474-50f4-5785-a8bc-58434372c200
+
+	/// Plus long intervalle entre deux passages réussis sur les sept derniers jours.
+	measure 'Intervalle max sur 7 jours (h)' = ```
+			VAR d = [Aujourd'hui (Tunis)]
+			RETURN CALCULATE(MAX(Continuite[intervalle_max_h]), Continuite[jour] >= d - 6)
+			```
+		formatString: 0.0
+		displayFolder: 7. Collecte
+		lineageTag: c3d5f90b-8079-5b55-8a82-e98b6c2717ac
+
+	/// Heure (Tunis) du dernier passage réussi.
+	measure 'Dernier passage de la chaîne' = MAX(Continuite[dernier_passage])
+		formatString: dd/mm/yyyy hh:nn
+		displayFolder: 7. Collecte
+		lineageTag: 49417c98-8ede-5b5b-a0f1-24ed7acb93ec
 
 	/// Surface brûlée simulée à chaque pas (moyenne si plusieurs départs).
 	measure 'Surface simulée (ha)' = AVERAGE(SimulationPas[surface_simulee_ha])
@@ -393,38 +628,6 @@ table Mesures
 		formatString: 0%
 		displayFolder: 5. Qualité
 		lineageTag: 1d2c1fa4-431f-5d25-b548-3295a34aeb59
-
-	/// Gain de Brier de l'IDF par rapport à la climatologie (%).
-	measure 'Score Brier IDF' = ```
-			VAR br = 0.0152
-			VAR clim = 0.0238
-			RETURN 100 * (1 - DIVIDE(br, clim))
-			```
-		formatString: 0
-		displayFolder: 1. Danger
-		lineageTag: 32d0288f-88c8-584c-9669-a1fad8b5bddb
-
-	/// AUC de l'IDF sur 2026 (fixée : provient de l'évaluation hors échantillon).
-	measure 'AUC IDF' = 0.834
-		formatString: 0.000
-		displayFolder: 1. Danger
-		lineageTag: aad6978c-e03e-5f5c-8bb1-d13fb50a8da9
-
-	/// AUC du score de vigilance sur 2026 (benchmark).
-	measure 'AUC Score vigilance' = 0.788
-		formatString: 0.000
-		displayFolder: 1. Danger
-		lineageTag: 3349c68a-84ba-52bb-a6f8-f46d832e8e50
-
-	/// Part des jours-zone à feu tombant dans les 20 % de jours les plus risqués selon l'IDF.
-	measure 'Feux captés par le top 20 %' = ```
-			VAR tot = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), REMOVEFILTERS())
-			VAR top = CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE(), JourZone[probabilite_feu] >= 0.15, REMOVEFILTERS())
-			RETURN DIVIDE(top, tot)
-			```
-		formatString: 0%
-		displayFolder: 1. Danger
-		lineageTag: 3bf7fa6d-916c-54d8-bc23-1f8c3ab4bb35
 
 	/// Comptage par mois pour l'analyse saisonnière.
 	measure 'Feux par mois (saisonnalité)' = COUNTROWS(Detections) + 0

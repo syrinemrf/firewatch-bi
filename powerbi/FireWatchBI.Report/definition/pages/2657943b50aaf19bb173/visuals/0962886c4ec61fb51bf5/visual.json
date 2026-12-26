@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "0962886c4ec61fb51bf5",
   "position": {
-    "x": 914,
+    "x": 1134,
     "y": 64,
-    "z": 8000,
-    "height": 56,
-    "width": 150,
-    "tabOrder": 8000
+    "z": 10000,
+    "height": 76,
+    "width": 130,
+    "tabOrder": 10000
   },
   "visual": {
     "visualType": "card",
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -61,11 +61,31 @@
                   "Value": "'Segoe UI Semibold'"
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
       ],
       "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
         {
           "properties": {
             "show": {
@@ -93,7 +113,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Feux de nuit'"
+                  "Value": "'De nuit'"
                 }
               }
             },

@@ -68,6 +68,15 @@ table Dates
 
 		annotation SummarizationSetBy = Automatic
 
+	column jour_court
+		dataType: string
+		lineageTag: 21d83a4f-7244-575c-9955-a267c4c52815
+		summarizeBy: none
+		sourceColumn: jour_court
+		sortByColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
 	column mois_annee
 		dataType: string
 		lineageTag: 859952a0-289e-5f75-a4ce-6470b96a3b77
@@ -98,9 +107,10 @@ table Dates
 				    Types = Table.TransformColumnTypes(TypesDates, {{"annee", Int64.Type}, {"trimestre", Int64.Type}, {"mois", Int64.Type}, {"nom_mois", type text}, {"jour_mois", Int64.Type}}),
 				    Filtre = Table.SelectRows(Types, each [date_jour] <= Date.AddDays(Date.From(DateTimeZone.UtcNow()), 20)),
 				    Ajout0 = Table.AddColumn(Filtre, "jour", each Date.ToText([date_jour], "ddd dd/MM/yy", "fr-FR"), type text),
-				    Ajout1 = Table.AddColumn(Ajout0, "mois_annee", each Date.ToText([date_jour], "MMM yyyy", "fr-FR"), type text),
-				    Ajout2 = Table.AddColumn(Ajout1, "cle_mois", each [annee] * 100 + [mois], Int64.Type)
+				    Ajout1 = Table.AddColumn(Ajout0, "jour_court", each Date.ToText([date_jour], "ddd dd/MM", "fr-FR"), type text),
+				    Ajout2 = Table.AddColumn(Ajout1, "mois_annee", each Date.ToText([date_jour], "MMM yyyy", "fr-FR"), type text),
+				    Ajout3 = Table.AddColumn(Ajout2, "cle_mois", each [annee] * 100 + [mois], Int64.Type)
 				in
-				    Ajout2
+				    Ajout3
 
 	annotation PBI_ResultType = Table

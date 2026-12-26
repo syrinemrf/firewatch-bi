@@ -1,0 +1,125 @@
+table FiabiliteEcheance
+	lineageTag: fff0828b-b153-5edd-bfab-ac407fe997ee
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: a5587812-ee26-5d2b-b301-4d5e86a7fcda
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance_j
+		dataType: int64
+		formatString: 0
+		lineageTag: c41daf2d-1aab-55d7-8e50-87c4c8cd0711
+		summarizeBy: none
+		sourceColumn: echeance_j
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_previsions
+		dataType: int64
+		formatString: #,0
+		lineageTag: 482764d6-16e2-5558-834b-0b26843fa08b
+		summarizeBy: none
+		sourceColumn: nb_previsions
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_jours_feu
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2ae7b16f-bcc4-570b-8c0e-b16349f38f61
+		summarizeBy: none
+		sourceColumn: nb_jours_feu
+
+		annotation SummarizationSetBy = Automatic
+
+	column probabilite_annoncee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: f3f55623-26f8-5650-bda1-b38dafebb614
+		summarizeBy: none
+		sourceColumn: probabilite_annoncee
+
+		annotation SummarizationSetBy = Automatic
+
+	column frequence_observee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ab400a0d-e16b-56e8-9f56-5117bf94e951
+		summarizeBy: none
+		sourceColumn: frequence_observee
+
+		annotation SummarizationSetBy = Automatic
+
+	column biais
+		dataType: double
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 2b329c9d-f520-50a5-bebd-6e562ded551f
+		summarizeBy: none
+		sourceColumn: biais
+
+		annotation SummarizationSetBy = Automatic
+
+	column brier
+		dataType: double
+		formatString: 0.000
+		lineageTag: 7ece0515-670a-5d70-b2cd-365a390a01df
+		summarizeBy: none
+		sourceColumn: brier
+
+		annotation SummarizationSetBy = Automatic
+
+	column brier_climatologie
+		dataType: double
+		formatString: 0.000
+		lineageTag: d8e377ff-9f0b-5039-98ef-b4be5fecc9f3
+		summarizeBy: none
+		sourceColumn: brier_climatologie
+
+		annotation SummarizationSetBy = Automatic
+
+	column gain_brier
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 8edf1285-85d8-5820-aba4-6c0ecdd6e469
+		summarizeBy: none
+		sourceColumn: gain_brier
+
+		annotation SummarizationSetBy = Automatic
+
+	column auc
+		dataType: double
+		formatString: 0.000
+		lineageTag: 5164e8ae-2c4f-52be-8633-20452493650e
+		summarizeBy: none
+		sourceColumn: auc
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance
+		dataType: string
+		lineageTag: 772dc409-5754-53d0-b9e4-37164e18dec2
+		summarizeBy: none
+		sourceColumn: echeance
+		sortByColumn: echeance_j
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FiabiliteEcheance = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_fiabilite_echeance"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"annee", "echeance_j", "nb_previsions", "nb_jours_feu", "probabilite_annoncee", "frequence_observee", "biais", "brier", "brier_climatologie", "gain_brier", "auc"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"annee", Int64.Type}, {"echeance_j", Int64.Type}, {"nb_previsions", Int64.Type}, {"nb_jours_feu", Int64.Type}, {"probabilite_annoncee", type number}, {"frequence_observee", type number}, {"biais", type number}, {"brier", type number}, {"brier_climatologie", type number}, {"gain_brier", type number}, {"auc", type number}}),
+				    Filtre = Table.SelectRows(Types, each [annee] >= 2026),
+				    Ajout0 = Table.AddColumn(Filtre, "echeance", each "J+" & Text.From([echeance_j]), type text)
+				in
+				    Ajout0
+
+	annotation PBI_ResultType = Table

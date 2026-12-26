@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "e14153583d03b581b665",
   "position": {
-    "x": 788,
-    "y": 130,
-    "z": 11000,
-    "height": 280,
-    "width": 476,
-    "tabOrder": 11000
+    "x": 728,
+    "y": 150,
+    "z": 12000,
+    "height": 268,
+    "width": 262,
+    "tabOrder": 12000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -23,11 +23,11 @@
                       "Entity": "Zones"
                     }
                   },
-                  "Property": "zone"
+                  "Property": "zone_code"
                 }
               },
-              "queryRef": "Zones.zone",
-              "nativeQueryRef": "zone",
+              "queryRef": "Zones.zone_code",
+              "nativeQueryRef": "zone_code",
               "displayName": "Zone",
               "active": true
             }
@@ -96,12 +96,12 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A9199'"
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -127,7 +127,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -135,6 +135,13 @@
                       "Value": "'#8A9199'"
                     }
                   }
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
@@ -158,7 +165,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -173,6 +180,20 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             },
@@ -224,6 +245,13 @@
                   }
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -243,7 +271,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Répartition par zone'"
+                  "Value": "'Par zone'"
                 }
               }
             },

@@ -1,0 +1,393 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPITRE 2 : ÉTAT DE L'ART ET SPÉCIFICATION DES BESOINS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro-etat-art}
+
+Ce chapitre réunit les notions et les travaux sur lesquels s'appuie FireWatch BI. Conformément au plan, l'état de l'art est adapté au sujet : il présente l'informatique décisionnelle et ses applications à la gestion des feux de forêt, les processus d'intégration ETL et ELT, la modélisation des entrepôts, les systèmes d'aide à la décision fondés sur des indices de danger, les modèles prédictifs, le paradigme de la BI prédictive et la conteneurisation. Le chapitre se termine par l'identification des acteurs et par la spécification des besoins fonctionnels et non fonctionnels.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{État de l'art}
+\label{sec:etat-art}
+
+\subsection{Business Intelligence}
+\label{sec:bi}
+
+L'informatique décisionnelle (Business Intelligence, BI) désigne l'ensemble des processus, des technologies et des applications qui collectent, stockent et analysent des données pour aider les décideurs à mieux décider~\cite{watson2007bi}. Elle transforme des données opérationnelles dispersées en informations cohérentes, historisées et orientées sujet. Chen, Chiang et Storey distinguent trois générations : la BI 1.0 fondée sur les entrepôts relationnels, la BI 2.0 enrichie par les contenus du web et la BI 3.0 qui intègre des données mobiles et des capteurs~\cite{chen2012bia}. FireWatch BI relève de cette dernière : ses données proviennent de capteurs satellitaires et de modèles météorologiques.
+
+Une chaîne décisionnelle s'organise en couches successives, de la source jusqu'à la restitution. La figure~\ref{fig:archi-bi} présente ces couches telles qu'elles sont mises en \oe{}uvre dans le projet.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/chaine_bi.png}
+    \caption{La chaîne décisionnelle en couches de FireWatch BI.}
+    \label{fig:archi-bi}
+\end{figure}
+
+Chaque couche a un rôle précis :
+\begin{itemize}
+    \item \textbf{les sources} fournissent les données brutes, ici par API et par fichiers ;
+    \item \textbf{la collecte} les récupère et les fait circuler jusqu'à des fichiers d'atterrissage ;
+    \item \textbf{la zone de transit} les conserve telles qu'elles ont été reçues, ce qui permet de rejouer un traitement ;
+    \item \textbf{l'entrepôt} les organise en faits et en dimensions, avec les mesures déjà calculées ;
+    \item \textbf{la restitution} les présente au décideur sous forme d'indicateurs et de graphiques.
+\end{itemize}
+
+Une couche transversale de traçabilité enregistre les lots chargés, les lignes rejetées et les contrôles de qualité.
+
+\subsection{Applications concrètes de la Business Intelligence dans la gestion des feux de forêt}
+\label{sec:applications}
+
+La gestion des feux est un domaine où la BI est déjà utilisée à grande échelle, même si elle n'en porte pas toujours le nom. Trois usages se dégagent :
+\begin{itemize}
+    \item \textbf{le suivi statistique} : EFFIS consolide chaque année les surfaces brûlées et le nombre de feux par pays et publie un portail statistique qui permet de comparer les saisons~\cite{effis} ;
+    \item \textbf{la surveillance opérationnelle} : FIRMS diffuse les détections de feux actifs quelques heures après le passage du satellite, ce qui permet de repérer un départ de feu dans une zone isolée~\cite{firms} ;
+    \item \textbf{l'anticipation} : CWFIS et EFFIS publient des cartes quotidiennes de danger météorologique qui servent à positionner les moyens de lutte avant les départs de feu~\cite{cwfis}.
+\end{itemize}
+
+En Tunisie, la Direction générale des forêts et la Protection civile tiennent des bilans des incendies (nombre de feux, surfaces brûlées, coûts), régulièrement communiqués dans la presse~\cite{webdo2023bilan}. Ces bilans restent toutefois agrégés et rétrospectifs. FireWatch BI prolonge ces usages en réunissant dans un même entrepôt le suivi statistique, la surveillance en temps quasi réel et l'anticipation pour le nord du pays.
+
+\subsubsection*{La donnée de base : la détection satellitaire des feux actifs}
+
+Toutes ces applications reposent sur la télédétection. Un capteur satellitaire détecte un feu actif lorsqu'un pixel présente, dans l'infrarouge moyen, une température de brillance nettement supérieure à celle de son voisinage. Plusieurs capteurs fournissent ce type de produit. Le tableau~\ref{tab:capteurs} compare les principaux.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Principaux capteurs de détection des feux actifs.}
+    \label{tab:capteurs}
+    \begin{tabularx}{\linewidth}{@{}P{0.24\linewidth}P{0.13\linewidth}P{0.2\linewidth}X@{}}
+        \toprule
+        \textbf{Capteur} & \textbf{Résolution} & \textbf{Revisite} & \textbf{Intérêt pour le projet} \\
+        \midrule
+        MODIS (Terra, Aqua) & 1~km & 4 passages par jour & Longue archive depuis 2000, mais pixels trop grands pour les petits feux agricoles~\cite{davies2009firms} \\
+        \textbf{VIIRS (Suomi NPP, NOAA-20, NOAA-21)} & \textbf{375~m} & 2 passages par jour et par satellite & Détecte des feux plus petits, y compris de nuit ; retenu, avec les trois satellites~\cite{schroeder2014viirs} \\
+        SLSTR (Sentinel-3) & 1~km & Environ 1 passage par jour & Produit européen, résolution plus grossière \\
+        SEVIRI (Meteosat) & 3~km & Toutes les 15 minutes & Très fréquent, mais trop grossier pour le nord de la Tunisie \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le capteur VIIRS a été retenu : sa résolution de 375~m est adaptée aux feux de végétation de petite taille fréquents en Tunisie, et la NASA le diffuse gratuitement, en archive comme en temps quasi réel. Le projet collecte les trois satellites qui l'embarquent, pour deux raisons mesurées sur ses propres données.
+
+\begin{itemize}
+    \item \textbf{La couverture.} Entre le 1\textsuperscript{er} janvier 2024 et le 2 novembre 2026, 1~551 jours-zone comptent au moins un feu. Suomi NPP seul n'en a vu que 887 : il en aurait manqué 664, soit 42,8~\%. Par ailleurs, 690 de ces jours-zone n'ont été vus que par un seul des trois satellites.
+    \item \textbf{La continuité.} Le flux temps réel de Suomi NPP s'est arrêté le 2 novembre 2026. Une chaîne fondée sur ce seul satellite se serait arrêtée avec lui. La chaîne multi-satellite continue avec NOAA-20 et NOAA-21.
+\end{itemize}
+
+\subsection{Processus ETL vs processus ELT}
+\label{sec:etl-elt}
+
+Le processus ETL (Extract, Transform, Load) extrait les données des sources, les transforme dans un moteur dédié, puis charge le résultat dans l'entrepôt~\cite{vassiliadis2009etl}. Le processus ELT (Extract, Load, Transform) charge d'abord les données brutes dans la base cible et réalise les transformations avec le moteur de la base. La figure~\ref{fig:etl-elt} illustre les deux enchaînements et celui du projet.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/etl_elt.png}
+    \caption{Enchaînement des processus ETL et ELT, et approche hybride de FireWatch BI.}
+    \label{fig:etl-elt}
+\end{figure}
+
+Le tableau~\ref{tab:etl-elt} compare les deux approches sur les critères qui comptent pour le projet.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des processus ETL et ELT.}
+    \label{tab:etl-elt}
+    \begin{tabularx}{\linewidth}{@{}P{0.26\linewidth}XX@{}}
+        \toprule
+        \textbf{Critère} & \textbf{ETL} & \textbf{ELT} \\
+        \midrule
+        Lieu des transformations & Moteur d'intégration (Talend) & Base de données (SQL) \\
+        Données brutes conservées & Selon la conception & Oui, dans la base \\
+        Règles métier complexes & Code et composants dédiés, testables & SQL, parfois difficile à maintenir \\
+        Contrôle des rejets & Flux de rejet par composant & À programmer en SQL \\
+        Charge sur la base cible & Faible & Élevée, la base fait les calculs \\
+        Cas d'usage typique & Règles nombreuses, volumes modérés & Très grands volumes, entrepôt cloud élastique \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+FireWatch BI retient une \textbf{approche hybride}. Les fichiers sont d'abord chargés tels quels dans la zone de transit \texttt{stg}, comme en ELT, ce qui conserve la donnée brute et permet de rejouer un traitement. Toutes les transformations, les règles et les mesures sont ensuite réalisées dans les tMap de Talend, comme en ETL. Ce choix s'explique par la nature du projet : les volumes sont modérés (quelques dizaines de milliers de lignes), mais les règles sont nombreuses et chaque rejet doit être tracé. Le SQL ne sert qu'aux contrôles croisés, qui recalculent les règles une seconde fois pour vérifier le code Java, et aux vues de restitution.
+
+\subsection{Modélisation et architecture globale de l'entrepôt de données}
+\label{sec:modelisation}
+
+Un entrepôt de données est une collection de données orientées sujet, intégrées, non volatiles et historisées, organisée pour la décision~\cite{inmon2005building}. Deux philosophies d'architecture s'opposent. Inmon construit d'abord un entrepôt d'entreprise normalisé dont dérivent les data marts : c'est l'approche descendante. Kimball construit des data marts dimensionnels qui partagent des dimensions conformes et forment ensemble l'entrepôt : c'est l'approche ascendante~\cite{kimball2013toolkit}.
+
+La modélisation dimensionnelle distingue les tables de faits, qui contiennent les mesures d'un processus, et les tables de dimensions, qui décrivent le contexte de ces mesures. Trois schémas sont possibles. Le tableau~\ref{tab:schemas-dim} les compare.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des schémas de modélisation dimensionnelle.}
+    \label{tab:schemas-dim}
+    \begin{tabularx}{\linewidth}{@{}P{0.17\linewidth}XXX@{}}
+        \toprule
+        \textbf{Schéma} & \textbf{Principe} & \textbf{Avantage} & \textbf{Limite} \\
+        \midrule
+        Étoile & Une table de faits entourée de dimensions dénormalisées & Requêtes simples et rapides & Un seul processus métier \\
+        Flocon & Dimensions normalisées en sous-tables & Moins de redondance & Plus de jointures, modèle moins lisible \\
+        \textbf{Constellation} & Plusieurs tables de faits partagent des dimensions conformes & Croisement de plusieurs processus & Demande de la rigueur sur les dimensions communes \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+FireWatch BI suit l'approche ascendante de Kimball et un schéma en constellation. Les détections, la météo quotidienne et les simulations sont trois processus distincts, chacun avec son grain. Ils partagent les dimensions de date et de zone, ce qui permet de les croiser : c'est ce croisement qui rend possible le calcul d'une probabilité de feu à partir de la météo. La conception détaillée est présentée au chapitre~\ref{chap:bi}.
+
+\subsection{Systèmes décisionnels pour la gestion des feux de forêt}
+\label{sec:systemes-decisionnels}
+
+Les systèmes d'aide à la décision en matière de feux reposent sur des indices de danger météorologique. Le tableau~\ref{tab:indices} présente les trois indices de référence étudiés.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Indices de danger météorologique de référence.}
+    \label{tab:indices}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}XX@{}}
+        \toprule
+        \textbf{Indice} & \textbf{Principe} & \textbf{Limite pour le nord de la Tunisie} \\
+        \midrule
+        FWI canadien~\cite{vanwagner1987fwi, wang2015fwi} & Six composantes qui suivent l'humidité des combustibles fins, moyens et profonds, puis combinent propagation et combustible disponible & Valeur sans unité, calibrée sur les forêts canadiennes ; utilisé par EFFIS \\
+        Indice HDW~\cite{srock2018hdw} & Produit de la vitesse du vent et du déficit de pression de vapeur & Ne tient compte ni de la saison ni du contexte local \\
+        Score de seuils & Somme d'indicateurs binaires (chaleur, air sec, vent, absence de pluie) & Simple mais grossier, sans signification probabiliste \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ces indices décrivent les conditions favorables au feu, mais ils partagent deux lacunes. Aucun ne fournit directement une probabilité d'occurrence locale : une valeur de FWI ne dit pas au décideur quelle est la chance qu'un feu se déclare demain dans sa zone. Aucun n'est accompagné, pour l'utilisateur, d'une mesure de sa fiabilité passée. L'indice proposé au chapitre~\ref{chap:innovation} répond à ces deux lacunes.
+
+\subsection{Modèle prédictif}
+\label{sec:modele-predictif}
+
+Un modèle prédictif estime une variable inconnue, par exemple la survenue d'un feu, à partir de variables observées. Pour l'occurrence des feux, la régression logistique est une référence : elle modélise directement une probabilité et ses coefficients s'interprètent~\cite{preisler2004probability}. La revue de Jain et al. montre que les méthodes d'apprentissage automatique (forêts aléatoires, réseaux de neurones) sont de plus en plus utilisées, mais souvent au détriment de l'explicabilité~\cite{jain2020review}.
+
+Pour la propagation, les réseaux de neurones convolutifs traitent la zone comme une image : chaque pixel porte des variables (végétation, topographie, météo, feu actif) et le modèle prédit le masque du feu le lendemain~\cite{huot2022nextday}. L'architecture U-Net, conçue à l'origine pour la segmentation d'images médicales, combine un encodeur et un décodeur reliés par des connexions directes~\cite{ronneberger2015unet}. Les portes d'attention permettent au modèle de se concentrer sur les régions pertinentes, ici le front de flamme~\cite{oktay2018attention}. Les valeurs SHAP, issues de la théorie des jeux, attribuent à chaque variable sa contribution à une prédiction~\cite{lundberg2017shap}.
+
+L'évaluation d'un modèle probabiliste repose sur deux qualités, résumées dans le tableau~\ref{tab:metriques}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Qualités attendues d'une prévision probabiliste et mesures associées.}
+    \label{tab:metriques}
+    \begin{tabularx}{\linewidth}{@{}P{0.17\linewidth}XX@{}}
+        \toprule
+        \textbf{Qualité} & \textbf{Question posée} & \textbf{Mesure} \\
+        \midrule
+        Discrimination & Le modèle classe-t-il les jours à feu au-dessus des jours sans feu ? & Aire sous la courbe ROC (AUC), entre 0,5 (hasard) et 1 (parfait)~\cite{fawcett2006roc} \\
+        Calibration & Quand le modèle annonce 20~\%, un feu se produit-il environ une fois sur cinq ? & Score de Brier, écart quadratique moyen entre la probabilité annoncée et l'observation~\cite{brier1950verification} ; diagramme de fiabilité \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ces deux mesures doivent être calculées sur des données que le modèle n'a pas vues. Pour une série temporelle, cela impose de séparer l'apprentissage et le test dans le temps, et non au hasard.
+
+\subsection{Le paradigme de la BI prédictive}
+\label{sec:bi-predictive}
+
+La BI traditionnelle est descriptive : elle répond à la question « que s'est-il passé ? ». La BI prédictive y ajoute des modèles qui répondent à « que va-t-il se passer ? ». La BI prescriptive propose enfin « que faut-il faire ? »~\cite{shmueli2011predictive}. La figure~\ref{fig:bi-predictive} montre comment FireWatch BI couvre ces trois niveaux.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/bi_predictive.png}
+    \caption{Les trois niveaux d'analyse couverts par FireWatch BI.}
+    \label{fig:bi-predictive}
+\end{figure}
+
+Dans la plupart des projets, la prédiction est produite à part, par un service de modèles, puis rapprochée des données dans l'outil de restitution. FireWatch BI fait un autre choix : la prédiction est intégrée à la chaîne ETL elle-même. La probabilité de feu est calculée par Talend au moment du chargement et devient une mesure de la table de faits, au même titre que la température. Elle est donc historisée, tracée et contrôlée comme toute autre donnée de l'entrepôt, et le rapport Power BI se contente de la lire.
+
+\subsection{La conteneurisation des applications}
+\label{sec:conteneurs}
+
+La conteneurisation emballe une application avec ses dépendances dans une image légère, qui s'exécute de façon identique sur toute machine disposant d'un moteur de conteneurs comme Docker~\cite{merkel2014docker}. Par rapport à une machine virtuelle, un conteneur partage le noyau du système hôte : il démarre en quelques secondes et consomme peu de ressources. La conteneurisation facilite le passage du développement à la production et l'isolement des services.
+
+Dans FireWatch BI, Docker sert à fournir les services dont la chaîne a besoin, sans les installer sur les machines. Le tableau~\ref{tab:conteneurs} en donne la liste. En local, le courtier Kafka et sa console sont décrits dans le fichier \texttt{deploy/docker-compose.yml} du dépôt.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Conteneurs utilisés dans le projet.}
+    \label{tab:conteneurs}
+    \begin{tabularx}{\linewidth}{@{}P{0.31\linewidth}P{0.22\linewidth}X@{}}
+        \toprule
+        \textbf{Image} & \textbf{Contexte} & \textbf{Rôle} \\
+        \midrule
+        \texttt{apache/kafka:3.9.0} & Local, fichier Compose & Courtier Kafka à un n\oe{}ud, en mode KRaft, pour développer et démontrer le flux \\
+        \texttt{provectuslabs/kafka-ui} & Local, fichier Compose & Console web pour consulter les sujets et les messages \\
+        \texttt{postgres:17-alpine} & Local & Base de test jetable, pour essayer la chaîne sans toucher à l'entrepôt \\
+        \texttt{apache/kafka:3.9.0} & GitHub Actions, conteneur de service & Courtier Kafka démarré à chaque passage de la chaîne, supprimé à la fin \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ce choix apporte trois avantages concrets. Le même courtier Kafka, dans la même version, tourne sur le poste de développement et dans le workflow : un comportement observé en local se retrouve en production. L'environnement est décrit dans des fichiers du dépôt, donc reproductible par un tiers avec une seule commande. Enfin, les essais se font sur une base de test, sans risque pour l'entrepôt de production.
+
+\begin{figure}[H]
+    \centering
+    \logo{docker.pdf}{1.3cm}\hspace{1.2cm}\logo{apachekafka.pdf}{1.3cm}\hspace{1.2cm}\logo{githubactions.pdf}{1.3cm}
+    \caption{Docker~\cite{merkel2014docker}, Apache Kafka et GitHub Actions : les conteneurs du projet et leur contexte d'exécution.}
+    \label{fig:logo-conteneurs}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Analyse et spécification des exigences}
+\label{sec:exigences}
+
+Conformément aux premières étapes de GIMSI, les exigences ont été établies à partir des décideurs et des décisions à éclairer, avant de choisir les indicateurs et les outils.
+
+\subsection{Identification des acteurs}
+\label{sec:acteurs}
+
+Le système FireWatch BI fait intervenir cinq acteurs : trois acteurs humains et deux systèmes externes. Le tableau~\ref{tab:acteurs} précise leur rôle.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Acteurs du système.}
+    \label{tab:acteurs}
+    \begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}X@{}}
+        \toprule
+        \textbf{Acteur} & \textbf{Rôle} \\
+        \midrule
+        Responsable de la prévention & Décide où renforcer la surveillance et où placer les moyens à l'avance. Consulte la synthèse, la prévision, le temps réel et la fiabilité des prévisions. \\
+        Analyste & Étudie l'activité des feux, compare les saisons et les zones, explore les scénarios de propagation, examine la fiabilité de l'indice. \\
+        Administrateur de données & Développe et maintient les jobs Talend, surveille les lots, les rejets et les contrôles de qualité. \\
+        Planificateur (système) & GitHub Actions, qui déclenche automatiquement la chaîne toutes les heures. \\
+        Services de données (système) & NASA FIRMS et Open-Meteo, qui fournissent les détections et la météo par API. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Besoins fonctionnels}
+\label{sec:bf}
+
+Les besoins fonctionnels décrivent ce que le système doit faire. Ils sont présentés dans le tableau~\ref{tab:bf}. Ils constituent aussi le point de départ du backlog produit utilisé pendant les sprints.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Besoins fonctionnels.}
+    \label{tab:bf}
+    \begin{tabularx}{\linewidth}{@{}P{0.07\linewidth}P{0.2\linewidth}X@{}}
+        \toprule
+        \textbf{Code} & \textbf{Besoin} & \textbf{Description} \\
+        \midrule
+        BF1 & Collecter & Récupérer les détections VIIRS des trois satellites (archive et temps quasi réel) et la météo quotidienne (réanalyse, jours récents et prévision à sept jours) pour six zones du nord de la Tunisie. \\
+        BF2 & Nettoyer et contrôler & Typer, dédoublonner, rejeter en les traçant les lignes invalides, exclure les sources fixes et les points hors du pays. \\
+        BF3 & Charger & Alimenter un entrepôt en constellation dont les tables de faits portent les mesures calculées dans Talend. \\
+        BF4 & Prévoir & Calculer chaque jour la probabilité de feu par zone, jusqu'à sept jours à l'avance, avec sa classe et son facteur principal. \\
+        BF5 & Vérifier & Archiver chaque prévision, puis la comparer aux feux observés pour mesurer la fiabilité de l'indice. \\
+        BF6 & Simuler & Estimer la propagation d'un feu sous plusieurs scénarios météorologiques et expliquer le résultat. \\
+        BF7 & Restituer & Présenter ces informations dans un rapport Power BI qui formule une recommandation. \\
+        BF8 & Superviser & Suivre la chaîne : historique des lots, rejets et contrôles croisés. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le diagramme de cas d'utilisation de la figure~\ref{fig:usecase} relie ces besoins aux acteurs. Les cas d'utilisation du responsable de la prévention et de l'analyste correspondent aux pages du rapport Power BI. Ceux de l'administrateur et des deux systèmes externes concernent la chaîne d'intégration.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{schemas/cas_utilisation.png}
+    \caption{Diagramme de cas d'utilisation global.}
+    \label{fig:usecase}
+\end{figure}
+
+\subsubsection*{Description des cas d'utilisation principaux}
+
+Les deux cas d'utilisation qui portent la valeur métier du système sont décrits en détail dans les tableaux~\ref{tab:uc-prevision} et~\ref{tab:uc-chaine}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Description du cas d'utilisation « Consulter la prévision du danger à 7 jours ».}
+    \label{tab:uc-prevision}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}X@{}}
+        \toprule
+        \textbf{Élément} & \textbf{Description} \\
+        \midrule
+        Acteur principal & Responsable de la prévention \\
+        Objectif & Savoir quelles zones présentent le danger le plus élevé aujourd'hui et les jours suivants, et pourquoi \\
+        Précondition & La chaîne a chargé les prévisions météorologiques et calculé l'indice de danger \\
+        Scénario nominal & 1. L'acteur ouvre la page de prévision du rapport. 2. Le système affiche, pour chaque zone et chaque jour jusqu'à J+7, la probabilité de feu et sa classe. 3. L'acteur choisit un jour ou une zone. 4. Le système affiche le facteur principal qui explique le niveau de danger. \\
+        Scénario alternatif & L'acteur ouvre la page de fiabilité pour vérifier comment les prévisions précédentes se sont réalisées. \\
+        Postcondition & L'acteur connaît les zones prioritaires et le facteur qui explique chaque niveau. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Description du cas d'utilisation « Exécuter la chaîne ETL ».}
+    \label{tab:uc-chaine}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}X@{}}
+        \toprule
+        \textbf{Élément} & \textbf{Description} \\
+        \midrule
+        Acteur principal & Planificateur (déclenchement automatique) ou administrateur de données (déclenchement manuel) \\
+        Acteur secondaire & Services de données (NASA FIRMS, Open-Meteo) \\
+        Objectif & Mettre à jour l'entrepôt avec les dernières détections et la dernière météo \\
+        Précondition & Les secrets (clé FIRMS, connexion à la base) sont configurés \\
+        Scénario nominal & 1. Le planificateur déclenche le job J\_TEMPS\_REEL. 2. Les jobs J0 interrogent les API. 3. Les données collectées sont publiées dans les sujets Kafka, puis consommées vers les fichiers d'atterrissage. 4. J1 charge les fichiers en zone de transit et ouvre un lot par fichier. 5. J2, J3 et J5 appliquent les règles, calculent les mesures et chargent les faits. 6. J4 contrôle les règles en SQL. 7. Les prévisions sont archivées et celles arrivées à échéance sont vérifiées. 8. Les fichiers d'état mis à jour sont conservés dans le dépôt. \\
+        Scénarios d'exception & Si le courtier Kafka n'est pas joignable, la chaîne passe en mode direct et continue. Une ligne invalide est rejetée dans \texttt{ops.rejet} sans bloquer le lot. \\
+        Postcondition & L'entrepôt reflète les données les plus récentes et chaque lot est tracé. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le diagramme d'activité de la figure~\ref{fig:activite} détaille l'enchaînement de ce second cas d'utilisation, avec ses deux points de décision.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.86\textheight]{schemas/activite_chaine.png}
+    \caption{Diagramme d'activité d'un passage de la chaîne ETL.}
+    \label{fig:activite}
+\end{figure}
+
+\subsection{Besoins non fonctionnels}
+\label{sec:bnf}
+
+Les besoins non fonctionnels fixent les qualités attendues du système. Ils sont présentés dans le tableau~\ref{tab:bnf}, avec la manière dont chacun est satisfait.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Besoins non fonctionnels et réponses apportées.}
+    \label{tab:bnf}
+    \begin{tabularx}{\linewidth}{@{}P{0.17\linewidth}P{0.31\linewidth}X@{}}
+        \toprule
+        \textbf{Besoin} & \textbf{Exigence} & \textbf{Réponse dans FireWatch BI} \\
+        \midrule
+        Fiabilité & Aucune donnée perdue, aucune règle faussée & Lots tracés, rejets conservés, contrôles croisés Java / SQL \\
+        Fraîcheur & Données de moins de quelques heures & Chaîne exécutée toutes les heures \\
+        Continuité & Pas d'arrêt si un composant externe manque & Trois satellites collectés ; mode direct si Kafka est injoignable \\
+        Explicabilité & Chaque niveau de danger justifié & Facteur principal stocké avec la probabilité \\
+        Vérifiabilité & Fiabilité de l'indice visible par l'utilisateur & Prévisions archivées, comparées aux feux observés, page dédiée dans le rapport \\
+        Performance & Pages affichées en quelques secondes & Vues SQL préparées, données importées dans le modèle Power BI \\
+        Coût & Aucun coût d'infrastructure & Outils libres et plans gratuits : Talend Open Studio, GitHub Actions, Neon, Docker \\
+        Sécurité & Aucune clé dans le code & Clé d'API et chaîne de connexion dans les secrets du dépôt \\
+        Reproductibilité & Projet reconstructible par un tiers & Scripts de construction du job et du rapport, conteneurs décrits dans le dépôt \\
+        Ergonomie & Lisible par un non-spécialiste & Une page par question, vocabulaire simple, recommandation rédigée \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:conclusion-etat-art}
+
+Ce chapitre a présenté l'état de l'art de l'informatique décisionnelle appliquée à la gestion des feux : la chaîne décisionnelle, les processus d'intégration, la modélisation des entrepôts, les indices de danger, les modèles prédictifs, la BI prédictive et la conteneurisation. Pour chaque notion, le choix du projet a été situé : approche hybride entre ETL et ELT, schéma en constellation, prédiction intégrée à la chaîne ETL, services fournis par des conteneurs. Le chapitre a ensuite identifié les acteurs et spécifié huit besoins fonctionnels et dix besoins non fonctionnels. Ces éléments guident la conception et la réalisation du projet décisionnel, présentées dans le chapitre suivant.

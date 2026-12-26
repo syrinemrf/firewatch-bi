@@ -1,0 +1,85 @@
+table Satellites
+	lineageTag: dc474ecf-6aac-5287-9e2b-284c2d7f34cf
+
+	column satellite_code
+		dataType: string
+		lineageTag: b9231e28-e31e-54cd-8d65-1303e16886d6
+		summarizeBy: none
+		sourceColumn: satellite_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column satellite
+		dataType: string
+		lineageTag: f2bc4e1d-1101-5bff-9d02-227c35030800
+		summarizeBy: none
+		sourceColumn: satellite
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_detections
+		dataType: int64
+		formatString: #,0
+		lineageTag: 656fed6a-29ac-5702-8ae2-2ad7f3e92492
+		summarizeBy: none
+		sourceColumn: nb_detections
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_retenues
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1a41e05a-c27a-5046-84d6-f211ca8faf00
+		summarizeBy: none
+		sourceColumn: nb_retenues
+
+		annotation SummarizationSetBy = Automatic
+
+	column premiere_observation
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: f42bed0a-aa9d-56bf-928c-cb13db6bcf0d
+		summarizeBy: none
+		sourceColumn: premiere_observation
+
+		annotation SummarizationSetBy = Automatic
+
+	column derniere_observation
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 9ae4c5ff-db43-5341-b232-7f404b43d744
+		summarizeBy: none
+		sourceColumn: derniere_observation
+
+		annotation SummarizationSetBy = Automatic
+
+	column jours_depuis_derniere
+		dataType: double
+		formatString: 0.0
+		lineageTag: 9f7d811a-4e22-51c0-8fe2-3e0c30b862a1
+		summarizeBy: none
+		sourceColumn: jours_depuis_derniere
+
+		annotation SummarizationSetBy = Automatic
+
+	column etat
+		dataType: string
+		lineageTag: 51b72f6b-0a66-5261-a639-70d1ba20c44d
+		summarizeBy: none
+		sourceColumn: etat
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Satellites = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_couverture_satellite"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"satellite_code", "satellite", "nb_detections", "nb_retenues", "premiere_observation", "derniere_observation", "jours_depuis_derniere", "etat"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"premiere_observation", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}, {"derniere_observation", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
+				    Types = Table.TransformColumnTypes(Heures, {{"satellite_code", type text}, {"satellite", type text}, {"nb_detections", Int64.Type}, {"nb_retenues", Int64.Type}, {"jours_depuis_derniere", type number}, {"etat", type text}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

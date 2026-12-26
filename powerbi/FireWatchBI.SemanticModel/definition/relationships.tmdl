@@ -6,6 +6,10 @@ relationship 7cdfa950-b89e-52f0-beda-d9d268c9be76
 	fromColumn: Detections.zone_code
 	toColumn: Zones.zone_code
 
+relationship 1c45c4e3-b26a-5a5d-8462-1baad6823c04
+	fromColumn: Detections.satellite
+	toColumn: Satellites.satellite
+
 relationship ba1025b8-30ba-56e7-b0f3-bbd96fbb2b6c
 	fromColumn: JourZone.date_jour
 	toColumn: Dates.date_jour

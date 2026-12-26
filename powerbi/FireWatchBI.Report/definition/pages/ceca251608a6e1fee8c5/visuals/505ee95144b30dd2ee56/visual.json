@@ -3,11 +3,11 @@
   "name": "505ee95144b30dd2ee56",
   "position": {
     "x": 16,
-    "y": 108,
-    "z": 4000,
-    "height": 230,
+    "y": 150,
+    "z": 6000,
+    "height": 272,
     "width": 1248,
-    "tabOrder": 4000
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "pivotTable",
@@ -43,11 +43,11 @@
                       "Entity": "Dates"
                     }
                   },
-                  "Property": "jour"
+                  "Property": "jour_court"
                 }
               },
-              "queryRef": "Dates.jour",
-              "nativeQueryRef": "jour",
+              "queryRef": "Dates.jour_court",
+              "nativeQueryRef": "jour_court",
               "displayName": "Jour",
               "active": true
             }
@@ -172,6 +172,20 @@
                   "Value": "'None'"
                 }
               }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -179,7 +193,7 @@
       "total": [
         {
           "properties": {
-            "show": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -226,6 +240,13 @@
             }
           },
           "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
             "metadata": "Mesures.Probabilité (prévision)"
           }
         }
@@ -249,6 +270,38 @@
             }
           }
         }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "118D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Mesures.Probabilité (prévision)"
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Mesures.Probabilité (prévision)"
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -265,7 +318,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Grille de prévision · probabilité de feu par zone et par jour'"
+                  "Value": "'Probabilité de feu par zone et par jour'"
                 }
               }
             },
@@ -317,7 +370,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Plus la cellule est foncée, plus le danger est élevé'"
+                  "Value": "'Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite connue la veille'"
                 }
               }
             },

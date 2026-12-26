@@ -46,7 +46,7 @@ table Fraicheur
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_fraicheur"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"derniere_maj_reussie", "derniere_detection", "derniere_reanalyse", "nb_lots_en_echec"}),
-				    Heures = Table.TransformColumns(Colonnes, {{"derniere_maj_reussie", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}, {"derniere_detection", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Heures = Table.TransformColumns(Colonnes, {{"derniere_maj_reussie", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}, {"derniere_detection", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
 				    TypesDates = Table.TransformColumns(Heures, {{"derniere_reanalyse", each if _ = null then null else Date.From(_), type date}}),
 				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_lots_en_echec", Int64.Type}})
 				in

@@ -1,0 +1,768 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPITRE 3 : CONCEPTION ET RÉALISATION DU PROJET BI
+% Décomptes au 26 décembre 2026.
+% Figures propres au chapitre : img/modele/ (scripts .py et .puml à côté des images).
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \ub : tiret bas après lequel une coupure de ligne est permise (noms de colonnes dans les tableaux)
+\providecommand{\ub}{\_\allowbreak}
+\section{Introduction}
+
+Ce chapitre décrit la mise en œuvre du projet décisionnel, depuis l'analyse des sources jusqu'aux tableaux de bord. Il suit les étapes de GIMSI consacrées aux indicateurs, à la collecte et au système de tableau de bord : identification et analyse des données, conception du modèle décisionnel, préparation et qualité des données, conception des data marts, architecture de l'entrepôt, réalisation du processus ETL sous Talend, définition des indicateurs par famille et restitution dans Power BI.
+
+Tous les chiffres cités dans ce chapitre sont lus dans l'entrepôt au 26 décembre 2026. Ils évoluent à chaque passage de la chaîne de collecte, qui s'exécute toutes les heures. L'indice de danger auto-vérifié, qui constitue l'innovation du projet, est développé au chapitre~\ref{chap:innovation} : ce chapitre décrit seulement les tables, les vues et les jobs qui le portent.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Analyse des besoins décisionnels et identification des sources de données}
+
+\subsection{Identification des sources de données}
+
+Le projet intègre quatre sources ouvertes et une source interne issue de la simulation. Le tableau~\ref{tab:sources} les présente avec leur mode d'accès, la période couverte et le volume chargé. Le périmètre est limité au nord de la Tunisie (longitudes 8 à 11 degrés Est, latitudes 36 à 37,5 degrés Nord), découpé en six zones d'analyse.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Sources de données intégrées (volumes au 26 décembre 2026).}
+    \label{tab:sources}
+    \begin{tabularx}{\linewidth}{@{}P{0.19\linewidth}P{0.17\linewidth}XP{0.2\linewidth}@{}}
+        \toprule
+        \textbf{Source} & \textbf{Fournisseur} & \textbf{Accès et format} & \textbf{Période et volume} \\
+        \midrule
+        Détections VIIRS, archive consolidée & NASA FIRMS~\cite{firms} & Fichiers CSV du traitement standard, trois satellites & Du 01/01/2024 au 30/09/2026, 15\,963 lignes \\
+        Détections VIIRS, temps quasi réel & NASA FIRMS & API « area » (CSV), clé personnelle, un produit par satellite & Depuis le 01/10/2026, 1\,061 lignes \\
+        Météo quotidienne et prévision & Open-Meteo~\cite{zippenfenig2023openmeteo} & API en CSV : réanalyse ERA5~\cite{hersbach2020era5}, puis modèle ECMWF IFS pour les jours récents et la prévision à sept jours & Du 01/01/2024 à J+7, 6\,588 jours-zone \\
+        Contour du pays & geoBoundaries~\cite{geoboundaries} & Fichier GeoJSON de niveau national & Statique \\
+        Simulations de propagation & Modèle U-Net avec attention (FireSpreadNet) & Quatre fichiers CSV produits hors ligne (pas, scénarios, modèle, explications) & 5 départs de feu réels, 17 exécutions \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Deux évolutions ont marqué la collecte au cours du projet. La première est le passage à trois satellites. L'instrument VIIRS est embarqué sur Suomi NPP, NOAA-20 et NOAA-21, qui survolent la zone à des heures différentes. Le flux temps réel de Suomi NPP s'est arrêté le 2 novembre 2026 : une collecte limitée à ce satellite aurait cessé de voir les feux. La chaîne interroge donc les trois produits et continue avec les deux satellites encore actifs. La seconde évolution est l'allongement de la prévision météorologique, portée à sept jours pour alimenter l'indice de danger jusqu'à J+7.
+
+\subsection{Analyse des données disponibles}
+
+Les détections VIIRS décrivent chaque pixel de 375~m où un feu actif a été détecté lors d'un passage du satellite~\cite{schroeder2014viirs}. Le tableau~\ref{tab:attributs-viirs} présente les attributs fournis par la NASA et leur signification.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Attributs des détections VIIRS (NASA FIRMS).}
+    \label{tab:attributs-viirs}
+    \begin{tabularx}{\linewidth}{@{}P{0.24\linewidth}X@{}}
+        \toprule
+        \textbf{Attribut} & \textbf{Signification} \\
+        \midrule
+        \texttt{latitude}, \texttt{longitude} & Centre du pixel détecté (degrés décimaux) \\
+        \texttt{acq\ub{}date}, \texttt{acq\ub{}time} & Date et heure UTC du passage (format HHMM) \\
+        \texttt{satellite}, \texttt{instrument} & Plateforme (N pour Suomi NPP, N20 pour NOAA-20, N21 pour NOAA-21) et instrument (VIIRS) \\
+        \texttt{bright\ub{}ti4}, \texttt{bright\ub{}ti5} & Températures de brillance des canaux I4 et I5 (kelvins) \\
+        \texttt{scan}, \texttt{track} & Dimensions réelles du pixel (km), qui grandissent vers les bords de la fauchée \\
+        \texttt{frp} & Puissance radiative du feu (MW), indicateur d'intensité \\
+        \texttt{confidence} & Confiance de la détection : faible (l), nominale (n) ou élevée (h) \\
+        \texttt{daynight} & Passage de jour (D) ou de nuit (N) \\
+        \texttt{type} & Archive seulement : 0 feu de végétation présumé, 2 autre source terrestre fixe, 3 point en mer \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La météo provient de l'API Open-Meteo, interrogée pour six points d'analyse répartis sur le nord du pays. Sept variables quotidiennes sont collectées : température maximale et minimale, humidité relative moyenne et minimale, cumul de pluie, vent maximal et direction dominante. Chaque ligne porte un statut qui indique son origine : réanalyse ERA5 (données consolidées, publiées avec quelques jours de retard), données récentes du modèle ECMWF IFS, ou prévision. Au 26 décembre 2026, l'entrepôt contient 6\,504 jours-zone de réanalyse (jusqu'au 19 décembre), 42 jours-zone récents et 40 jours-zone de prévision (du 27 décembre au 2 janvier).
+
+L'analyse exploratoire montre une forte saisonnalité. La figure~\ref{fig:det-mois} présente les détections retenues par mois et par satellite. Les feux se concentrent de juin à octobre, et l'activité augmente fortement d'une année à l'autre : 1\,292 détections retenues en 2024, 3\,132 en 2025 et 6\,829 en 2026, dont 2\,779 pour le seul mois de juillet 2026. Les trois satellites contribuent à parts comparables, ce qui confirme qu'aucun ne suffit seul.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{modele/detections_mois_satellite.png}
+    \caption{Détections retenues par mois et par satellite, de janvier 2024 à décembre 2026.}
+    \label{fig:det-mois}
+\end{figure}
+
+La figure~\ref{fig:carte-zones} montre la répartition spatiale de ces détections et les six zones d'analyse. Chaque détection est rattachée au point météorologique le plus proche, ce qui découpe le territoire en six cellules. La zone N5 (Bizerte) réunit à elle seule 3\,744 détections retenues, soit un tiers du total, devant N1 (Jendouba sud) avec 2\,736 détections. La zone N6 (Cap Bon) est la moins touchée.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{modele/carte_zones.png}
+    \caption{Zones d'analyse (triangles : points météorologiques) et détections retenues de 2024 à 2026.}
+    \label{fig:carte-zones}
+\end{figure}
+
+L'apport de la collecte multi-satellite se mesure sur les jours-zone, c'est-à-dire les couples formés d'une zone et d'un jour. Du 1\textsuperscript{er} janvier 2024 au 2 novembre 2026, période pendant laquelle les trois satellites émettent, 1\,551 jours-zone comptent au moins un feu. Le tableau~\ref{tab:apport-satellites} montre que Suomi NPP seul en aurait manqué 664, soit 42,8~\%.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Jours-zone avec feu vus par chaque satellite (du 01/01/2024 au 02/11/2026).}
+    \label{tab:apport-satellites}
+    \begin{tabularx}{\linewidth}{@{}XP{0.2\linewidth}P{0.2\linewidth}P{0.2\linewidth}@{}}
+        \toprule
+        \textbf{Satellite} & \textbf{Détections retenues} & \textbf{Jours-zone avec feu} & \textbf{Part des 1\,551} \\
+        \midrule
+        NOAA-20 & 4\,058 & 1\,029 & 66 \% \\
+        NOAA-21 & 3\,681 & 928 & 60 \% \\
+        Suomi NPP (flux arrêté le 02/11/2026) & 3\,514 & 887 & 57 \% \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Identification des axes d'analyse et des besoins métier}
+
+Les décisions identifiées au chapitre~\ref{chap:etat-art} se traduisent en questions métier, chacune associée à des axes d'analyse. Le tableau~\ref{tab:axes} établit cette correspondance, qui fonde le choix des dimensions.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Questions métier et axes d'analyse.}
+    \label{tab:axes}
+    \begin{tabularx}{\linewidth}{@{}X>{\raggedright\arraybackslash}P{0.33\linewidth}@{}}
+        \toprule
+        \textbf{Question métier} & \textbf{Axes d'analyse} \\
+        \midrule
+        Quelle zone faut-il mobiliser dans les sept prochains jours ? & Date, zone, échéance de prévision \\
+        La saison en cours est-elle plus active que la précédente ? & Date (année, mois), zone \\
+        Les feux sont-ils plutôt diurnes ou nocturnes ? & Heure, date \\
+        Quelle part des feux chaque satellite voit-il ? & Satellite, date, zone \\
+        Quelle est la part des détections fiables ? & Satellite, confiance \\
+        L'indice de danger annonce-t-il ce qui se produit ? & Date cible, date d'émission, zone \\
+        Jusqu'où un feu peut-il s'étendre si le vent se renforce ? & Scénario, modèle, zone, date \\
+        Quelles variables expliquent l'extension simulée ? & Scénario, modèle \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conception du modèle décisionnel}
+
+\subsection{Identification des dimensions}
+
+Six dimensions ont été retenues, conformément aux axes d'analyse :
+\begin{itemize}
+    \item \textbf{D\_DATE} : calendrier du 1\textsuperscript{er} janvier 2024 au 31 décembre 2030 (année, trimestre, mois, semaine ISO, jour) ;
+    \item \textbf{D\_ZONE} : les six zones d'analyse, avec leur point météorologique et leur emprise ;
+    \item \textbf{D\_HEURE} : les 24 heures UTC regroupées en tranches (nuit, matin, après-midi, soirée, en heure locale) ;
+    \item \textbf{D\_SATELLITE} : les trois plateformes qui portent l'instrument VIIRS (Suomi NPP, NOAA-20, NOAA-21) ;
+    \item \textbf{D\_SCENARIO} : les cinq scénarios météorologiques de simulation ;
+    \item \textbf{D\_MODELE} : le modèle de propagation, avec sa version de code, l'empreinte de ses poids et ses seuils.
+\end{itemize}
+
+L'origine d'une ligne (archive ou temps réel) n'est pas une dimension : elle se lit dans le lot de chargement, auquel chaque fait est rattaché. Ce choix évite une dimension qui ne servirait qu'au contrôle technique.
+
+\subsection{Identification des tables de faits}
+
+Trois processus métier sont mesurés, chacun par une table de faits :
+\begin{itemize}
+    \item \textbf{F\_DETECTION} : une ligne par détection satellitaire (grain : un pixel vu par un satellite à un instant) ;
+    \item \textbf{F\_METEO\_JOUR} : une ligne par zone et par jour (grain : jour-zone), qui porte aussi l'indice de danger du jour ;
+    \item \textbf{F\_SIMULATION\_PAS} : une ligne par exécution de simulation et par jour simulé (grain : exécution et pas).
+\end{itemize}
+
+Trois tables complètent ce socle. \textbf{F\_SIMULATION\_SHAP} conserve, pour chaque exécution, la contribution de chaque variable météorologique à la surface simulée. \textbf{F\_PREVISION\_IDF} archive chaque prévision de danger : son grain est une zone, un jour cible et un jour d'émission. Cette table est bitemporelle, car elle distingue le jour sur lequel porte la prévision du jour où elle a été émise. On peut ainsi retrouver ce que l'indice annonçait sept jours avant un feu, puis le comparer à ce que les satellites ont observé. Enfin, \textbf{F\_GARDE\_FOU} garde une ligne par jour de calcul avec le biais mesuré de l'indice et la décision de le corriger ou non. Ces deux dernières tables portent la boucle de vérification présentée au chapitre~\ref{chap:innovation}.
+
+\subsection{Définition des indicateurs de performance (KPI)}
+
+Conformément à l'exigence de l'encadrante, les indicateurs ne sont pas seulement calculés dans des vues : leurs mesures élémentaires sont stockées dans les tables de faits, où elles sont écrites par Talend. Les vues et les mesures DAX ne font ensuite que des sommes, des moyennes et des rapports de ces mesures. Le tableau~\ref{tab:mesures} liste les mesures de chaque table de faits.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Mesures stockées dans les tables de faits.}
+    \label{tab:mesures}
+    \begin{tabularx}{\linewidth}{@{}P{0.21\linewidth}X@{}}
+        \toprule
+        \textbf{Table} & \textbf{Mesures} \\
+        \midrule
+        F\ub{}DETECTION & nombre\ub{}detection, est\ub{}retenue, frp\ub{}mw, frp\ub{}retenue\ub{}mw, est\ub{}confiance\ub{}elevee, est\ub{}saturee, est\ub{}nuit, surface\ub{}pixel\ub{}km2, densite\ub{}frp\ub{}mw\ub{}km2, ecart\ub{}ti4\ub{}ti5\ub{}k \\
+        F\ub{}METEO\ub{}JOUR & tmax\ub{}c, tmin\ub{}c, humidite\ub{}min\ub{}pct, pluie\ub{}mm, vent\ub{}max\ub{}kmh, amplitude\ub{}thermique\ub{}c, ind\ub{}chaleur, ind\ub{}air\ub{}sec, ind\ub{}vent\ub{}fort, ind\ub{}sans\ub{}pluie, score\ub{}vigilance, est\ub{}risque\ub{}eleve, vpd\ub{}hpa, indice\ub{}hdw, jours\ub{}secs\ub{}consecutifs, probabilite\ub{}feu, contribution\ub{}principale \\
+        F\ub{}PREVISION\ub{}IDF & probabilite\ub{}feu, correction\ub{}logit, probabilite\ub{}corrigee, ainsi que la météo prévue (tmax\ub{}c, humidite\ub{}min\ub{}pct, vent\ub{}max\ub{}kmh) \\
+        F\ub{}GARDE\ub{}FOU & nb\ub{}previsions, probabilite\ub{}moy, frequence\ub{}obs, biais, z\ub{}biais, correction\ub{}logit \\
+        F\ub{}SIMULATION\ub{}PAS & surface\ub{}simulee\ub{}ha, increment\ub{}ha, surface\ub{}depuis\ub{}depart\ub{}ha, nb\ub{}cellules\ub{}actives, perimetre\ub{}km, distance\ub{}max\ub{}km, taux\ub{}croissance\ub{}pct, facteur\ub{}croissance, surface\ub{}km2, vitesse\ub{}propagation\ub{}ha\ub{}j, indice\ub{}forme, est\ub{}eteint \\
+        F\ub{}SIMULATION\ub{}SHAP & shap\ub{}ha, abs\ub{}shap\ub{}ha, valeur\ub{}base\ub{}ha, rang \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Plusieurs mesures sont des indicateurs binaires (0 ou 1) : on compte en sommant. La somme de est\_retenue donne par exemple le nombre de feux de végétation retenus, et la somme de est\_nuit le nombre de détections nocturnes. Cette forme additive rend les agrégations sûres quel que soit l'axe d'analyse. Les indicateurs du tableau de bord sont construits à partir de ces mesures ; ils sont classés par famille dans la section~\ref{sec:kpi}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Préparation et qualité des données}
+
+\subsection{Analyse de la qualité des données sources}
+
+La qualité des sources a été évaluée sur cinq critères avant toute transformation. Le tableau~\ref{tab:qualite-sources} présente les résultats mesurés sur les données chargées en zone de transit.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Évaluation de la qualité des sources (zone de transit, au 26 décembre 2026).}
+    \label{tab:qualite-sources}
+    \begin{tabularx}{\linewidth}{@{}P{0.15\linewidth}XX@{}}
+        \toprule
+        \textbf{Critère} & \textbf{Détections VIIRS} & \textbf{Météo Open-Meteo} \\
+        \midrule
+        Volume & 17\,024 détections : 15\,963 d'archive et 1\,061 en temps quasi réel ; Suomi NPP 5\,211, NOAA-20 6\,113, NOAA-21 5\,700 & 6\,588 lignes jour-zone \\
+        Complétude & Attribut \texttt{type} absent des 1\,061 lignes du flux temps réel & Aucune valeur vide : les jours incomplets sont écartés dès la collecte \\
+        Unicité & Aucun doublon sur la clé naturelle (satellite, date, heure, latitude, longitude) & Une ligne par zone et par jour \\
+        Exactitude & 2\,203 points hors du territoire tunisien & Résidu de calcul sur la pluie prévue (cumul de -0,10 mm), ramené à zéro \\
+        Pertinence & 3\,224 détections de sources fixes et 51 points en mer ou hors terre & Prévisions distinguées des observations par le statut \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Identification des anomalies et des données manquantes}
+
+L'analyse a révélé six anomalies, chacune traitée par une règle explicite :
+\begin{itemize}
+    \item \textbf{sources fixes} : torchères et sites industriels produisent des détections répétées au même endroit, que la NASA signale par le type 2 dans l'archive (3\,224 détections) ;
+    \item \textbf{type absent en temps réel} : le flux temps réel ne fournit pas l'attribut \texttt{type}, si bien que les sources fixes s'y mêlent aux feux de végétation ;
+    \item \textbf{points hors du pays} : le rectangle d'étude déborde sur l'Algérie et sur la mer (2\,203 détections) ;
+    \item \textbf{chevauchement des collectes} : une même détection est reçue plusieurs fois, puisque la fenêtre de collecte du temps réel couvre quatorze jours et que la chaîne passe toutes les heures ;
+    \item \textbf{jours météorologiques incomplets} : le jour courant et certains jours récents n'ont pas encore leurs sept variables ;
+    \item \textbf{valeurs météorologiques impossibles} : le modèle de prévision publie parfois un cumul de pluie très légèrement négatif, qui est un résidu de calcul.
+\end{itemize}
+
+Une dernière particularité n'est pas une erreur mais doit être connue de l'analyste : 1\,754 détections ont un canal I4 saturé (température de brillance d'au moins 367~K). Elles sont conservées et signalées par la mesure est\_saturee.
+
+\subsection{Nettoyage et préparation des données}
+
+Les règles de nettoyage sont toutes exécutées dans Talend, par les tMap des jobs et par la routine Java \texttt{FireRoutines}. Les plus importantes sont présentées dans le tableau~\ref{tab:regles}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Principales règles de nettoyage et de transformation.}
+    \label{tab:regles}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}X@{}}
+        \toprule
+        \textbf{Règle} & \textbf{Traitement dans Talend} \\
+        \midrule
+        Typage et validation des détections & Conversion des textes en nombres et en dates ; coordonnées dans le rectangle d'étude, date et heure valides, confiance, température et puissance cohérentes. La ligne invalide part dans \texttt{ops.rejet} avec sa cause \\
+        Unicité & Clé naturelle = satellite, date et heure, latitude, longitude. Fusion par clé dans les fichiers d'atterrissage, puis \texttt{tUniqRow} dans le job J2 \\
+        Rattachement spatial & Zone dont le point météorologique est le plus proche du point détecté \\
+        R9, sources fixes déduites & Un emplacement signalé en type 2 sur au moins dix jours distincts devient une source fixe connue. Toute détection du temps réel située à moins de 1~km est reclassée en source fixe \\
+        R12, appartenance au pays & Test du point dans le contour officiel, par lancer de rayon, en Java \\
+        Détection retenue & est\ub{}retenue vaut 1 si le type final est un feu de végétation (0) ou non renseigné (9) et si le point est dans le pays \\
+        Qualité météo & Zone connue, date valide, sept variables présentes, températures et humidités cohérentes, pluie et vent positifs, direction entre 0 et 360 degrés. Un résidu de pluie compris entre -1 et 0~mm est ramené à zéro à la collecte \\
+        Complétude météo & Les jours sans les sept variables ne sont pas collectés ; la réanalyse remplace la donnée récente dès qu'elle est publiée \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ces règles retiennent 11\,253 feux de végétation sur les 17\,024 détections brutes, soit 66~\%. La figure~\ref{fig:devenir} montre le devenir de l'ensemble des détections. La règle R9 reconnaît 293 détections du temps réel comme des sources fixes, à partir de 97 emplacements appris sur l'archive.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{modele/devenir_detections.png}
+    \caption{Devenir des 17\,024 détections brutes après application des règles de qualité.}
+    \label{fig:devenir}
+\end{figure}
+
+Une détection écartée n'est pas supprimée : elle reste dans la table de faits avec est\_retenue à 0, ce qui permet de justifier chaque chiffre et de réviser une règle sans recharger les sources. Seules les lignes illisibles ou incohérentes sont rejetées. Au 26 décembre 2026, la table des rejets de la production est vide. Un cas a toutefois été rencontré pendant le projet : deux lignes de prévision dont le cumul de pluie valait -0,10 mm, simple résidu de calcul du modèle météorologique, étaient rejetées (cause « précipitation ou vent négatif »), ce qui privait deux zones de prévision pour un jour. Ce résidu est désormais ramené à zéro à la collecte.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conception des data marts}
+
+\subsection{Modélisation dimensionnelle}
+
+Trois data marts correspondent aux trois processus métier : le data mart \emph{Détections} (activité des feux), le data mart \emph{Danger} (météo quotidienne, indice de danger et sa vérification) et le data mart \emph{Simulation} (propagation et explications). Chacun suit un schéma en étoile autour de sa table de faits principale. Le schéma en étoile a été préféré au schéma en flocon pour deux raisons liées au projet : les dimensions sont petites (2\,557 lignes au plus), donc leur normalisation ne ferait gagner aucune place, et Power BI exploite directement un modèle en étoile, sans jointure en cascade~\cite{kimball2013toolkit}.
+
+\subsection{Conception des tables de dimensions}
+
+Le tableau~\ref{tab:dimensions} décrit les dimensions, leur volume et leurs principaux attributs. Chaque dimension possède une clé de substitution. La clé de D\_DATE est un entier au format AAAAMMJJ, lisible et ordonné.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Tables de dimensions (au 26 décembre 2026).}
+    \label{tab:dimensions}
+    \begin{tabularx}{\linewidth}{@{}P{0.17\linewidth}P{0.09\linewidth}X@{}}
+        \toprule
+        \textbf{Dimension} & \textbf{Lignes} & \textbf{Attributs principaux} \\
+        \midrule
+        D\ub{}DATE & 2\,557 & date\ub{}key (AAAAMMJJ), date\ub{}jour, annee, trimestre, mois, nom\ub{}mois, jour\ub{}mois, jour\ub{}semaine\ub{}iso, semaine\ub{}iso, annee\ub{}iso \\
+        D\ub{}ZONE & 6 & zone\ub{}key, zone\ub{}code, libelle, emprise (ouest, sud, est, nord), latitude\ub{}meteo, longitude\ub{}meteo, version\ub{}grille \\
+        D\ub{}HEURE & 24 & heure\ub{}key, heure\ub{}utc, libelle, tranche \\
+        D\ub{}SATELLITE & 3 & satellite\ub{}key, satellite\ub{}code (N, N20, N21), nom, instrument, resolution\ub{}nominale\ub{}m \\
+        D\ub{}SCENARIO & 5 & scenario\ub{}key, scenario\ub{}code, libelle, description, meteo\ub{}mode, parametres\ub{}json \\
+        D\ub{}MODELE & 1 & modele\ub{}key, modele\ub{}code, nom, mode\ub{}execution, git\ub{}commit, poids\ub{}sha256, taille\ub{}cellule\ub{}km, seuil\ub{}surface, unite\ub{}pas \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La dimension D\_SATELLITE illustre l'intérêt du modèle dimensionnel. Lors du passage à trois satellites, il a suffi d'y ajouter deux lignes : la table de faits et ses clés n'ont pas changé.
+
+\subsection{Conception des tables de faits}
+
+Chaque table de faits contient des clés vers les dimensions, des attributs descriptifs du fait (dimensions dégénérées, comme la clé naturelle de la détection ou le code de confiance), des mesures et des attributs de traçabilité (lot de chargement, fichier source, date de collecte). Le tableau~\ref{tab:faits} les résume.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Tables de faits (au 26 décembre 2026).}
+    \label{tab:faits}
+    \begin{tabularx}{\linewidth}{@{}P{0.21\linewidth}P{0.08\linewidth}P{0.3\linewidth}X@{}}
+        \toprule
+        \textbf{Table} & \textbf{Lignes} & \textbf{Clés étrangères} & \textbf{Unicité et traçabilité} \\
+        \midrule
+        F\ub{}DETECTION & 17\,024 & date, heure, zone, satellite & Clé naturelle unique ; lot\ub{}id, fichier\ub{}brut\ub{}uri, collecte\ub{}utc \\
+        F\ub{}METEO\ub{}JOUR & 6\,588 & date, zone & Unique par zone et date ; lot\ub{}id, statut\ub{}meteo, modele\ub{}meteo \\
+        F\ub{}PREVISION\ub{}IDF & 49\,158 & date cible, zone & Unique par zone, date cible et date d'émission ; origine, enregistre\ub{}le \\
+        F\ub{}GARDE\ub{}FOU & 1 & aucune (clé : date de calcul) & Fenêtre de calcul, calcule\ub{}le \\
+        F\ub{}SIMULATION\ub{}PAS & 136 & date de référence, date du pas, zone de départ, scénario, modèle & Unique par exécution et pas ; lot\ub{}id, geojson\ub{}uri \\
+        F\ub{}SIMULATION\ub{}SHAP & 119 & scénario, modèle & Rattachée à l'exécution ; lot\ub{}id \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La table F\_PREVISION\_IDF distingue deux origines. Les prévisions \emph{opérationnelles} sont écrites par la chaîne le jour de leur émission : 48 lignes le 26 décembre 2026, soit six zones et huit échéances (de J à J+7). Les prévisions \emph{reconstituées} (49\,110 lignes) ont été recalculées a posteriori avec les prévisions météorologiques émises à l'époque, pour disposer d'un historique de vérification dès la mise en service. La table F\_GARDE\_FOU reçoit une ligne par jour de calcul  ; mise en service le 26 décembre 2026, elle n'en compte encore qu'une.
+
+\subsection{Définition des relations entre les tables}
+
+La figure~\ref{fig:constellation} présente le modèle en constellation. Toutes les relations vont d'une dimension (côté 1) vers une table de faits (côté plusieurs) et sont garanties par des clés étrangères dans PostgreSQL. D\_DATE et D\_ZONE sont partagées par les détections, la météo, les prévisions et les simulations ; D\_HEURE et D\_SATELLITE ne concernent que les détections ; D\_SCENARIO et D\_MODELE ne concernent que les simulations. F\_SIMULATION\_PAS référence deux fois D\_DATE, pour la date du départ de feu et pour la date du jour simulé. F\_GARDE\_FOU, qui n'a pas de clé étrangère, n'apparaît pas sur le schéma.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{modele/constellation.png}
+    \caption{Schéma en constellation de l'entrepôt : dimensions, tables de faits et clés.}
+    \label{fig:constellation}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conception de l'architecture globale de l'entrepôt de données}
+\label{sec:architecture}
+
+\subsection{Architecture décisionnelle ascendante (Bottom-Up)}
+
+L'entrepôt a été construit selon l'approche ascendante de Kimball~\cite{kimball2013toolkit} : chaque data mart a été livré et validé avant le suivant. Le tableau~\ref{tab:approches} justifie ce choix face à l'approche descendante d'Inmon~\cite{inmon2005building}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Approche ascendante et approche descendante appliquées au projet.}
+    \label{tab:approches}
+    \begin{tabularx}{\linewidth}{@{}P{0.2\linewidth}XX@{}}
+        \toprule
+        \textbf{Critère} & \textbf{Ascendante (Kimball)} & \textbf{Descendante (Inmon)} \\
+        \midrule
+        Point de départ & Un processus métier, livré comme un data mart & Un modèle d'entreprise normalisé, complet avant toute restitution \\
+        Premier résultat visible & Dès le premier data mart livré & Après la modélisation de l'ensemble \\
+        Cohérence d'ensemble & Assurée par les dimensions conformes & Assurée par le modèle central \\
+        Évolution & Ajout d'un data mart ou d'une table de faits sans refonte & Révision du modèle central \\
+        Adéquation au projet & Forte : binôme, sprints courts, besoins qui évoluent & Faible : effort initial trop élevé pour trois processus \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+L'ordre de construction a suivi les dépendances. Le data mart \emph{Détections} a été réalisé en premier, car il fonde la cible de l'indice de danger. Le data mart \emph{Danger} a suivi. Le data mart \emph{Simulation}, qui dépend des deux autres pour choisir les départs de feu et la météo observée, a été réalisé ensuite. Les tables de vérification F\_PREVISION\_IDF et F\_GARDE\_FOU ont été ajoutées en dernier au data mart \emph{Danger}, sans modifier les tables existantes : c'est l'avantage attendu de l'approche ascendante.
+
+\subsection{Intégration des data marts dans l'entrepôt global}
+
+L'intégration repose sur les dimensions conformes : D\_DATE et D\_ZONE ont la même définition et les mêmes clés dans les trois data marts. Une même requête peut ainsi joindre les détections d'un jour-zone à sa météo et à son indice de danger. C'est ce que fait la vue \texttt{dwh.v\_jour\_zone}, qui agrège les détections retenues par date et par zone avant de les joindre à la météo. La vue \texttt{dwh.v\_danger\_jour} y ajoute la fréquence habituelle de feu du mois et la prévision en vigueur : elle réunit en une ligne par zone et par jour ce dont le décideur a besoin.
+
+\subsection{Présentation du schéma global de l'entrepôt de données}
+
+L'entrepôt est organisé en trois schémas PostgreSQL, présentés dans la figure~\ref{fig:schemas} :
+\begin{itemize}
+    \item \texttt{stg}, la zone de transit, reçoit une copie fidèle des fichiers sources. Toutes les colonnes y sont en texte, si bien qu'aucune ligne ne peut être refusée à l'entrée ;
+    \item \texttt{dwh} contient les dimensions, les tables de faits et les 25 vues de restitution ;
+    \item \texttt{ops} pilote la chaîne : lots de chargement, lignes rejetées avec leur cause, contrôles croisés et exécutions de simulation.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{modele/couches_entrepot.png}
+    \caption{Schéma global de l'entrepôt : sources, zone de transit, data marts, vues et pilotage.}
+    \label{fig:schemas}
+\end{figure}
+
+La restitution lit les faits à travers les vues \texttt{dwh.v\_*} ; seules les dimensions date et zone et la table des rejets sont lues directement. Cette couche isole le tableau de bord du modèle physique : celui-ci peut évoluer sans casser les rapports tant que les vues gardent leurs colonnes. En production, l'entrepôt est hébergé sur Neon, service PostgreSQL managé ; une base de test locale, dans un conteneur Docker, reçoit les mêmes scripts et les mêmes jobs.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Réalisation du processus ETL}
+
+\subsection{Présentation des outils et composants utilisés}
+
+La chaîne comporte dix jobs Talend. Le tableau~\ref{tab:jobs} présente le rôle de chacun et les composants qu'il utilise.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Jobs Talend et composants utilisés.}
+    \label{tab:jobs}
+    \begin{tabularx}{\linewidth}{@{}P{0.19\linewidth}X>{\raggedright\arraybackslash}P{0.33\linewidth}@{}}
+        \toprule
+        \textbf{Job} & \textbf{Rôle} & \textbf{Composants} \\
+        \midrule
+        J0\ub{}nasa\ub{}nrt & Interroger l'API FIRMS pour les trois satellites (fenêtre glissante de 14 jours) et publier les détections & tJava \\
+        J0\ub{}meteo & Interroger l'API Open-Meteo pour les six zones (réanalyse, jours récents, prévision à sept jours) et publier les journées & tJava \\
+        J0\ub{}kafka\ub{}fichiers & Consommer les deux sujets Kafka et fusionner les messages dans les fichiers d'atterrissage & tJava \\
+        J1\ub{}charger\ub{}stg & Charger les fichiers en zone de transit et enregistrer les lots & tFileList, tFileInputDelimited (2), tMap (2), tPostgresqlOutput (2), tPostgresqlRow (3) \\
+        J2\ub{}f\ub{}detection & Nettoyer, dédoublonner, appliquer R9 et R12, calculer les mesures, charger F\ub{}DETECTION & tPostgresqlInput (3), tMap (3), tUniqRow, tPostgresqlOutput (4), tPostgresqlRow (2) \\
+        J3\ub{}f\ub{}meteo\ub{}jour & Valider la météo, calculer les indicateurs et l'indice de danger, charger F\ub{}METEO\ub{}JOUR & tPostgresqlInput (2), tMap (2), tPostgresqlOutput (3), tPostgresqlRow (2) \\
+        J4\ub{}regles & Charger le contour, contrôler en SQL les règles Java, lancer la boucle de vérification & tPostgresqlRow (4) \\
+        J5\ub{}simulation & Charger les dimensions et les faits de simulation & tPostgresqlInput (2), tMap (2), tPostgresqlOutput (3), tPostgresqlRow (2) \\
+        J\ub{}PIPELINE & Orchestrer J1 à J5 & tRunJob (5) \\
+        J\ub{}TEMPS\ub{}REEL & Enchaîner les trois jobs J0 puis J\ub{}PIPELINE & tRunJob (4) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Deux routines Java regroupent le code commun. \texttt{FireRoutines} est appelée depuis les tMap : conversions sûres, validations, règles R9 et R12, indicateurs météorologiques, indice de danger et mesures de simulation. \texttt{FireFlux} porte les échanges avec Apache Kafka~\cite{kreps2011kafka}. Talend Open Studio ne fournit pas de composant Kafka dans son édition gratuite : le client Java officiel (kafka-clients 3.9.0) est donc appelé depuis les composants tJava, par l'intermédiaire de cette routine. Les paramètres (dossiers, connexion à la base) sont portés par un groupe de contextes, ce qui permet d'exécuter les mêmes jobs sur le poste, sur la base de test et en production.
+
+Le code des composants tJava et des routines est versionné dans le dépôt. Le script \texttt{etl/construire.py} reporte ce code dans les jobs, recompile les classes et met à jour l'exécutable : la chaîne peut être reconstruite sans ouvrir Talend Studio.
+
+La figure~\ref{fig:chaine-talend} présente l'enchaînement complet. Un passage dure environ 1 minute 15.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{modele/chaine_talend.png}
+    \caption{Enchaînement des jobs Talend : collecte par Kafka (J\_TEMPS\_REEL) puis alimentation de l'entrepôt (J\_PIPELINE).}
+    \label{fig:chaine-talend}
+\end{figure}
+
+\subsection{Extraction des données}
+
+L'extraction se fait en trois temps : appel des API, passage par Kafka, puis chargement des fichiers d'atterrissage en zone de transit.
+
+\textbf{Appel des API.} Le job J0\_nasa\_nrt interroge l'API FIRMS pour les trois produits temps réel (Suomi NPP, NOAA-20, NOAA-21), par blocs de cinq jours sur une fenêtre glissante de quatorze jours. Une exécution manquée est ainsi rattrapée par la suivante. Chaque appel est tenté trois fois, et le job ne modifie rien si aucune réponse n'est valable. La clé de l'API est lue dans une variable d'environnement et n'est jamais écrite dans le code. Le job J0\_meteo interroge Open-Meteo pour chaque zone : l'archive ERA5 pour les jours qui manquent encore, puis le modèle ECMWF IFS pour les dix derniers jours et les sept jours à venir. Les jours incomplets sont ignorés, et une journée de réanalyse n'est jamais remplacée par une donnée moins fiable.
+
+\textbf{Passage par Kafka.} Les deux jobs publient leurs résultats dans deux sujets, \texttt{firewatch.detections} et \texttt{firewatch.meteo}. Chaque message porte une clé naturelle (satellite, date, heure et position pour une détection ; zone et date pour une journée météo). Le producteur est idempotent et attend l'accusé de réception du courtier : un message n'est compté que s'il est écrit. Le job J0\_kafka\_fichiers se réduit à un composant tJava. Il consomme les deux sujets au sein du groupe de consommateurs \texttt{firewatch-atterrissage}, lit en un micro-lot tous les messages présents, les fusionne dans les fichiers d'atterrissage, puis valide ses décalages seulement après l'écriture des fichiers. Si le job échoue avant, les messages sont relus au passage suivant. Cette lecture « au moins une fois », combinée à la fusion par clé naturelle, garantit qu'aucun message n'est perdu et qu'aucun doublon n'est créé. Le tableau~\ref{tab:kafka} résume ces réglages.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Réglages du flux Kafka dans la routine FireFlux.}
+    \label{tab:kafka}
+    \begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}X@{}}
+        \toprule
+        \textbf{Élément} & \textbf{Réglage et raison} \\
+        \midrule
+        Sujets & \texttt{firewatch.detections} et \texttt{firewatch.meteo}, une partition chacun : l'ordre des messages est conservé \\
+        Rétention & Sept jours, soit moins que la fenêtre de rattrapage de quatorze jours des API \\
+        Producteur & Idempotent, accusé de réception exigé (acks=all) \\
+        Consommateur & Groupe \texttt{firewatch-atterrissage}, validation manuelle des décalages après écriture des fichiers \\
+        Fusion & Par clé naturelle : la version la plus récente d'une ligne remplace la précédente, rien n'est effacé \\
+        Écriture des fichiers & Fichier temporaire puis remplacement atomique : un fichier n'est jamais à moitié écrit \\
+        Mode direct de secours & Si aucun courtier n'est configuré ou joignable, les jobs J0 fusionnent directement leurs lignes dans les fichiers \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le mode direct de secours répond à une exigence de continuité : la chaîne ne doit pas s'arrêter parce que le courtier est indisponible. Le résultat dans les fichiers est le même, puisque la fusion par clé est appliquée dans les deux cas. Le déploiement du courtier (conteneur Docker en local et dans l'automatisation) est présenté au chapitre~\ref{chap:innovation}.
+
+\textbf{Chargement en zone de transit.} Le job J1 parcourt le dossier des détections avec tFileList et charge chaque fichier dans \texttt{stg.nasa\_detection\_brut}, puis charge le fichier météo dans \texttt{stg.meteo\_jour\_brut}. Les lignes d'un fichier déjà chargé sont d'abord supprimées, ce qui rend le chargement rejouable. Un lot par fichier est ensuite enregistré dans \texttt{ops.lot} avec le nombre de lignes lues et chargées. La figure~\ref{fig:job-j1} montre ce job.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{talend/J1_charger_stg.png}
+    \caption{Job J1\_charger\_stg : chargement des fichiers d'atterrissage en zone de transit.}
+    \label{fig:job-j1}
+\end{figure}
+
+\subsection{Transformation et nettoyage des données}
+
+Le job J2 est le cœur du nettoyage des détections. Il lit la zone de transit en plaçant l'archive avant le temps réel : la règle R9 apprend ainsi les sources fixes sur l'archive, puis les reconnaît dans le flux temps réel. Le premier tMap valide la ligne et calcule les variables intermédiaires (clé naturelle, type final après R9, appartenance au pays par R12, décision de retenue). Sa sortie principale ne reçoit que les lignes valides ; les autres partent vers \texttt{ops.rejet} avec leur cause. Le composant tUniqRow élimine ensuite les doublons sur la clé naturelle. Le dernier tMap rattache les clés des dimensions zone et satellite par deux recherches. La figure~\ref{fig:job-j2} présente le job.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{talend/J2_f_detection.png}
+    \caption{Job J2\_f\_detection : nettoyage des détections, calcul des mesures et chargement.}
+    \label{fig:job-j2}
+\end{figure}
+
+La figure~\ref{fig:tmap-j2} montre le premier tMap : à gauche le flux lu en zone de transit, au centre les variables, à droite la sortie des lignes valides (filtrée par l'absence de cause de rejet) et la sortie des rejets.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{talend/J2_f_detection_tMap_1.png}
+    \caption{Premier tMap du job J2 : validation de la ligne et aiguillage vers les faits ou vers les rejets.}
+    \label{fig:tmap-j2}
+\end{figure}
+
+Les expressions du tMap appellent la routine. Par exemple, les variables de type final, d'appartenance au pays et de retenue, puis la mesure de densité de puissance, s'écrivent ainsi :
+
+\begin{lstlisting}[language=Java]
+Var.typeFinal = Var.cause == null
+    ? FireRoutines.typeAvecR9(FireRoutines.typePoint(row1.type),
+                              Var.lat, Var.lon, row1.acq_date, Var.nk)
+    : null;
+Var.pays = Var.cause == null
+    ? FireRoutines.dansPays(Var.lat, Var.lon, context.dossier_geo) : null;
+Var.retenue = Var.cause == null
+    ? FireRoutines.estRetenue(Var.typeFinal, Var.pays) : null;
+densite_frp_mw_km2 = FireRoutines.ratio(FireRoutines.dec(row1.frp),
+    FireRoutines.produit(FireRoutines.dec(row1.scan), FireRoutines.dec(row1.track)));
+\end{lstlisting}
+
+Le job J3 applique la même démarche à la météo. La routine \texttt{validerMeteo} applique la règle de qualité : zone connue, date valide, sept variables présentes, température minimale inférieure à la maximale, humidité minimale inférieure à la moyenne, pluie et vent positifs, direction du vent entre 0 et 360 degrés. Le job lit la zone de transit triée par zone puis par date, ce qui permet de compter les jours consécutifs sans pluie. Son tMap calcule les quatre indicateurs de vigilance (chaleur, air sec, vent fort, absence de pluie), leur score, le déficit de pression de vapeur, l'indice HDW~\cite{srock2018hdw} et l'indice de danger FireWatch avec sa classe et son facteur principal. Le calcul de l'indice est présenté au chapitre~\ref{chap:innovation}.
+
+\subsection{Chargement des dimensions}
+
+Les dimensions stables sont créées par les scripts SQL d'initialisation : D\_DATE est générée pour toute la période de 2024 à 2030, D\_HEURE contient les 24 heures, D\_ZONE les six zones de la grille d'analyse et D\_SATELLITE les trois plateformes. Ces scripts sont rejouables : une ligne déjà présente n'est pas insérée une seconde fois.
+
+Les dimensions D\_SCENARIO et D\_MODELE sont alimentées par le job J5 à partir des fichiers produits par la simulation. Une ligne existante est mise à jour, une ligne nouvelle est insérée. Une nouvelle version du modèle est ainsi tracée par son empreinte de poids et sa version de code.
+
+Dans les jobs J2, J3 et J5, les clés de substitution sont obtenues par des recherches du tMap sur les dimensions. Dans J2, une détection dont la zone ou le satellite est inconnu n'est pas chargée : elle est dirigée vers \texttt{ops.rejet} avec la cause « zone ou satellite inconnu ».
+
+\subsection{Chargement des tables de faits}
+
+Les tables de faits sont chargées par tPostgresqlOutput à la fin des jobs J2, J3 et J5, après le calcul des mesures. Le chargement est rejouable : chaque exécution recharge la zone de transit puis reconstruit les faits. Une période manquante est ainsi rattrapée sans intervention, et une règle corrigée s'applique à tout l'historique dès le passage suivant. Ce choix est adapté au volume du projet (17\,024 détections) ; un chargement incrémental deviendrait préférable pour un volume très supérieur.
+
+Le job J4 contrôle ensuite les règles exécutées en Java en les recalculant en SQL, de façon indépendante. La règle R12 est par exemple recalculée par un lancer de rayon écrit en SQL à partir des arêtes du contour. Le tableau~\ref{tab:controles} donne le résultat du dernier passage : aucun écart sur les trois contrôles. Si un contrôle présentait un écart supérieur à 0,1~\% des lignes, le job s'arrêterait en erreur.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Contrôles croisés Java / SQL (passage du 26 décembre 2026).}
+    \label{tab:controles}
+    \begin{tabularx}{\linewidth}{@{}X>{\raggedright\arraybackslash}P{0.13\linewidth}P{0.13\linewidth}P{0.15\linewidth}@{}}
+        \toprule
+        \textbf{Contrôle} & \textbf{Lignes} & \textbf{Écarts} & \textbf{Statut} \\
+        \midrule
+        Mesure est\ub{}retenue : tMap / règle SQL & 17\,024 & 0 & Conforme \\
+        R12 contour du pays : Java (J2) / SQL & 17\,024 & 0 & Conforme \\
+        R9 sources fixes : Java (J2) / SQL & 1\,061 & 0 & Conforme \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le contrôle de R9 porte sur les 1\,061 détections concernées par la règle, c'est-à-dire celles dont le type n'était pas renseigné à la collecte. Le job J4 appelle enfin la fonction \texttt{dwh.fn\_boucle\_verification}, qui charge les deux tables de vérification : elle archive dans F\_PREVISION\_IDF les prévisions émises le jour même, mesure le biais des prévisions arrivées à échéance et écrit la décision du jour dans F\_GARDE\_FOU.
+
+Le job J\_PIPELINE enchaîne J1 à J5 par des composants tRunJob qui transmettent le contexte, comme le montre la figure~\ref{fig:job-pipeline}. Chaque job n'est lancé que si le précédent a réussi.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{talend/J_PIPELINE.png}
+    \caption{Job d'orchestration J\_PIPELINE : cinq tRunJob enchaînés.}
+    \label{fig:job-pipeline}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Modélisation et analyse des indicateurs décisionnels par famille de KPI}
+\label{sec:kpi}
+
+Les indicateurs sont répartis en trois familles selon le niveau de décision qu'ils servent. Chaque indicateur est calculé à partir des mesures des tables de faits, à travers une vue SQL, puis exposé dans Power BI par une mesure DAX. Les valeurs données sont celles du 26 décembre 2026.
+
+\subsection{KPI stratégiques}
+
+Les indicateurs stratégiques éclairent les décisions de saison : allocation des moyens et priorités de prévention entre zones. Ils sont présentés dans le tableau~\ref{tab:kpi-strat}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{KPI stratégiques.}
+    \label{tab:kpi-strat}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}XP{0.19\linewidth}P{0.21\linewidth}@{}}
+        \toprule
+        \textbf{Indicateur} & \textbf{Calcul} & \textbf{Source} & \textbf{Valeur} \\
+        \midrule
+        Feux détectés de l'année & Somme de est\ub{}retenue depuis le 1\textsuperscript{er} janvier, comparée à la même période de l'année précédente & F\ub{}DETECTION & 6\,829 en 2026 contre 3\,132 en 2025 \\
+        Puissance radiative cumulée & Somme de frp\ub{}retenue\ub{}mw & F\ub{}DETECTION & 181\,624 MW depuis 2024 \\
+        Jours-zone avec feu & Nombre de jours-zone ayant au moins une détection retenue & v\ub{}jour\ub{}zone & 1\,604 depuis 2024, dont 635 en 2026 \\
+        Jours-zone en danger élevé & Nombre de jours-zone de classe élevé ou très élevé & F\ub{}METEO\ub{}JOUR & 735 en 2026 \\
+        Part de la zone la plus touchée & Détections de la zone / détections totales & v\ub{}detection\ub{}retenue & N5 Bizerte : 33 \% \\
+        Apport de chaque satellite & Jours-zone avec feu vus par le satellite / total & v\ub{}jour\ub{}zone\ub{}satellite & De 57 à 66 \% \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+L'analyse de cette famille conduit à deux constats. Le nombre de détections retenues a plus que doublé entre 2025 et 2026, ce qui appelle un réexamen des moyens pour la saison suivante. Deux zones, Bizerte et Jendouba sud, concentrent 58~\% des détections : elles sont prioritaires pour la prévention.
+
+\subsection{KPI opérationnels}
+
+Les indicateurs opérationnels servent les décisions du jour et de la semaine : où renforcer la surveillance, comment réagir à un feu en cours. Le tableau~\ref{tab:kpi-oper} les détaille.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{KPI opérationnels.}
+    \label{tab:kpi-oper}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}XP{0.19\linewidth}P{0.21\linewidth}@{}}
+        \toprule
+        \textbf{Indicateur} & \textbf{Calcul} & \textbf{Source} & \textbf{Valeur} \\
+        \midrule
+        Probabilité de feu par zone & Probabilité de décision, de J à J+7 & v\ub{}danger\ub{}jour & Maximum du jour : 14 \% (N3) \\
+        Zones à mobiliser & Zones dont la probabilité atteint le seuil d'alerte choisi & v\ub{}danger\ub{}jour & 0 au seuil de 30 \% \\
+        Classe et facteur principal & Classe de danger et variable qui pèse le plus & F\ub{}METEO\ub{}JOUR & Classe « faible » au plus le 26/12 \\
+        Rapport à la normale & Probabilité du jour / fréquence habituelle du mois & v\ub{}climatologie\ub{}feu & 3,0 pour N3 \\
+        Foyers récents & Détections retenues des dernières 24 heures et des sept derniers jours & v\ub{}detection\ub{}temps\ub{}reel & 0 et 1 \\
+        Surface simulée et aggravation & Surface finale du pire scénario / surface initiale & v\ub{}simulation\ub{}resume & 3\,300 ha, soit 8,3 fois (départ du 02/07/2024) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ces valeurs sont cohérentes avec la saison : fin décembre, aucune zone n'atteint le seuil d'alerte et la recommandation est une veille courante. Le rapport à la normale reste utile hors saison, car il signale une zone où le danger, bien que faible, est trois fois supérieur à l'habitude du mois.
+
+\subsection{KPI techniques}
+
+Les indicateurs techniques fondent la confiance dans les chiffres : ils mesurent la fraîcheur, la continuité, la complétude et l'exactitude de la chaîne. Ils sont listés dans le tableau~\ref{tab:kpi-tech}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{KPI techniques.}
+    \label{tab:kpi-tech}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}XP{0.19\linewidth}P{0.21\linewidth}@{}}
+        \toprule
+        \textbf{Indicateur} & \textbf{Calcul} & \textbf{Source} & \textbf{Valeur} \\
+        \midrule
+        Fraîcheur des données & Heures écoulées depuis le dernier lot réussi & v\ub{}fraicheur & Moins d'une heure \\
+        Continuité de la collecte & Passages réussis par jour et plus long intervalle entre deux passages & v\ub{}continuite\ub{}collecte & Un passage par heure planifié \\
+        Lots en échec & Nombre de lots dont le statut est ECHEC & v\ub{}kpi\ub{}technique & 0 \\
+        Taux de rejet & Lignes rejetées / lignes lues & v\ub{}kpi\ub{}technique & 0,18 \% \\
+        Contrôles conformes & Contrôles sans écart / contrôles exécutés & v\ub{}controle\ub{}qualite & 3 sur 3 \\
+        Taux de détections retenues & Détections retenues / détections brutes & v\ub{}qualite\ub{}detection & 66 \% \\
+        Satellites en service & Satellites ayant émis depuis moins de 21 jours & v\ub{}couverture\ub{}satellite & 2 sur 3 \\
+        Biais de l'indice & Probabilité annoncée moins fréquence observée, sur 180 jours & v\ub{}garde\ub{}fou & -0,4 \%, aucune correction \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le taux de rejet affiché par le tableau de bord (0,18~\%) cumule les lots de la production. Au dernier passage, aucune ligne n'est rejetée. Le dernier indicateur relie la qualité des données à la qualité de la décision : il est analysé au chapitre~\ref{chap:innovation}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Restitution et visualisation des données}
+
+La restitution est réalisée avec Power BI~\cite{powerbi}. Un premier prototype avait été développé avec Streamlit ; il a été abandonné au profit de Power BI, qui apporte un modèle sémantique, le langage DAX et un service de publication, et qui est l'outil prévu par le plan du rapport.
+
+\subsection{Importation des données dans Power BI}
+
+Le tableau de bord ne lit jamais les fichiers sources : il importe les vues de l'entrepôt Neon par le connecteur PostgreSQL de Power BI. Le serveur et la base sont deux paramètres du modèle, ce qui permet de pointer vers la base de test ou vers la production sans modifier les requêtes. Les identifiants ne figurent dans aucun fichier du projet : Power BI Desktop les demande à la première actualisation et les conserve dans son propre coffre. Chaque table est définie par une requête Power Query, par exemple pour la vue de décision :
+
+\begin{lstlisting}
+let
+    Source = PostgreSQL.Database(Serveur, Base),
+    Vue = Source{[Schema="dwh", Item="v_danger_jour"]}[Data],
+    Colonnes = Table.SelectColumns(Vue,
+        {"date_jour", "zone_code", "probabilite_decision", ...})
+in
+    Colonnes
+\end{lstlisting}
+
+Le mode Import a été préféré au mode DirectQuery, car les volumes sont faibles et un modèle importé répond sans délai aux filtres. En contrepartie, les chiffres affichés sont ceux de la dernière actualisation : un bandeau le rappelle en haut des pages.
+
+Le modèle sémantique compte 19 tables et reprend la logique en étoile de l'entrepôt :
+\begin{itemize}
+    \item trois dimensions : \emph{Dates} (D\_DATE), \emph{Zones} (D\_ZONE, enrichie du nom de la zone) et \emph{Satellites} (vue de couverture par satellite) ;
+    \item deux tables de faits principales : \emph{Detections} (vue des détections retenues) et \emph{JourZone} (vue \texttt{v\_danger\_jour}), reliées aux dimensions par des relations de un à plusieurs ;
+    \item une petite étoile pour la simulation : \emph{Simulations} (une ligne par exécution) reliée à \emph{SimulationPas} et à \emph{SimulationShap} ;
+    \item des tables de suivi lues telles quelles : fiabilité par échéance et par classe, garde-fou, continuité, fraîcheur, lots, rejets, contrôles et qualité des détections ;
+    \item une table de paramètres, \emph{Seuil}, et une table \emph{Mesures} qui regroupe les 97 mesures DAX.
+\end{itemize}
+
+Les heures, stockées en UTC dans l'entrepôt, sont converties en heure de Tunis à l'import. Les mesures DAX sont rangées par thème (repères, danger, feux, décision, scénarios, qualité, fiabilité, collecte). Le seuil d'alerte en est un exemple central. Il repose sur le rapport entre le coût d'une mobilisation et la perte évitée : si mobiliser coûte 30~\% de la perte causée par un feu non anticipé, il est rationnel de mobiliser dès que la probabilité de feu atteint 30~\%. Le décideur choisit ce seuil dans un segment, et les mesures s'y adaptent :
+
+\begin{lstlisting}
+Seuil d'alerte = SELECTEDVALUE(Seuil[seuil], 0.3)
+
+Zones à mobiliser =
+VAR s = [Seuil d'alerte]
+RETURN COUNTROWS(
+    FILTER(VALUES(Zones[zone_code]), [Probabilité de feu (réf.)] >= s)) + 0
+\end{lstlisting}
+
+Ce segment est synchronisé entre les pages : le seuil choisi sur la synthèse s'applique aussi au plan de mobilisation de la page de prévision.
+
+Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le rapport en PBIR, deux formats texte qui se versionnent dans Git. L'ensemble est produit par le script \texttt{generer\_pbip.py}, qui décrit les tables, les relations, les mesures et les sept pages. Le tableau de bord est donc reproductible : toute modification passe par le script, et le projet peut être régénéré à l'identique.
+
+\subsection{Visualisation et analyse des tableaux de bord}
+
+Le tableau de bord comporte sept pages. Les trois premières servent la décision, les deux suivantes l'analyse, les deux dernières le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire.
+
+\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». Le bandeau vert confirme que les données sont à jour. La recommandation est formulée en une phrase : le 26 décembre, veille courante, aucune zone n'atteint le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 14~\% à Nabeul ouest. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, foyers en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_synthese.png}
+    \caption{Page « Synthèse décisionnelle » : recommandation du jour, indicateurs clés et danger par zone.}
+    \label{fig:dash-synthese}
+\end{figure}
+
+\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique s'il faut mobiliser ou rester en veille. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_prevision.png}
+    \caption{Page « Prévision à sept jours » : probabilité de feu par zone et plan de mobilisation selon le seuil d'alerte.}
+    \label{fig:dash-prevision}
+\end{figure}
+
+\textbf{Surveillance en temps quasi réel.} La page de la figure~\ref{fig:dash-temps-reel} présente les foyers des trente derniers jours : leur position, leur puissance et le satellite qui les a vus. Les cartes du haut donnent la dernière détection, les satellites en service (NOAA-20 et NOAA-21), l'heure du dernier passage de la chaîne et le plus long intervalle entre deux passages. Le décideur y vérifie qu'un foyer signalé est récent et que l'absence de foyer ne vient pas d'une panne de collecte.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_temps_reel.png}
+    \caption{Page « Surveillance en temps quasi réel » : foyers récents par satellite et état de la collecte.}
+    \label{fig:dash-temps-reel}
+\end{figure}
+
+\textbf{Activité des feux.} La page de la figure~\ref{fig:dash-activite} sert le bilan de saison. Trois segments filtrent par année, par zone et par satellite. On y lit les 11\,253 foyers retenus depuis 2024, la saison des feux de juin à octobre avec son maximum de juillet 2026, le classement des zones, la part des détections nocturnes (28~\%) et le nombre de jours-zone avec feu vus par chaque satellite. Cette page appuie les décisions de prévention : zones à équiper en priorité et période de vigilance renforcée.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_activite.png}
+    \caption{Page « Activité des feux » : volume, saisonnalité, zones, confiance et satellites.}
+    \label{fig:dash-activite}
+\end{figure}
+
+\textbf{Fiabilité de l'indice.} La page de la figure~\ref{fig:dash-fiabilite} répond à la question « peut-on se fier à l'indice ? ». Elle lit les tables de vérification : erreur de prévision selon l'échéance comparée à celle de la climatologie, pouvoir de discrimination, comparaison entre la probabilité annoncée et la fréquence de feu observée par classe, et verdict du garde-fou. Le 26 décembre, le verdict est « indice fiable, aucune correction ». Le décideur sait ainsi quel crédit accorder à une alerte. L'analyse détaillée de ces résultats fait l'objet du chapitre~\ref{chap:innovation}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_fiabilite.png}
+    \caption{Page « Fiabilité de l'indice » : vérification des prévisions archivées et verdict du garde-fou.}
+    \label{fig:dash-fiabilite}
+\end{figure}
+
+\textbf{Scénarios de propagation.} La page de la figure~\ref{fig:dash-simulation} part d'un départ de feu réel, choisi dans un segment, et compare cinq scénarios météorologiques. Pour le départ du 2 juillet 2024 dans la zone de Béja, le scénario de vent très fort conduit à 3\,300~ha, soit 8,3 fois la surface initiale. Le graphique du bas donne l'effet de chaque variable sur la surface simulée : le vent domine largement. Le décideur en tire le dimensionnement des moyens lorsqu'un renforcement du vent est annoncé.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_scenarios.png}
+    \caption{Page « Scénarios de propagation » : surface simulée par scénario et facteurs d'influence.}
+    \label{fig:dash-simulation}
+\end{figure}
+
+\textbf{Qualité des données et chaîne de collecte.} La page de la figure~\ref{fig:dash-qualite} s'adresse à l'administrateur de la chaîne. Elle affiche la dernière mise à jour, le nombre de passages réussis, les lots en échec, le taux de rejet, la part de détections retenues et les contrôles croisés, tous conformes. Le tableau de filtrage détaille ce que deviennent les détections brutes par type, par confiance et selon l'appartenance au pays. En cas d'anomalie, cette page indique où chercher : collecte interrompue, lot en échec ou règle en écart.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_qualite.png}
+    \caption{Page « Qualité des données et chaîne de collecte » : fraîcheur, continuité, rejets et contrôles croisés.}
+    \label{fig:dash-qualite}
+\end{figure}
+
+\subsection{Publication des tableaux de bord}
+
+La publication s'effectue dans le service Power BI, en quatre étapes :
+\begin{enumerate}
+    \item \textbf{publier} le rapport depuis Power BI Desktop (commande « Publier ») vers un espace de travail du service. Le modèle sémantique et le rapport y sont créés ;
+    \item \textbf{renseigner les identifiants} de la source PostgreSQL dans les paramètres du modèle sémantique en ligne, pour que le service puisse interroger Neon ;
+    \item \textbf{planifier l'actualisation} du modèle, plusieurs fois par jour. Cette fréquence convient à une donnée dont la météo est quotidienne ;
+    \item \textbf{partager} le rapport. Les membres de l'espace de travail y accèdent avec leur compte. La fonction « Publier sur le web » produit en plus un lien public et un code d'intégration ; elle est adaptée ici car toutes les données sont ouvertes.
+\end{enumerate}
+
+La disponibilité de ces fonctions dépend du type de compte et des réglages de l'organisation. Pour la remise du projet, le rapport peut aussi être enregistré au format PBIX, qui contient les données importées et s'ouvre sans connexion à la base.
+
+\subsection{Limites et perspectives d'évolution}
+
+La restitution présente quatre limites. D'abord, le mode Import fige les chiffres entre deux actualisations, alors que la chaîne de collecte passe toutes les heures. Ensuite, les positions des foyers sont tracées dans un nuage de points en longitude et latitude, sans fond cartographique. Les zones d'analyse sont larges (six cellules pour le nord du pays) et ne distinguent pas les massifs forestiers des terres agricoles. Enfin, la détection satellitaire ne voit ni les petits feux ni les feux masqués par les nuages, et le nombre de survols dépend des satellites en service.
+
+Les perspectives sont de passer la page de surveillance en mode DirectQuery pour suivre la chaîne à l'heure près, d'ajouter une carte avec le contour des zones, d'affiner la grille spatiale avec une couche d'occupation du sol, et d'envoyer une alerte automatique lorsqu'une zone dépasse le seuil choisi.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+
+Ce chapitre a présenté la réalisation du projet décisionnel. Quatre sources ouvertes et une source de simulation alimentent un entrepôt en constellation de six dimensions et six tables de faits, organisé en trois schémas et construit de façon ascendante. Dix jobs Talend collectent les données de trois satellites et la météo jusqu'à sept jours, les font transiter par Kafka, appliquent des règles de qualité vérifiées par des contrôles croisés, et chargent les mesures. Au 26 décembre 2026, l'entrepôt contient 17\,024 détections, dont 11\,253 retenues, et 6\,588 jours-zone de météo. Les indicateurs stratégiques, opérationnels et techniques sont restitués dans un tableau de bord Power BI de sept pages, généré par script. Le chapitre suivant présente l'innovation portée par cette architecture : l'indice de danger FireWatch, qui archive ses prévisions, les vérifie et ne se corrige que lorsque c'est nécessaire.

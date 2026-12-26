@@ -61,11 +61,31 @@
                   "Value": "'Segoe UI Semibold'"
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
       ],
       "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
         {
           "properties": {
             "show": {
@@ -93,7 +113,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ctrl non conformes'"
+                  "Value": "'Contrôles en écart'"
                 }
               }
             },

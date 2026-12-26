@@ -160,6 +160,42 @@ table JourZone
 
 		annotation SummarizationSetBy = Automatic
 
+	column probabilite_climatologie
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 9e1d49fa-79ba-592e-996a-212e07468ac5
+		summarizeBy: none
+		sourceColumn: probabilite_climatologie
+
+		annotation SummarizationSetBy = Automatic
+
+	column probabilite_decision
+		dataType: double
+		formatString: 0.0%
+		lineageTag: b41cdddc-c9bb-5052-a8c2-57e6ed6350fd
+		summarizeBy: none
+		sourceColumn: probabilite_decision
+
+		annotation SummarizationSetBy = Automatic
+
+	column classe_decision
+		dataType: string
+		lineageTag: 20632b08-6572-5651-8c72-c9c2b2030333
+		summarizeBy: none
+		sourceColumn: classe_decision
+		sortByColumn: ordre_decision
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance_j
+		dataType: int64
+		formatString: 0
+		lineageTag: 05109bd0-e9e4-5217-8167-5a9a30e6f44f
+		summarizeBy: none
+		sourceColumn: echeance_j
+
+		annotation SummarizationSetBy = Automatic
+
 	column ordre_classe
 		dataType: int64
 		formatString: 0
@@ -170,17 +206,28 @@ table JourZone
 
 		annotation SummarizationSetBy = Automatic
 
+	column ordre_decision
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: e328f770-b254-5b4b-be9e-c3995d6a2673
+		summarizeBy: none
+		sourceColumn: ordre_decision
+
+		annotation SummarizationSetBy = Automatic
+
 	partition JourZone = m
 		mode: import
 		source =
 				let
 				    Source = PostgreSQL.Database(Serveur, Base),
-				    Vue = Source{[Schema="dwh", Item="v_jour_zone"]}[Data],
-				    Colonnes = Table.SelectColumns(Vue, {"date_jour", "zone_code", "statut_meteo", "tmax_c", "humidite_min_pct", "pluie_mm", "vent_max_kmh", "vent_secteur", "score_vigilance", "vpd_hpa", "indice_hdw", "jours_secs_consecutifs", "probabilite_feu", "classe_danger", "facteur_principal", "nb_detections", "frp_total_mw", "jour_avec_feu"}),
+				    Vue = Source{[Schema="dwh", Item="v_danger_jour"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"date_jour", "zone_code", "statut_meteo", "tmax_c", "humidite_min_pct", "pluie_mm", "vent_max_kmh", "vent_secteur", "score_vigilance", "vpd_hpa", "indice_hdw", "jours_secs_consecutifs", "probabilite_feu", "classe_danger", "facteur_principal", "nb_detections", "frp_total_mw", "jour_avec_feu", "probabilite_climatologie", "probabilite_decision", "classe_decision", "echeance_j"}),
 				    TypesDates = Table.TransformColumns(Colonnes, {{"date_jour", each if _ = null then null else Date.From(_), type date}}),
-				    Types = Table.TransformColumnTypes(TypesDates, {{"zone_code", type text}, {"statut_meteo", type text}, {"tmax_c", type number}, {"humidite_min_pct", type number}, {"pluie_mm", type number}, {"vent_max_kmh", type number}, {"vent_secteur", type text}, {"score_vigilance", Int64.Type}, {"vpd_hpa", type number}, {"indice_hdw", type number}, {"jours_secs_consecutifs", Int64.Type}, {"probabilite_feu", type number}, {"classe_danger", type text}, {"facteur_principal", type text}, {"nb_detections", Int64.Type}, {"frp_total_mw", type number}, {"jour_avec_feu", type logical}}),
-				    Ajout0 = Table.AddColumn(Types, "ordre_classe", each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger]), Int64.Type)
+				    Types = Table.TransformColumnTypes(TypesDates, {{"zone_code", type text}, {"statut_meteo", type text}, {"tmax_c", type number}, {"humidite_min_pct", type number}, {"pluie_mm", type number}, {"vent_max_kmh", type number}, {"vent_secteur", type text}, {"score_vigilance", Int64.Type}, {"vpd_hpa", type number}, {"indice_hdw", type number}, {"jours_secs_consecutifs", Int64.Type}, {"probabilite_feu", type number}, {"classe_danger", type text}, {"facteur_principal", type text}, {"nb_detections", Int64.Type}, {"frp_total_mw", type number}, {"jour_avec_feu", type logical}, {"probabilite_climatologie", type number}, {"probabilite_decision", type number}, {"classe_decision", type text}, {"echeance_j", Int64.Type}}),
+				    Ajout0 = Table.AddColumn(Types, "ordre_classe", each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger]), Int64.Type),
+				    Ajout1 = Table.AddColumn(Ajout0, "ordre_decision", each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_decision]), Int64.Type)
 				in
-				    Ajout0
+				    Ajout1
 
 	annotation PBI_ResultType = Table

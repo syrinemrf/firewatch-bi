@@ -1,0 +1,157 @@
+@startuml
+' Schéma en constellation de l'entrepôt FireWatch BI (schéma dwh) : dimensions, tables de faits et clés.
+' java -jar D:/FireWatchBI/_outils/plantuml.jar -tpng -charset UTF-8 constellation.puml
+skinparam dpi 200
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #2B2B2B
+skinparam nodesep 45
+skinparam ranksep 70
+skinparam ArrowColor #5A6B7B
+skinparam ArrowThickness 1.6
+skinparam class {
+  BorderThickness 1.6
+  AttributeIconSize 0
+  FontStyle bold
+  FontSize 14
+}
+skinparam class<<dimension>> {
+  BackgroundColor #E3EEF0
+  BorderColor #3B7E8C
+  HeaderBackgroundColor #3B7E8C
+  FontColor white
+}
+skinparam class<<fait>> {
+  BackgroundColor #F8E9E2
+  BorderColor #B4441B
+  HeaderBackgroundColor #B4441B
+  FontColor white
+}
+skinparam class<<verification>> {
+  BackgroundColor #EFE7F3
+  BorderColor #8E5EA2
+  HeaderBackgroundColor #8E5EA2
+  FontColor white
+}
+skinparam class<<technique>> {
+  BackgroundColor #EEF0F2
+  BorderColor #5A6B7B
+  HeaderBackgroundColor #5A6B7B
+  FontColor white
+}
+hide circle
+hide stereotype
+hide empty members
+
+together {
+class D_HEURE <<dimension>> {
+  {field} **heure_key** (PK)
+  {field} heure_utc, libelle
+  {field} tranche
+}
+class D_SATELLITE <<dimension>> {
+  {field} **satellite_key** (PK)
+  {field} satellite_code, nom
+  {field} instrument
+  {field} resolution_nominale_m
+}
+}
+class D_DATE <<dimension>> {
+  {field} **date_key** (PK, AAAAMMJJ)
+  {field} date_jour
+  {field} annee, trimestre, mois
+  {field} semaine_iso, jour_semaine_iso
+}
+class D_ZONE <<dimension>> {
+  {field} **zone_key** (PK)
+  {field} zone_code, libelle
+  {field} ouest, sud, est, nord
+  {field} latitude_meteo, longitude_meteo
+}
+together {
+class D_SCENARIO <<dimension>> {
+  {field} **scenario_key** (PK)
+  {field} scenario_code, libelle
+  {field} meteo_mode, parametres_json
+}
+class D_MODELE <<dimension>> {
+  {field} **modele_key** (PK)
+  {field} modele_code, nom
+  {field} git_commit, poids_sha256
+  {field} taille_cellule_km
+}
+}
+
+class F_DETECTION <<fait>> {
+  {field} **detection_key** (PK)
+  {field} detection_nk (clé naturelle)
+  {field} date_key, heure_key (FK)
+  {field} zone_key, satellite_key (FK)
+  {field} lot_id (FK ops.lot)
+  ..
+  {field} est_retenue, frp_mw
+  {field} frp_retenue_mw, est_nuit
+  {field} densite_frp_mw_km2 ...
+}
+class F_METEO_JOUR <<fait>> {
+  {field} **meteo_key** (PK)
+  {field} date_key, zone_key (FK)
+  {field} lot_id (FK ops.lot)
+  ..
+  {field} tmax_c, humidite_min_pct
+  {field} score_vigilance, indice_hdw
+  {field} probabilite_feu
+  {field} classe_danger ...
+}
+class F_PREVISION_IDF <<verification>> {
+  {field} **prevision_key** (PK)
+  {field} date_cible_key, zone_key (FK)
+  {field} date_emission, echeance_j
+  {field} origine
+  ..
+  {field} probabilite_feu
+  {field} probabilite_corrigee
+  {field} correction_logit
+}
+class F_SIMULATION_PAS <<fait>> {
+  {field} **simulation_pas_key** (PK)
+  {field} execution_id (FK ops.sim_execution)
+  {field} date_ref_key, date_pas_key (FK)
+  {field} zone_depart_key (FK)
+  {field} scenario_key, modele_key (FK)
+  ..
+  {field} surface_simulee_ha
+  {field} increment_ha, perimetre_km ...
+}
+class F_SIMULATION_SHAP <<fait>> {
+  {field} **simulation_shap_key** (PK)
+  {field} execution_id (FK ops.sim_execution)
+  {field} scenario_key, modele_key (FK)
+  {field} variable, rang
+  ..
+  {field} shap_ha, abs_shap_ha
+}
+
+D_HEURE ||-down-o{ F_DETECTION
+D_SATELLITE ||-down-o{ F_DETECTION
+F_DETECTION }o-down-|| D_DATE
+F_DETECTION }o-down-|| D_ZONE
+F_METEO_JOUR }o-down-|| D_DATE
+F_METEO_JOUR }o-down-|| D_ZONE
+D_DATE ||-down-o{ F_PREVISION_IDF
+D_ZONE ||-down-o{ F_PREVISION_IDF
+D_DATE ||-down-o{ F_SIMULATION_PAS
+D_ZONE ||-down-o{ F_SIMULATION_PAS
+F_SIMULATION_PAS }o-down-|| D_SCENARIO
+F_SIMULATION_PAS }o-down-|| D_MODELE
+F_SIMULATION_SHAP }o-down-|| D_SCENARIO
+F_SIMULATION_SHAP }o-down-|| D_MODELE
+
+legend bottom left
+  <back:#3B7E8C><color:white> Dimension </color></back>  <back:#B4441B><color:white> Table de faits </color></back>  <back:#8E5EA2><color:white> Table de faits de vérification (bitemporelle) </color></back>
+  PK : clé primaire, FK : clé étrangère.
+  Trait double : côté dimension (1). Patte d'oie : côté faits (0..n).
+endlegend
+@enduml

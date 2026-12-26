@@ -1,0 +1,45 @@
+Diagramme de Gantt du projet FireWatch BI
+=========================================
+
+Outil utilisé : Online Gantt (application web gratuite, sans inscription)
+Adresse       : https://www.onlinegantt.com/
+Généré le     : 26/12/2026
+
+Fichiers de ce dossier
+----------------------
+gantt_firewatch.png
+    Image à insérer dans le rapport (4920 x 3333 px, format proche du A4
+    paysage). C'est une capture haute définition de la zone du diagramme
+    affichée par le site, après ouverture du fichier projet et clic sur
+    « Zoom to fit ». Les barres d'outils du site ne sont pas dans l'image.
+
+gantt_firewatch_export_natif.png
+    Image produite par la fonction du site « Import / Export > Export to
+    Image File » (1640 x 1129 px, avec la mention « Powered by:
+    onlinegantt.com »). La version gratuite du site n'exporte qu'en
+    résolution 1x, c'est pourquoi l'image du rapport est la capture
+    haute définition ci-dessus. Cette image sert de preuve et de secours.
+
+gantt_firewatch.gantt
+    Fichier projet enregistré par le site (bouton « Save As (.gantt file) »).
+
+Rouvrir et modifier le diagramme
+--------------------------------
+1. Ouvrir https://www.onlinegantt.com/ dans un navigateur (aucun compte).
+2. Cliquer sur « Open (.gantt file) » et choisir gantt_firewatch.gantt.
+3. Cliquer sur « Zoom to fit » pour voir tout le projet (fin octobre à fin
+   décembre 2026). Double-cliquer sur une tâche pour la modifier.
+4. Pour réexporter : « Import / Export > Export to Image File » (ou PDF),
+   puis « Save As (.gantt file) » pour garder le fichier projet à jour.
+
+Réglages du projet
+------------------
+- 5 sprints en tâches de regroupement (barres grises), 19 tâches, 5 jalons
+  (revue de sprint 0 à 3 et livraison le 31/12/2026).
+- Semaine de travail de 7 jours (les sprints finissent un dimanche),
+  dates au format jj/mm/aaaa, semaine commençant le lundi.
+- Couleurs : le site ne propose que 12 teintes fixes. Bleu pour les
+  sprints 0 et 2, bleu-vert pour les sprints 1 et 3, orange pour le sprint 4.
+- La barre grise d'un sprint est calculée par le site à partir de ses
+  tâches : celle du sprint 3 commence donc le 13/12 (première tâche) et
+  non le 07/12.

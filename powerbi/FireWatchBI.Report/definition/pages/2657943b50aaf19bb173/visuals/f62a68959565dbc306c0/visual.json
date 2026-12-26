@@ -3,11 +3,11 @@
   "name": "f62a68959565dbc306c0",
   "position": {
     "x": 16,
-    "y": 130,
-    "z": 10000,
-    "height": 280,
-    "width": 760,
-    "tabOrder": 10000
+    "y": 150,
+    "z": 11000,
+    "height": 268,
+    "width": 700,
+    "tabOrder": 11000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -97,12 +97,12 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A9199'"
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -128,7 +128,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -136,6 +136,13 @@
                       "Value": "'#8A9199'"
                     }
                   }
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
@@ -159,7 +166,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -174,6 +181,20 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             },
@@ -225,6 +246,13 @@
                   }
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -244,7 +272,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Feux détectés par mois'"
+                  "Value": "'Foyers détectés par mois'"
                 }
               }
             },
@@ -296,7 +324,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'La saison des feux culmine en juillet-août'"
+                  "Value": "'La saison des feux va de juin à octobre, avec un maximum en juillet et août'"
                 }
               }
             },

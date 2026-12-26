@@ -3,9 +3,9 @@
   "name": "0c2bc855319ff4dba71a",
   "position": {
     "x": 16,
-    "y": 130,
+    "y": 150,
     "z": 7000,
-    "height": 280,
+    "height": 236,
     "width": 760,
     "tabOrder": 7000
   },
@@ -97,12 +97,12 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A9199'"
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -128,7 +128,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -140,6 +140,13 @@
               }
             },
             "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "showAxisTitle": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -166,7 +173,7 @@
                 }
               }
             },
-            "fontColor": {
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -181,6 +188,20 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             },

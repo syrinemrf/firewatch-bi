@@ -1,0 +1,66 @@
+@startuml activite_chaine
+' Diagramme d'activité : un passage de la chaîne temps réel (J_TEMPS_REEL)
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #2B2B2B
+skinparam backgroundColor white
+skinparam ArrowColor #5A6B7B
+skinparam ArrowThickness 1.5
+skinparam activity {
+  BackgroundColor #E4EEF0
+  BorderColor #3B7E8C
+  BorderThickness 1.6
+  DiamondBackgroundColor #F1E6D3
+  DiamondBorderColor #C9A26B
+  StartColor #1F3A5F
+  EndColor #1F3A5F
+}
+skinparam partition {
+  BorderColor #1F3A5F
+  FontColor #1F3A5F
+  FontStyle bold
+  BackgroundColor #F6F3EF
+}
+
+start
+partition "Planification" {
+  #E9EFDB:Déclenchement horaire par GitHub Actions
+  (ou lancement manuel par l'administrateur);
+  #E9EFDB:Démarrage du courtier Kafka (conteneur de service);
+}
+partition "Collecte (jobs J0)" {
+  #F3E1D8:Appel de l'API NASA FIRMS
+  (Suomi NPP, NOAA-20, NOAA-21);
+  #F3E1D8:Appel de l'API Open-Meteo pour les six zones;
+  if (Courtier Kafka joignable ?) then (oui)
+    :Publication dans les sujets
+    firewatch.detections et firewatch.meteo;
+    :Consommation par le groupe
+    firewatch-atterrissage;
+  else (non)
+    #F1E6D3:Mode direct : écriture
+    sans passer par le courtier;
+  endif
+  :Mise à jour des fichiers d'atterrissage;
+}
+partition "Chargement" {
+  :J1 : chargement en zone de transit (stg),
+  ouverture d'un lot par fichier;
+  :J2, J3, J5 : règles de qualité, mesures,
+  indice de danger, tables de faits (dwh);
+  if (Ligne invalide ?) then (oui)
+    #F1E6D3:Rejet tracé dans ops.rejet,
+    le lot continue;
+  else (non)
+  endif
+}
+partition "Contrôle" {
+  #EDE4F1:J4 : contrôles croisés Java / SQL;
+  #EDE4F1:Archivage des prévisions et vérification
+  des prévisions arrivées à échéance;
+  #E9EFDB:Conservation des fichiers d'état dans le dépôt;
+}
+stop
+@enduml

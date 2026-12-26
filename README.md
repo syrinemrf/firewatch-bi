@@ -6,13 +6,13 @@
 </p>
 
 <p align="center"><b>Observatoire décisionnel des feux de végétation et de la météo dans le nord de la Tunisie</b><br>
-Talend Open Studio · PostgreSQL (Neon) · Streamlit · Power BI · FireSpreadNet (U-Net + Attention) · GitHub Actions</p>
+Talend Open Studio · Apache Kafka · PostgreSQL (Neon) · Power BI · GitHub Actions</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ETL-Talend_Open_Studio_8-1a9fda?style=flat-square" alt="Talend">
-  <img src="https://img.shields.io/badge/Entrepôt-PostgreSQL_16_(Neon)-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit">
-  <img src="https://img.shields.io/badge/Rapport-Power_BI-F2C811?style=flat-square&logo=powerbi&logoColor=black" alt="Power BI">
+  <img src="https://img.shields.io/badge/ETL-Talend_Open_Studio_8-1F3A5F?style=flat-square" alt="Talend">
+  <img src="https://img.shields.io/badge/Flux-Apache_Kafka-8E5EA2?style=flat-square&logo=apachekafka&logoColor=white" alt="Kafka">
+  <img src="https://img.shields.io/badge/Entrepôt-PostgreSQL_(Neon)-3B7E8C?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Restitution-Power_BI-B4441B?style=flat-square" alt="Power BI">
   <img src="https://github.com/syrinemrf/firewatch-bi/actions/workflows/temps_reel.yml/badge.svg" alt="Chaîne temps réel">
 </p>
 
@@ -20,78 +20,90 @@ Talend Open Studio · PostgreSQL (Neon) · Streamlit · Power BI · FireSpreadNe
 
 ## En bref
 
-FireWatch BI réunit trois familles de données dans un entrepôt en constellation :
+FireWatch BI réunit dans un entrepôt en constellation les feux détectés par trois satellites, la météo observée et prévue de six zones du nord tunisien, et des simulations de propagation. Tout est intégré par **Talend** ; la restitution se fait dans **Power BI**.
 
 | Fait | Contenu | Source |
 |---|---|---|
-| `F_DETECTION` | détections de feux actifs (VIIRS 375 m) | NASA FIRMS, archive et temps quasi réel |
-| `F_METEO_JOUR` | météo quotidienne par zone, **Indice de Danger FireWatch (IDF)** | Open-Meteo (ERA5, prévisions ECMWF) |
-| `F_SIMULATION_PAS` | propagation simulée jour par jour et valeurs SHAP | modèle FireSpreadNet |
+| `F_DETECTION` | détections de feux actifs VIIRS 375 m (Suomi NPP, NOAA-20, NOAA-21) | NASA FIRMS, archive et temps quasi réel |
+| `F_METEO_JOUR` | météo quotidienne par zone et **Indice de Danger FireWatch (IDF)**, jusqu'à J+7 | Open-Meteo (ERA5, prévisions ECMWF) |
+| `F_PREVISION_IDF` | chaque prévision de l'indice, par zone, jour visé et jour d'émission | calculée par Talend, archivée à chaque passage |
+| `F_SIMULATION_PAS` | propagation simulée jour par jour et valeurs SHAP | modèle U-Net + Attention (projet antérieur) |
 
-Toute l'extraction, le nettoyage et le calcul des mesures sont réalisés dans **Talend** (tMap et routine Java `FireRoutines`).
-Le job `J4_regles` recalcule les règles métier en SQL et journalise l'écart dans `ops.controle_qualite`.
+Chiffres au 26/12/2026 : 17 024 détections (11 253 retenues), 6 588 jours-zone de météo, 49 110 prévisions archivées, contrôles croisés Java / SQL sans aucun écart.
 
-## Innovations
+## L'innovation : un indice de danger qui se vérifie lui-même
 
-### Indice de Danger FireWatch (IDF)
+L'IDF annonce, pour chaque zone et chaque jour jusqu'à **sept jours à l'avance**, la probabilité qu'un feu soit détecté. Il combine trois sources de l'entrepôt : la saison propre à chaque zone, la météo (température maximale, humidité minimale) et l'activité récente vue par satellite. Il est calculé dans le tMap du job `J3` par la routine `FireRoutines`.
 
-Probabilité calibrée qu'au moins un feu soit détecté dans une zone un jour donné.
-Le modèle est une **régression logistique explicable** entraînée sur 2024-2025 et évaluée sur 2026 (année jamais vue) :
-chaque prévision est décomposée en contributions individuelles (chaleur, air sec, vent, saison, zone) stockées dans l'entrepôt et affichées dans les tableaux de bord.
-Classes de danger : très faible (< 5 %), faible, modéré (≥ 15 %), élevé (≥ 30 %), très élevé (≥ 50 %).
-Détails et code de calibration : `recherche/`.
+Ce qui le distingue : **chaque prévision est archivée, puis confrontée à ce que les satellites ont observé**. Des vues SQL mesurent son erreur à chaque échéance, et un garde-fou (`dwh.fn_boucle_verification`) ne le recalibre que si un biais significatif apparaît.
 
-### Simulation de propagation (FireSpreadNet)
+| Sur 2026, année jamais vue à l'apprentissage | Valeur |
+|---|---|
+| AUC de l'indice | **0,889** (climatologie par zone et par mois : 0,859 ; FWI calibré : 0,838) |
+| Erreur de Brier en moins que la climatologie | **15,8 %** le jour même, encore **10,8 %** à J+7 |
+| Jours de feu couverts en surveillant le tiers le plus dangereux | 74,7 % (climatologie : 68,3 %) |
+| Jours de feu qu'un seul satellite aurait manqués | 42,8 % |
 
-Modèle **U-Net + Attention** qui simule la surface brûlée jour après jour à partir d'un départ de feu réel et de cinq scénarios météo (observé, canicule, humide, vent fort, vent très fort).
-Les **valeurs SHAP** quantifient l'effet de chaque variable sur la surface finale, rendant les prédictions interprétables.
-Détails et inférence : `simulation/`.
+Étude complète et reproductible : `recherche/etude_idf.py`, résultats dans `recherche/resultats_etude.json` et `data/verification/`.
+Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/ARGUMENTAIRE.md).
 
-## Architecture déployée (gratuite)
+## Architecture
 
 ```
-                                                                      Streamlit Community Cloud
-GitHub Actions (toutes les 3 h)          Neon (PostgreSQL)        ┌──▶  tableau de bord (6 pages)
-  J_TEMPS_REEL exporté de Talend  ───▶   stg ─▶ dwh (constellation)
-  NASA FIRMS + Open-Meteo                ops (lots, rejets, contrôles)
-                                                                  └──▶  Power BI Desktop (5 pages, .pbip)
-Poste local (toutes les 30 min)
-  Tâche planifiée Windows  ───▶  ETL local + publication Neon
+NASA FIRMS (3 satellites)      GitHub Actions, toutes les heures
+Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafka ──▶ J0_kafka_fichiers
+                               (mode direct de secours si Kafka est injoignable)
+                                        │
+                                        ▼
+                               J1 transit ─▶ J2 détections ─▶ J3 météo + indice ─▶ J4 contrôles + garde-fou ─▶ J5 simulation
+                                        │
+                                        ▼
+                               Neon (PostgreSQL) : stg ─▶ dwh (constellation) ─▶ ops (lots, rejets, contrôles)
+                                        │
+                                        ▼
+                               Power BI : 7 pages, seuil d'alerte réglable, actualisation planifiée
 ```
+
+## Tableaux de bord Power BI
+
+Sept pages : synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, activité des feux, fiabilité de l'indice, scénarios de propagation, qualité et chaîne de collecte. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
+
+Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBLIER_POWER_BI.md).
 
 ## Organisation du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `talend/` | sources des jobs Talend (J0 à J5, J_PIPELINE, J_TEMPS_REEL), routine, contexte, captures |
-| `etl/` | job `J_TEMPS_REEL` exporté (exécutable Java autonome) |
-| `data/` | fichiers sources et fichiers d'état mis à jour par la chaîne |
-| `sql/` | scripts de création des schémas, vues et contrôles |
-| `base/` | sauvegarde initiale de l'entrepôt (pour initialiser Neon) |
-| `dashboard/` | application Streamlit (7 pages : synthèse, prévision, temps réel, activité, simulation, qualité, à propos) |
-| `powerbi/` | projet Power BI au format PBIP (5 pages, modèle TMDL, thème FireWatch), générateur Python |
-| `deploy/` | scripts de déploiement local : planification Windows, publication Neon, rattrapage |
-| `recherche/` | calibration et évaluation de l'IDF |
-| `simulation/` | inférence FireSpreadNet et explications SHAP |
-| `docs/` | documentation technique et correctifs |
+| `talend/` | sources des jobs Talend (J0 à J5, J_PIPELINE, J_TEMPS_REEL), routines `FireRoutines` et `FireFlux`, code des tJava, captures |
+| `etl/` | job `J_TEMPS_REEL` exporté (exécutable Java autonome) et `construire.py`, qui le reconstruit sans Talend Studio |
+| `data/` | fichiers sources mis à jour par la chaîne, `data/verification/` pour l'étude de l'indice |
+| `sql/` | scripts de création des schémas, vues, contrôles et de la boucle de vérification |
+| `base/` | sauvegarde initiale de l'entrepôt |
+| `powerbi/` | projet Power BI au format PBIP (7 pages, modèle TMDL) et son générateur Python |
+| `deploy/` | `docker-compose.yml` (Kafka et sa console), lancement local de la chaîne vers Neon |
+| `recherche/` | étude de l'indice : comparaison aux références, échéances, garde-fou, valeur pour la décision |
+| `simulation/` | inférence du modèle de propagation et explications SHAP |
+| `rapport/` | rapport LaTeX et PDF |
+| `docs/` | argumentaire, guide de publication Power BI, correctifs |
+| `dashboard/` | ancien prototype Streamlit, remplacé par Power BI |
 
 ## Mise en service
 
-### Déploiement en ligne (GitHub Actions + Neon + Streamlit Cloud)
+### En ligne (GitHub Actions + Neon)
 
 1. Secrets du dépôt (*Settings > Secrets and variables > Actions*) : `NEON_URL` et `NASA_FIRMS_KEY`.
-2. *Actions > Initialisation de la base Neon > Run workflow* (taper `INITIALISER`).
-3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique toutes les 3 heures.
-4. Streamlit Community Cloud : fichier principal `dashboard/app.py`, secret `db_url = "postgresql://..."`.
+2. Appliquer les scripts `sql/` à la base Neon (ils sont rejouables).
+3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique toutes les heures. Kafka est démarré comme service du flux de travail.
 
-### Déploiement local (tâche planifiée + Power BI)
+### En local
 
-5. Placer la clé NASA dans `secrets/cle_nasa.txt` et la chaîne Neon dans `secrets/neon_url.txt`.
-6. Lancer une fois `deploy/installer_planification.bat` : crée une tâche Windows qui exécute la chaîne Talend puis publie vers Neon toutes les 30 minutes.
-7. Ouvrir `powerbi/FireWatchBI.pbip` dans Power BI Desktop (activer les fonctionnalités en préversion PBIP, TMDL et PBIR si demandé). Cliquer *Actualiser* et saisir les identifiants Neon.
-8. Pour le rendu : *Fichier > Enregistrer sous > .pbix* (embarque les données, s'ouvre sans connexion).
+1. Placer la clé NASA dans `secrets/cle_nasa.txt` et l'adresse Neon dans `secrets/neon_url.txt` (dossier ignoré par git).
+2. Kafka et sa console : `docker compose -f deploy/docker-compose.yml up -d`, console sur `http://localhost:8085`.
+3. Un passage de la chaîne vers Neon : `bash deploy/lancer_neon.sh`.
+4. Après une modification d'une routine ou d'un tJava : `python etl/construire.py`.
+5. Power BI : ouvrir `powerbi/FireWatchBI.pbip`, cliquer *Actualiser*.
 
 ## Auteures
 
-Syrine Maaref et Dorra Trabelsi — cycle ingénieur, spécialité Business Intelligence, IT Business School (ITBS), Nabeul.
+Syrine Maaref et Dorra Trabelsi, cycle ingénieur, spécialité Business Intelligence, IT Business School (ITBS), Nabeul.
 Encadrante : Dr Kaouther Ben Ali.

@@ -1,0 +1,59 @@
+@startuml cas_utilisation
+' Diagramme de cas d'utilisation global de FireWatch BI
+left to right direction
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #2B2B2B
+skinparam backgroundColor white
+skinparam ArrowColor #5A6B7B
+skinparam ArrowThickness 1.4
+skinparam actor {
+  BackgroundColor #C9A26B
+  BorderColor #1F3A5F
+  FontStyle bold
+}
+skinparam usecase {
+  BackgroundColor #E4EEF0
+  BorderColor #3B7E8C
+  BorderThickness 1.6
+}
+skinparam rectangle {
+  BackgroundColor #F6F3EF
+  BorderColor #1F3A5F
+  BorderThickness 2
+  FontColor #1F3A5F
+  FontSize 16
+  FontStyle bold
+}
+
+actor "Responsable\nde la prévention" as RP
+actor "Analyste" as AN
+actor "Administrateur\nde données" as AD #8E5EA2
+actor "Planificateur\n(GitHub Actions)" as PL <<système>> #6B8E23
+actor "Services de données\n(NASA FIRMS, Open-Meteo)" as SD <<système>> #6B8E23
+
+rectangle "FireWatch BI" {
+  usecase "Consulter la synthèse\net la recommandation" as U1 #F3E1D8;line:B4441B
+  usecase "Consulter la prévision\ndu danger à 7 jours" as U2 #F3E1D8;line:B4441B
+  usecase "Surveiller les détections\nen temps réel" as U3 #F3E1D8;line:B4441B
+  usecase "Vérifier la fiabilité\ndes prévisions" as U4 #F3E1D8;line:B4441B
+  usecase "Analyser l'activité\ndes feux" as U5
+  usecase "Explorer les scénarios\nde propagation" as U6
+  usecase "Superviser la qualité\ndes données" as U7 #EDE4F1;line:8E5EA2
+  usecase "Exécuter la chaîne ETL\n(collecte, chargement, contrôles)" as U8 #E9EFDB;line:6B8E23
+}
+
+RP --> U1
+RP --> U2
+RP --> U3
+RP --> U4
+AN --> U4
+AN --> U5
+AN --> U6
+U7 <-- AD
+U8 <-- AD
+U8 <-- PL
+U8 <-- SD
+@enduml

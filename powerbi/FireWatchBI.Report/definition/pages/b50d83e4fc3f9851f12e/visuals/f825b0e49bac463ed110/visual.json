@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "f825b0e49bac463ed110",
   "position": {
-    "x": 16,
+    "x": 648,
     "y": 198,
-    "z": 10000,
-    "height": 160,
-    "width": 620,
-    "tabOrder": 10000
+    "z": 11000,
+    "height": 200,
+    "width": 616,
+    "tabOrder": 11000
   },
   "visual": {
     "visualType": "tableEx",
@@ -199,7 +199,7 @@
       "total": [
         {
           "properties": {
-            "show": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -224,7 +224,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Contrôles croisés (Java / SQL)'"
+                  "Value": "'Contrôles croisés : chaque règle Java est recalculée en SQL'"
                 }
               }
             },

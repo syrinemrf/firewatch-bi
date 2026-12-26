@@ -254,3 +254,17 @@ CREATE OR REPLACE VIEW dwh.v_garde_fou AS
 SELECT date_calcul, fenetre_debut, fenetre_fin, nb_previsions, probabilite_moy, frequence_obs, biais, z_biais, correction_logit, appliquee,
        CASE WHEN nb_previsions < 300 THEN 'historique insuffisant' WHEN appliquee THEN 'correction appliquée' ELSE 'indice fiable, aucune correction' END AS etat
 FROM dwh.f_garde_fou;
+
+-- ============ 7. Vue de décision lue par Power BI ============
+-- Une ligne par zone et par jour : météo, indice, normale saisonnière et, pour les jours à venir, la prévision en vigueur
+CREATE OR REPLACE VIEW dwh.v_danger_jour AS
+SELECT j.date_jour, j.annee, j.mois, j.zone_code, j.statut_meteo, j.tmax_c, j.humidite_min_pct, j.pluie_mm, j.vent_max_kmh, j.vent_secteur,
+       j.score_vigilance, j.vpd_hpa, j.indice_hdw, j.jours_secs_consecutifs, j.probabilite_feu, j.classe_danger, j.facteur_principal,
+       j.nb_detections, j.frp_total_mw, j.jour_avec_feu,
+       c.frequence_feu AS probabilite_climatologie,
+       coalesce(p.probabilite_corrigee, j.probabilite_feu) AS probabilite_decision,
+       dwh.fn_classe_danger(coalesce(p.probabilite_corrigee, j.probabilite_feu)) AS classe_decision,
+       p.echeance_j, p.rang_zone
+FROM dwh.v_jour_zone j
+LEFT JOIN dwh.v_climatologie_feu c ON c.zone_code = j.zone_code AND c.mois = j.mois
+LEFT JOIN dwh.v_prevision_en_vigueur p ON p.date_cible = j.date_jour AND p.zone_code = j.zone_code;

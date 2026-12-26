@@ -1,0 +1,636 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPITRE 1 : CONTEXTE DU PROJET
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro-contexte}
+
+Ce chapitre situe le projet FireWatch BI dans son cadre académique et dans son contexte métier. Il présente d'abord l'établissement dans lequel le projet est réalisé, puis l'étude des solutions existantes de surveillance des feux, leurs limites et la problématique qui en découle. Il expose ensuite la solution proposée et ses objectifs, puis les trois méthodologies retenues : Scrum pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Il se termine par le choix des outils et par la planification du travail.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Présentation de l'organisme d'accueil}
+\label{sec:organisme}
+
+Le projet ne s'appuie pas sur une entreprise d'accueil. Il s'agit d'un projet académique réalisé à l'École Supérieure Privée des Technologies de l'Information et de Management de Nabeul (IT Business School, ITBS), dans le cadre du cycle ingénieur en génie informatique, spécialité Business Intelligence. L'ITBS forme des ingénieurs en informatique et propose une spécialisation en informatique décisionnelle et en intelligence artificielle, qui sert de cadre aux projets d'intégration de données et de BI.
+
+Le projet est mené en binôme par Syrine Maaref et Dorra Trabelsi, sous l'encadrement académique de Dr Kaouther Ben Ali. Le sujet a été choisi par l'équipe selon trois critères : un cas réel, des données ouvertes et récentes, et un résultat utile à la décision. Les feux de végétation du nord de la Tunisie répondent à ces critères : le phénomène est documenté, les données satellitaires et météorologiques sont publiques et l'enjeu de prévention est concret.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=2.2cm]{logonoir.png}\hspace{1.5cm}
+    \includegraphics[height=2.2cm]{logo_firewatch.png}
+    \caption{Cadre académique (ITBS) et identité visuelle du projet FireWatch BI.}
+    \label{fig:logos-cadre}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Contexte et cadre du projet}
+\label{sec:cadre}
+
+\subsection{Étude de l'existant}
+\label{sec:existant}
+
+La surveillance des feux de végétation s'appuie aujourd'hui sur des systèmes d'information publics qui combinent observation satellitaire, données météorologiques et indices de danger. Quatre plateformes de référence ont été étudiées, car elles couvrent ou concernent directement le contexte méditerranéen et tunisien.
+
+\begin{itemize}
+    \item \textbf{EFFIS} (European Forest Fire Information System), opéré par le Centre commun de recherche de la Commission européenne dans le cadre de Copernicus, suit les feux en Europe, au Moyen-Orient et en Afrique du Nord. Il publie la cartographie des surfaces brûlées, des prévisions de danger fondées sur l'indice forêt-météo canadien (FWI) et des statistiques annuelles par pays~\cite{sanmiguel2012effis, effis}.
+    \item \textbf{GWIS} (Global Wildfire Information System) étend la démarche d'EFFIS à l'échelle mondiale, avec une visionneuse de la situation courante, des profils par pays et des prévisions saisonnières~\cite{gwis}.
+    \item \textbf{FIRMS} (Fire Information for Resource Management System), service de la NASA, diffuse en temps quasi réel les détections de feux actifs des capteurs MODIS et VIIRS, sous forme de cartes, de fichiers et d'une API~\cite{davies2009firms, firms}.
+    \item \textbf{CWFIS} (Canadian Wildland Fire Information System) produit chaque jour les composantes du FWI et des cartes de comportement probable du feu pour le Canada. Il illustre l'usage opérationnel d'un indice météorologique calibré sur un territoire~\cite{cwfis}.
+\end{itemize}
+
+La figure~\ref{fig:existant-logos} présente l'identité de ces plateformes. Les figures~\ref{fig:effis-vue} et~\ref{fig:gwis-vue} montrent les visionneuses cartographiques d'EFFIS et de GWIS telles qu'elles sont proposées sur leurs portails.
+
+\begin{figure}[H]
+    \centering
+    \begin{tabular}{cc}
+        \includegraphics[height=1.3cm]{existant/effis_logo.png} & \includegraphics[height=1.3cm]{existant/gwis_logo.png} \\[2pt]
+        \small EFFIS (Copernicus)~\cite{effis} & \small GWIS (JRC, NASA, GEO)~\cite{gwis} \\[8pt]
+        \includegraphics[height=1.7cm]{existant/firms_lance_logo.png}\hspace{4pt}\includegraphics[height=1.4cm]{logos/nasa.pdf} & \includegraphics[height=0.9cm]{existant/cwfis_gouv_canada.png} \\[2pt]
+        \small FIRMS (NASA LANCE)~\cite{firms} & \small CWFIS (Ressources naturelles Canada)~\cite{cwfis} \\
+    \end{tabular}
+    \caption{Logos des plateformes de surveillance des feux étudiées (sources : sites officiels).}
+    \label{fig:existant-logos}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{existant/effis_viewer.png}
+    \caption{Visionneuse de situation d'EFFIS~\cite{effis}.}
+    \label{fig:effis-vue}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{existant/gwis_viewer.png}
+    \caption{Visionneuse de situation de GWIS~\cite{gwis}.}
+    \label{fig:gwis-vue}
+\end{figure}
+
+\subsubsection*{Travaux scientifiques de référence}
+
+Au-delà des plateformes, plusieurs travaux de recherche éclairent les choix du projet. Le tableau~\ref{tab:articles} les compare selon leur méthode, leurs données et leur apport à FireWatch BI.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des travaux scientifiques mobilisés.}
+    \label{tab:articles}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}P{0.22\linewidth}P{0.2\linewidth}X@{}}
+        \toprule
+        \textbf{Travail} & \textbf{Méthode} & \textbf{Données} & \textbf{Apport au projet} \\
+        \midrule
+        Schroeder et al., 2014~\cite{schroeder2014viirs} & Algorithme de détection des feux actifs à 375~m & Capteur VIIRS & Sens des attributs (puissance radiative, confiance, températures de brillance) et limites de la détection \\
+        Van Wagner, 1987~\cite{vanwagner1987fwi} & Indice forêt-météo (FWI) à mémoire d'humidité & Observations météorologiques quotidiennes & Indice de référence, recalculé pour le comparer à notre indice \\
+        Srock et al., 2018~\cite{srock2018hdw} & Indice chaud, sec et venteux (HDW) & Profils atmosphériques & Second indice de comparaison \\
+        Preisler et al., 2004~\cite{preisler2004probability} & Modèles probabilistes d'occurrence (régression logistique) & Historique des feux et météo & Fondement de l'indice de danger FireWatch \\
+        Huot et al., 2022~\cite{huot2022nextday} & Jeu de données de propagation à J+1 & Images satellites et variables météo & Données d'apprentissage du modèle de simulation \\
+        Jain et al., 2020~\cite{jain2020review} & Revue de l'apprentissage automatique pour les feux & 300 études & Positionnement de la contribution \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Critique de l'existant et limites face au contexte industriel}
+\label{sec:critique}
+
+Les plateformes étudiées sont des références, mais elles ont été conçues pour un suivi continental ou mondial. Dans un contexte d'exploitation réelle, celui d'un service de prévention qui doit décider chaque jour pour quelques zones du nord de la Tunisie, elles présentent les limites résumées dans le tableau~\ref{tab:critique}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Limites des solutions existantes pour le nord de la Tunisie.}
+    \label{tab:critique}
+    \begin{tabularx}{\linewidth}{@{}P{0.36\linewidth}X@{}}
+        \toprule
+        \textbf{Limite} & \textbf{Conséquence pour la décision} \\
+        \midrule
+        Indices calibrés hors de Tunisie (FWI canadien, seuils européens) & Le niveau affiché ne correspond pas à une probabilité locale de feu. \\
+        Détections brutes sans règles métier locales & Les torchères, les sites industriels et les points hors frontières se mêlent aux feux de végétation. \\
+        Pas d'entrepôt interrogeable par l'utilisateur & Il est impossible de croiser librement feux, météo et zones sur plusieurs années. \\
+        Observation, prévision et simulation séparées & Le décideur doit passer d'un outil à l'autre pour comprendre une situation. \\
+        Pas d'explication des niveaux de danger & Un niveau élevé n'indique pas quel facteur le provoque (chaleur, sécheresse de l'air, vent). \\
+        Prévisions jamais confrontées aux feux observés devant l'utilisateur & Le décideur ne sait pas quelle confiance accorder au niveau de danger annoncé. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La dernière limite est la plus importante pour ce projet. Un indice de danger est publié chaque jour, mais l'utilisateur ne voit pas si les prévisions des jours précédents se sont réalisées. La fiabilité de l'indice reste donc une affaire de spécialistes.
+
+\subsection{Problématique}
+\label{sec:problematique}
+
+Ces limites conduisent à la question centrale du projet : comment intégrer des données satellitaires, météorologiques et de simulation hétérogènes dans un entrepôt fiable, mis à jour automatiquement, afin de fournir aux décideurs du nord de la Tunisie un niveau de danger local, compréhensible et vérifiable ?
+
+Cette question se décline en quatre sous-questions :
+\begin{itemize}
+    \item comment nettoyer et contrôler les détections satellitaires pour ne garder que les feux de végétation ;
+    \item comment produire un indicateur de danger qui soit une vraie probabilité locale et dont chaque niveau s'explique ;
+    \item comment montrer au décideur, chiffres à l'appui, que cet indicateur est fiable ;
+    \item comment rendre l'ensemble autonome, sans coût d'infrastructure.
+\end{itemize}
+
+\subsection{Solution proposée}
+\label{sec:solution}
+
+FireWatch BI répond à cette problématique par une chaîne décisionnelle complète, de la source jusqu'au tableau de bord. La figure~\ref{fig:solution} en donne une vue d'ensemble.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/solution_firewatch.png}
+    \caption{Vue d'ensemble de la solution FireWatch BI.}
+    \label{fig:solution}
+\end{figure}
+
+La solution se lit de gauche à droite :
+\begin{itemize}
+    \item \textbf{les sources} sont ouvertes et gratuites : les détections de feux actifs des trois satellites VIIRS (Suomi NPP, NOAA-20 et NOAA-21) diffusées par NASA FIRMS, la météo quotidienne d'Open-Meteo (réanalyse ERA5 puis prévision à sept jours) et des simulations de propagation ;
+    \item \textbf{l'intégration} est réalisée par dix jobs Talend Open Studio. Les données collectées par API transitent par des sujets Apache Kafka, puis sont nettoyées et enrichies dans les composants tMap ;
+    \item \textbf{l'entrepôt} PostgreSQL, hébergé sur Neon, est organisé en trois schémas : une zone de transit (\texttt{stg}), un modèle en constellation (\texttt{dwh}) et un schéma de traçabilité (\texttt{ops}) ;
+    \item \textbf{la restitution} est un rapport Power BI de sept pages, alimenté par les vues de l'entrepôt.
+\end{itemize}
+
+L'ensemble s'exécute sans intervention : un workflow GitHub Actions relance la chaîne toutes les heures.
+
+\subsubsection*{Apport original du projet}
+
+L'apport original de FireWatch BI est un \textbf{indice de danger auto-vérifié}. Pour chaque zone et pour chaque jour, jusqu'à sept jours à l'avance (J+7), la chaîne calcule une probabilité de feu. Chaque prévision est archivée dans l'entrepôt, puis comparée aux feux réellement observés une fois le jour passé. Le tableau de bord affiche ainsi le danger annoncé et, à côté, la fiabilité mesurée des annonces précédentes. Cet indice, sa validation et sa boucle de vérification sont détaillés au chapitre~\ref{chap:innovation}.
+
+Autour de cet apport, la solution repose sur quatre choix structurants :
+\begin{itemize}
+    \item un entrepôt en constellation qui relie détections, météo quotidienne et simulations par des dimensions communes (date, zone) ;
+    \item des règles métier et des mesures calculées dans les tMap de Talend, puis vérifiées une seconde fois en SQL par un job de contrôle ;
+    \item une collecte multi-satellite en flux, qui continue de fonctionner si un satellite ou le courtier Kafka devient indisponible ;
+    \item un déploiement gratuit et autonome : chaîne planifiée dans le cloud, base de données en ligne et rapport Power BI.
+\end{itemize}
+
+\subsection{Objectifs du projet}
+\label{sec:objectifs}
+
+Les objectifs sont répartis en objectifs métier et en objectifs techniques, présentés dans le tableau~\ref{tab:objectifs}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Objectifs du projet.}
+    \label{tab:objectifs}
+    \begin{tabularx}{\linewidth}{@{}P{0.16\linewidth}X@{}}
+        \toprule
+        \textbf{Type} & \textbf{Objectif} \\
+        \midrule
+        Métier & Indiquer chaque jour, par zone, la probabilité de feu pour aujourd'hui et pour les sept jours suivants. \\
+               & Montrer la fiabilité de ces prévisions en les comparant aux feux observés. \\
+               & Suivre l'activité réelle des feux et la comparer aux années précédentes. \\
+               & Estimer l'extension possible d'un feu selon plusieurs scénarios météorologiques. \\
+        \midrule
+        Technique & Intégrer l'historique depuis le 1\textsuperscript{er} janvier 2024 et les données récentes par API, pour trois satellites. \\
+                  & Réaliser l'extraction, le nettoyage et le calcul des mesures dans Talend. \\
+                  & Tracer chaque lot, chaque rejet et chaque contrôle de qualité. \\
+                  & Déployer gratuitement une chaîne autonome, exécutée toutes les heures. \\
+                  & Restituer les indicateurs dans un rapport Power BI alimenté par l'entrepôt. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Présentation de la méthodologie de gestion de projet}
+\label{sec:gestion-projet}
+
+Le choix d'une méthode de gestion de projet dépend de la stabilité des besoins, de la taille de l'équipe et du degré d'incertitude technique. Les deux grandes familles sont présentées avant de justifier la méthode retenue.
+
+\subsection{Approche classique}
+
+L'approche classique, dite en cascade, enchaîne des phases successives : analyse, conception, réalisation, tests et mise en service~\cite{royce1970managing}. Chaque phase produit un livrable validé avant de passer à la suivante. Le cycle en V en est une variante qui associe à chaque phase de conception une phase de vérification. Ces approches conviennent lorsque les besoins sont stables et connus dès le départ. Elles s'adaptent mal à un projet où les sources de données, leurs volumes et leurs défauts ne sont découverts qu'en les manipulant : une erreur de conception n'apparaît qu'à la fin, quand elle coûte le plus cher à corriger.
+
+\subsection{Approche agile}
+
+Les méthodes agiles privilégient des livraisons fréquentes, l'adaptation au changement et la collaboration avec le demandeur~\cite{beck2001manifesto}. Deux méthodes ont été comparées :
+\begin{itemize}
+    \item \textbf{Scrum} organise le travail en itérations de durée fixe, les sprints. Il définit trois rôles (Product Owner, Scrum Master, équipe de réalisation), un backlog de besoins classés par priorité et une revue à la fin de chaque sprint, pendant laquelle l'équipe montre ce qui fonctionne~\cite{schwaber2020scrum} ;
+    \item \textbf{Kanban} visualise le flux de travail sur un tableau, limite le nombre de tâches en cours et fait avancer chaque tâche dès qu'une capacité se libère, sans itération imposée~\cite{anderson2010kanban}.
+\end{itemize}
+
+Le tableau~\ref{tab:methodes} compare les trois approches sur les critères qui comptent pour ce projet.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des méthodes de gestion de projet.}
+    \label{tab:methodes}
+    \begin{tabularx}{\linewidth}{@{}P{0.25\linewidth}XXX@{}}
+        \toprule
+        \textbf{Critère} & \textbf{Cascade} & \textbf{Scrum} & \textbf{Kanban} \\
+        \midrule
+        Changement des besoins & Coûteux & Pris en compte entre deux sprints & À tout moment \\
+        Rôles & Chef de projet & Trois rôles définis & Aucun rôle imposé \\
+        Rythme & Phases longues & Sprints de durée fixe & Flux continu \\
+        Validation par le demandeur & À la fin & À chaque revue de sprint & Non cadrée \\
+        Échéances & Jalons de phase & Fin de sprint, incrément montrable & Pas d'échéance imposée \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Justification du choix méthodologique : Scrum}
+\label{sec:scrum}
+
+Le projet a été conduit avec Scrum, pour quatre raisons liées au projet lui-même.
+
+\begin{itemize}
+    \item \textbf{Les besoins ont évolué au contact des données.} Les sources fixes à exclure, l'arrêt du flux temps réel d'un satellite, le passage à une collecte multi-satellite ou le remplacement du premier prototype de tableau de bord n'étaient pas prévisibles au départ. Scrum permet de réviser le backlog entre deux sprints sans remettre en cause ce qui est déjà livré.
+    \item \textbf{Le projet a une échéance ferme.} Des sprints de durée fixe obligent à découper le travail et à terminer chaque partie, ce que le flux continu de Kanban ne garantit pas.
+    \item \textbf{L'encadrante valide régulièrement.} La revue de sprint correspond exactement au suivi demandé : à chaque fin de sprint, une partie du projet qui fonctionne est montrée, et les remarques alimentent le sprint suivant.
+    \item \textbf{Chaque sprint produit un incrément utilisable.} Un entrepôt chargé, une chaîne temps réel ou une page de tableau de bord se démontrent, contrairement à un document de conception.
+\end{itemize}
+
+Scrum a été adapté à la taille de l'équipe. Les rôles sont répartis ainsi : l'encadrante tient le rôle de Product Owner (elle fixe le plan du projet et valide les résultats), Syrine Maaref celui de Scrum Master (elle suit l'avancement et lève les blocages) et le binôme forme l'équipe de réalisation. Les cérémonies sont réduites à l'essentiel : une planification en début de sprint, des points d'avancement réguliers au sein du binôme et une revue de fin de sprint avec l'encadrante. La figure~\ref{fig:scrum} résume cette organisation.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/scrum_sprints.png}
+    \caption{Organisation Scrum du projet : rôles, déroulement d'un sprint et les cinq sprints.}
+    \label{fig:scrum}
+\end{figure}
+
+Le projet compte cinq sprints, du 27 octobre au 31 décembre 2026. Les sprints 1 à 3 durent deux semaines. Le sprint 0, consacré au cadrage, et le sprint 4, borné par la date de livraison, sont un peu plus courts. Le tableau~\ref{tab:sprints} donne l'objectif de chaque sprint et l'incrément présenté à sa revue.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Les cinq sprints du projet.}
+    \label{tab:sprints}
+    \begin{tabularx}{\linewidth}{@{}P{0.13\linewidth}P{0.17\linewidth}XX@{}}
+        \toprule
+        \textbf{Sprint} & \textbf{Période (2026)} & \textbf{Objectif} & \textbf{Incrément présenté} \\
+        \midrule
+        Sprint 0 : cadrage & 27 octobre au 8 novembre & Choisir le sujet, étudier l'existant, les sources et les API, constituer le backlog & Cahier des charges et backlog classé par priorité \\
+        Sprint 1 : entrepôt et ETL & 9 au 22 novembre & Modéliser l'entrepôt et charger l'historique & Modèle en constellation, jobs J0 à J4, règles de qualité et contrôles croisés \\
+        Sprint 2 : analytique et temps réel & 23 novembre au 6 décembre & Ajouter les simulations, l'indice de danger et la mise à jour automatique & Job J5, chaîne temps réel, indice évalué, premier déploiement sur GitHub Actions et Neon \\
+        Sprint 3 : fiabilisation et Power BI & 7 au 20 décembre & Corriger la chaîne et construire la restitution & Chaîne ETL auditée et corrigée, modèle sémantique, mesures DAX et premières pages Power BI \\
+        Sprint 4 : innovation et livraison & 21 au 31 décembre & Étendre la collecte, vérifier l'indice et livrer & Collecte multi-satellite avec Kafka, boucle de vérification de l'indice, rapport Power BI complet, rapport écrit \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Présentation des méthodologies BI et d'aide à la décision}
+\label{sec:methodes-bi}
+
+Un projet décisionnel ne se réduit pas à la construction d'un entrepôt : il doit partir des décisions à éclairer. Plusieurs démarches existent. Elles sont comparées avant de justifier le choix de GIMSI.
+
+\subsection{Comparaison entre les méthodologies de base}
+
+Les approches de Kimball et d'Inmon portent sur l'architecture de l'entrepôt. Le Balanced Scorecard et GIMSI portent sur la conception des indicateurs et des tableaux de bord. Le tableau~\ref{tab:bi-methodes} résume leurs différences.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des méthodologies décisionnelles.}
+    \label{tab:bi-methodes}
+    \begin{tabularx}{\linewidth}{@{}P{0.19\linewidth}P{0.24\linewidth}XX@{}}
+        \toprule
+        \textbf{Méthode} & \textbf{Point de départ} & \textbf{Forces} & \textbf{Limites pour le projet} \\
+        \midrule
+        Kimball~\cite{kimball2013toolkit} & Processus métier, data marts dimensionnels & Livraison rapide, modèles lisibles & Ne dit pas quels indicateurs choisir \\
+        Inmon~\cite{inmon2005building} & Entrepôt d'entreprise normalisé & Cohérence globale & Lourd pour un projet de deux mois \\
+        Balanced Scorecard~\cite{kaplan1992bsc} & Stratégie déclinée en quatre axes (finances, clients, processus, apprentissage) & Alignement sur la stratégie & Axes pensés pour une entreprise, sans équivalent dans la prévention des feux \\
+        GIMSI~\cite{fernandez2013gimsi} & Décideurs et objectifs, en dix étapes & Indicateurs choisis pour la décision, démarche complète jusqu'à l'audit & Demande d'identifier clairement les décideurs \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Justification du choix : GIMSI}
+\label{sec:gimsi}
+
+GIMSI a été retenue pour trois raisons.
+
+\begin{itemize}
+    \item \textbf{Elle part des décideurs.} Les indicateurs ne sont choisis qu'après avoir identifié qui décide et quoi. C'est l'exigence d'un tableau de bord orienté décision : chaque page du rapport Power BI répond à une question d'un acteur précis.
+    \item \textbf{Elle couvre tout le projet.} Ses dix étapes vont de l'étude de l'environnement jusqu'au choix des outils, au déploiement et à l'audit. Les méthodes de Kimball et d'Inmon s'arrêtent à l'entrepôt.
+    \item \textbf{Elle se termine par un audit permanent.} Cette dixième étape correspond aux contrôles croisés de la chaîne et à la vérification continue de l'indice de danger.
+\end{itemize}
+
+La figure~\ref{fig:gimsi} montre les dix étapes, regroupées en quatre phases, et ce que chacune recouvre dans le projet. GIMSI ne remplace pas une méthode de modélisation : pour l'architecture de l'entrepôt, la démarche ascendante de Kimball est appliquée à l'intérieur de l'étape de collecte (chapitre~\ref{chap:bi}).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{schemas/gimsi_etapes.png}
+    \caption{Les dix étapes de la démarche GIMSI appliquées au projet.}
+    \label{fig:gimsi}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Méthodologie de projet machine learning}
+\label{sec:methodes-ml}
+
+Le projet comporte deux composantes d'apprentissage automatique : l'indice de danger, qui est un modèle d'occurrence des feux, et la simulation de propagation, qui réutilise un réseau de neurones issu d'un projet antérieur. Elles exigent une démarche structurée, de la compréhension du problème jusqu'au déploiement.
+
+\subsection{Présentation des méthodologies existantes}
+
+Quatre processus de référence encadrent les projets de science des données :
+\begin{itemize}
+    \item \textbf{KDD} (Knowledge Discovery in Databases) décrit la chaîne sélection, prétraitement, transformation, fouille et interprétation~\cite{fayyad1996kdd} ;
+    \item \textbf{SEMMA} (Sample, Explore, Modify, Model, Assess), proposée par l'éditeur SAS, se concentre sur les étapes de modélisation ;
+    \item \textbf{CRISP-DM} organise le projet en six phases itératives, de la compréhension métier au déploiement~\cite{chapman2000crisp} ;
+    \item \textbf{CRISP-ML(Q)} adapte CRISP-DM à l'apprentissage automatique en ajoutant une assurance qualité à chaque phase et une phase de surveillance du modèle en production~\cite{studer2021crispml}.
+\end{itemize}
+
+\subsection{Étude comparative}
+
+Le tableau~\ref{tab:ml-methodes} compare ces démarches selon leur couverture du cycle de vie d'un modèle.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison des méthodologies de projet de science des données.}
+    \label{tab:ml-methodes}
+    \begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}XXXX@{}}
+        \toprule
+        \textbf{Critère} & \textbf{KDD} & \textbf{SEMMA} & \textbf{CRISP-DM} & \textbf{CRISP-ML(Q)} \\
+        \midrule
+        Compréhension métier & Non & Non & Oui & Oui \\
+        Préparation des données & Oui & Oui & Oui & Oui \\
+        Évaluation & Interprétation & Oui & Oui & Oui, avec critères de qualité \\
+        Déploiement & Non & Non & Oui & Oui \\
+        Surveillance après déploiement & Non & Non & Non prévue & Oui \\
+        Simplicité de mise en \oe{}uvre & Moyenne & Élevée & Élevée & Moyenne \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Choix de méthodologie adopté : justification de CRISP-DM}
+\label{sec:crisp}
+
+CRISP-DM a été retenue. KDD et SEMMA sont écartées, car elles ignorent la compréhension métier et le déploiement, alors que l'indice n'a de valeur que s'il répond à la question du décideur et s'il est calculé chaque jour dans la chaîne. Le choix se fait donc entre CRISP-DM et CRISP-ML(Q).
+
+\begin{itemize}
+    \item \textbf{Le modèle est simple et intégré à l'ETL.} L'indice est une formule probabiliste calculée dans un tMap de Talend. Il n'y a ni serveur de modèles ni réentraînement fréquent, pour lesquels CRISP-ML(Q) a été conçue.
+    \item \textbf{Les six phases correspondent au travail réel.} La compréhension métier vient de GIMSI, la compréhension et la préparation des données sont le travail de l'entrepôt, le déploiement est le chargement de la table de faits.
+    \item \textbf{La démarche reste légère pour un binôme.} CRISP-ML(Q) demande de formaliser des critères de qualité et des risques à chaque phase, ce qui dépasse le besoin.
+\end{itemize}
+
+Deux pratiques de CRISP-ML(Q) ont toutefois été reprises, parce qu'elles servent directement l'apport du projet : une validation temporelle stricte (le modèle est évalué sur une année qu'il n'a jamais vue) et une surveillance après déploiement (chaque prévision archivée est comparée aux feux observés). La figure~\ref{fig:crisp} présente les six phases et leur contenu dans le projet.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.86\textwidth]{schemas/crisp_dm.png}
+    \caption{Les six phases de CRISP-DM appliquées à l'indice de danger.}
+    \label{fig:crisp}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Choix des outils et de l'environnement technique}
+\label{sec:outils}
+
+Chaque outil a été choisi selon trois contraintes : utiliser Talend pour l'intégration et Power BI pour la restitution, comme le demande le cadre du projet, rester gratuit du développement jusqu'au déploiement, et garder l'ensemble du projet sous forme de fichiers texte versionnés. Les logos des outils proviennent de leurs sites officiels et du catalogue Simple Icons~\cite{simpleicons}.
+
+\subsection{Outil de modélisation UML}
+
+Les diagrammes UML du rapport (cas d'utilisation, activité) sont réalisés avec PlantUML, qui génère un diagramme à partir d'une description textuelle~\cite{plantuml}. Ce choix garde chaque diagramme dans un fichier texte, placé dans le dépôt à côté de l'image produite : il se relit, se corrige et se compare d'une version à l'autre comme du code. Le tableau~\ref{tab:uml} le compare à des outils graphiques courants.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Comparaison des outils de modélisation UML.}
+    \label{tab:uml}
+    \begin{tabularx}{\linewidth}{@{}P{0.18\linewidth}XX>{\raggedright\arraybackslash}P{0.17\linewidth}@{}}
+        \toprule
+        \textbf{Outil} & \textbf{Approche} & \textbf{Limite ou avantage pour le projet} & \textbf{Coût} \\
+        \midrule
+        StarUML & Éditeur graphique UML & Diagrammes complets, mais fichiers peu lisibles hors de l'outil & Licence payante \\
+        diagrams.net & Éditeur graphique généraliste & Prise en main immédiate, mise en page manuelle & Gratuit \\
+        \textbf{PlantUML} & Texte converti en diagramme & Versionnable, mise en page automatique, thème de couleurs commun & Gratuit \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=1.5cm]{logos/plantumllogo.png}
+    \caption{PlantUML~\cite{plantuml}, outil de modélisation UML retenu.}
+    \label{fig:logo-uml}
+\end{figure}
+
+\subsection{Outils ETL}
+
+Talend Open Studio for Data Integration (version 8.0.1) est l'outil d'intégration du projet. Il propose des composants graphiques, génère du code Java exécutable hors de l'atelier et permet d'écrire des routines Java réutilisables~\cite{talend}. Ce dernier point est décisif ici : les règles de qualité sont regroupées dans la routine \texttt{FireRoutines} et les échanges avec Kafka dans la routine \texttt{FireFlux}. Le tableau~\ref{tab:etl} situe Talend face aux alternatives.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Comparaison des outils ETL.}
+    \label{tab:etl}
+    \begin{tabularx}{\linewidth}{@{}P{0.26\linewidth}XX>{\raggedright\arraybackslash}P{0.17\linewidth}@{}}
+        \toprule
+        \textbf{Outil} & \textbf{Points forts} & \textbf{Limites} & \textbf{Coût} \\
+        \midrule
+        \textbf{Talend Open Studio 8} & Composants graphiques, code Java exportable, routines & Pas de composant Kafka dans la version gratuite & Gratuit \\
+        Pentaho Data Integration & Interface graphique, communauté & Ne génère pas de programme Java autonome & Gratuit \\
+        SQL Server Integration Services & Intégration à l'écosystème Microsoft & Lié à Windows et à SQL Server & Inclus avec SQL Server \\
+        Informatica PowerCenter & Robustesse en entreprise & Coût élevé & Payant \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le job exporté est un programme Java autonome. Il s'exécute donc sur une machine Linux sans Talend, ce qui rend possible l'automatisation décrite plus loin. Un script du dépôt (\texttt{etl/construire.py}) reconstruit cet exécutable sans ouvrir l'atelier.
+
+\begin{figure}[H]
+    \centering
+    \logo{talend.pdf}{1.4cm}\hspace{1cm}\logo{openjdk.pdf}{1.4cm}
+    \caption{Talend~\cite{talend} et Java (OpenJDK), langage du code généré et des routines.}
+    \label{fig:logo-talend}
+\end{figure}
+
+\subsection{Outils de centralisation de l'entrepôt de données}
+
+L'entrepôt est hébergé sur PostgreSQL 17, en local pendant le développement (administré avec pgAdmin et psql) et sur Neon en production. PostgreSQL offre les fonctions analytiques, les vues et les fonctions PL/pgSQL utilisées par le projet~\cite{postgresql}. Neon propose un PostgreSQL managé avec un plan gratuit et une mise en veille automatique~\cite{neon}. Comme les deux environnements utilisent le même moteur, les scripts SQL et les jobs Talend passent de l'un à l'autre en changeant seulement les paramètres de connexion. Le tableau~\ref{tab:sgbd} compare ces choix aux alternatives.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Comparaison des solutions de stockage de l'entrepôt.}
+    \label{tab:sgbd}
+    \begin{tabularx}{\linewidth}{@{}P{0.18\linewidth}XX>{\raggedright\arraybackslash}P{0.2\linewidth}@{}}
+        \toprule
+        \textbf{Solution} & \textbf{Points forts} & \textbf{Limites} & \textbf{Offre gratuite} \\
+        \midrule
+        \textbf{PostgreSQL} & SQL complet, PL/pgSQL, connecteur Power BI & Administration à prévoir en local & Libre \\
+        MySQL & Très répandu & Fonctions analytiques plus récentes & Libre \\
+        Snowflake & Entrepôt cloud élastique & Pas d'offre gratuite durable & Essai limité \\
+        \textbf{Neon} & PostgreSQL managé, mise en veille automatique & Stockage limité sur le plan gratuit & Oui \\
+        Supabase & PostgreSQL avec services intégrés & Projets mis en pause après inactivité & Oui \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \logo{postgresql.pdf}{1.4cm}\hspace{1cm}\includegraphics[height=1.4cm]{logos/pgadmin.png}\hspace{1cm}\logo{neon.pdf}{1.4cm}
+    \caption{PostgreSQL~\cite{postgresql}, pgAdmin et Neon~\cite{neon}.}
+    \label{fig:logo-sgbd}
+\end{figure}
+
+\subsection{Outils de visualisation}
+
+La restitution est réalisée avec Power BI : Power BI Desktop pour construire le modèle et les pages, le service Power BI pour la publication~\cite{powerbi}. Un premier prototype avait été développé avec Streamlit, une bibliothèque Python. Il a été abandonné au profit de Power BI, qui est l'outil prévu par le plan du projet et un standard de la BI en entreprise. Power BI apporte aussi une séparation nette entre deux niveaux : un modèle sémantique porte les relations et les mesures DAX, et les pages ne font que les afficher. Le tableau~\ref{tab:viz} compare Power BI aux autres outils étudiés.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Comparaison des outils de visualisation.}
+    \label{tab:viz}
+    \begin{tabularx}{\linewidth}{@{}P{0.16\linewidth}XX@{}}
+        \toprule
+        \textbf{Outil} & \textbf{Points forts} & \textbf{Limites pour le projet} \\
+        \midrule
+        \textbf{Power BI} & Modèle sémantique, langage DAX, connecteur PostgreSQL, standard en entreprise, projet enregistrable en fichiers texte (PBIP) & Power BI Desktop fonctionne sous Windows ; le partage dépend du type de compte \\
+        Tableau & Visualisations avancées & Licence payante ou publication publique des données \\
+        Metabase & Requêtes et tableaux simples & Pas de couche de mesures comparable à DAX \\
+        Grafana & Séries temporelles, alertes & Conçu pour la supervision technique, peu pour l'analyse métier \\
+        Streamlit (prototype) & Python, grande liberté de mise en page & Tout est à coder, y compris les indicateurs ; pas de modèle sémantique \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Le format PBIP a pesé dans ce choix. Le modèle (format TMDL) et le rapport (format PBIR) sont des fichiers texte, produits dans ce projet par un script générateur. Le rapport Power BI est donc versionné et reconstructible comme le reste de la chaîne.
+
+\begin{figure}[H]
+    \centering
+    \logo{powerbi.pdf}{1.5cm}
+    \caption{Power BI~\cite{powerbi}, outil de restitution retenu.}
+    \label{fig:logo-viz}
+\end{figure}
+
+\subsection{Outil de codage}
+
+Trois langages sont utilisés, chacun à sa place :
+\begin{itemize}
+    \item \textbf{Java} pour les routines Talend et le code des composants tJava ;
+    \item \textbf{SQL} pour la création de l'entrepôt, les vues de restitution et les contrôles croisés ;
+    \item \textbf{Python} pour ce que Talend ne fait pas : l'étude statistique de l'indice (pandas, scikit-learn), les graphiques (matplotlib), le simulateur de propagation (PyTorch) et les scripts de construction du projet.
+\end{itemize}
+
+Le code est écrit dans Visual Studio Code et dans Talend Studio. Le rapport est rédigé en \LaTeX.
+
+\begin{figure}[H]
+    \centering
+    \logo{openjdk.pdf}{1.2cm}\hspace{0.7cm}\logo{python.pdf}{1.2cm}\hspace{0.7cm}\logo{pandas.pdf}{1.2cm}\hspace{0.7cm}\logo{scikitlearn.pdf}{1.2cm}\hspace{0.7cm}\logo{pytorch.pdf}{1.2cm}\hspace{0.7cm}\includegraphics[height=1.2cm]{logos/vscode.png}\hspace{0.7cm}\logo{latex.pdf}{1.2cm}
+    \caption{Java, Python, pandas, scikit-learn, PyTorch, Visual Studio Code et \LaTeX.}
+    \label{fig:logo-code}
+\end{figure}
+
+\subsection{Outil de déploiement}
+
+Le déploiement repose sur quatre briques, présentées dans le tableau~\ref{tab:deploiement}. Aucune ne demande de serveur à administrer.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Outils de déploiement et rôle de chacun.}
+    \label{tab:deploiement}
+    \begin{tabularx}{\linewidth}{@{}P{0.2\linewidth}XX@{}}
+        \toprule
+        \textbf{Outil} & \textbf{Rôle dans le projet} & \textbf{Raison du choix} \\
+        \midrule
+        GitHub & Héberge le code, le job Talend exporté et les fichiers d'état de la chaîne & Dépôt et exécution planifiée au même endroit \\
+        Neon & Héberge l'entrepôt de production & Même moteur PostgreSQL qu'en local, plan gratuit \\
+        Docker & Fournit le courtier Kafka (en local et dans le workflow) et une base PostgreSQL de test & Environnement identique sur toutes les machines, décrit dans un fichier \\
+        Service Power BI & Publie le rapport & Suite naturelle de Power BI Desktop \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+L'alternative la plus simple, tout exécuter sur un poste personnel, a été écartée : le service s'arrêterait dès que le poste est éteint. Une machine virtuelle louée aurait répondu au besoin, mais avec un coût et une administration que le projet ne justifie pas. L'usage de Docker est détaillé dans la section sur la conteneurisation du chapitre~\ref{chap:etat-art}.
+
+\begin{figure}[H]
+    \centering
+    \logo{github.pdf}{1.3cm}\hspace{1cm}\logo{neon.pdf}{1.3cm}\hspace{1cm}\logo{docker.pdf}{1.3cm}\hspace{1cm}\logo{powerbi.pdf}{1.3cm}
+    \caption{GitHub, Neon, Docker et Power BI, briques du déploiement.}
+    \label{fig:logo-deploiement}
+\end{figure}
+
+\subsection{Outil d'automatisation}
+
+L'automatisation répond à deux besoins distincts : déclencher la chaîne à intervalle régulier, et faire circuler les données collectées entre l'extraction et le chargement.
+
+\textbf{Planification : GitHub Actions.} Le tableau~\ref{tab:automatisation} compare les trois solutions envisagées. GitHub Actions exécute des workflows planifiés dans des machines virtuelles éphémères~\cite{githubactions}. Le job Talend exporté y tourne toutes les heures (expression cron \texttt{23 * * * *}). Cette fréquence est adaptée à la source : avec trois satellites, la zone est survolée jusqu'à six fois par jour, à des heures différentes.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Comparaison des solutions de planification.}
+    \label{tab:automatisation}
+    \begin{tabularx}{\linewidth}{@{}P{0.26\linewidth}XX@{}}
+        \toprule
+        \textbf{Solution} & \textbf{Avantage} & \textbf{Limite pour le projet} \\
+        \midrule
+        Planificateur de tâches Windows & Aucun outil à installer & Dépend d'un poste allumé en permanence \\
+        Apache Airflow & Orchestration riche, dépendances entre tâches & Demande un serveur permanent à administrer \\
+        \textbf{GitHub Actions} & Planification décrite dans le dépôt, machines éphémères, secrets chiffrés, conteneurs de service & Heure de déclenchement approximative \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Flux : Apache Kafka.} Kafka est un journal distribué dans lequel des producteurs publient des messages que des consommateurs lisent à leur rythme~\cite{kreps2011kafka}. Dans FireWatch BI, les détections et la météo collectées sont publiées dans deux sujets (\texttt{firewatch.detections} et \texttt{firewatch.meteo}), puis consommées pour alimenter la zone d'atterrissage. La collecte est ainsi séparée du chargement : une source peut être ajoutée sans modifier la suite de la chaîne. Talend Open Studio ne fournit pas de composant Kafka dans sa version gratuite. Le client Java officiel de Kafka est donc appelé depuis un composant tJava, à travers la routine \texttt{FireFlux}. Si aucun courtier n'est joignable, la chaîne passe en mode direct et écrit sans intermédiaire dans les fichiers d'atterrissage : elle ne s'arrête pas.
+
+\begin{figure}[H]
+    \centering
+    \logo{githubactions.pdf}{1.3cm}\hspace{1.2cm}\logo{apachekafka.pdf}{1.3cm}
+    \caption{GitHub Actions~\cite{githubactions} et Apache Kafka~\cite{kreps2011kafka}, outils d'automatisation retenus.}
+    \label{fig:logo-automatisation}
+\end{figure}
+
+Le tableau~\ref{tab:outils-synthese} récapitule l'environnement technique retenu.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Synthèse de l'environnement technique.}
+    \label{tab:outils-synthese}
+    \begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}X@{}}
+        \toprule
+        \textbf{Besoin} & \textbf{Outil retenu} \\
+        \midrule
+        Modélisation UML & PlantUML \\
+        ETL & Talend Open Studio 8.0.1, routines Java \\
+        Entrepôt de données & PostgreSQL 17, hébergé sur Neon en production \\
+        Visualisation & Power BI Desktop et service Power BI \\
+        Codage & Java, SQL, Python (pandas, scikit-learn, matplotlib, PyTorch) \\
+        Déploiement & GitHub, Neon, Docker \\
+        Automatisation & GitHub Actions (planification horaire), Apache Kafka (flux) \\
+        Rédaction & \LaTeX \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Planification du projet : diagramme de Gantt}
+\label{sec:gantt}
+
+Le projet s'est déroulé du 27 octobre au 31 décembre 2026. Le diagramme de Gantt de la figure~\ref{fig:gantt} place les cinq sprints sur le calendrier. Il a été réalisé avec l'application en ligne Online Gantt (onlinegantt.com)~\cite{onlinegantt}. Il comporte dix-neuf tâches et cinq jalons : une revue à la fin de chacun des sprints 0 à 3, puis la livraison le 31 décembre.
+
+Deux remarques aident à le lire. D'abord, les tâches d'un même sprint se chevauchent, car plusieurs tâches avancent en parallèle. Ensuite, l'outil calcule la barre d'un sprint à partir de ses tâches : celle du sprint 3 commence le 13 décembre et non le 7, parce qu'aucune tâche planifiée ne couvre la première semaine de ce sprint.
+
+\begin{sidewaysfigure}
+    \centering
+    \includegraphics[width=0.96\textheight]{gantt/gantt_firewatch.png}
+    \caption{Diagramme de Gantt du projet FireWatch BI, réalisé sur onlinegantt.com.}
+    \label{fig:gantt}
+\end{sidewaysfigure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:conclusion-contexte}
+
+Ce chapitre a présenté le cadre académique du projet, les solutions existantes de surveillance des feux et leurs limites pour un décideur du nord de la Tunisie. Il a défini la problématique, la solution proposée et son apport original, un indice de danger vérifié en continu. Il a ensuite justifié les méthodologies retenues : Scrum pour la gestion du projet, GIMSI pour la démarche décisionnelle et CRISP-DM pour la partie apprentissage automatique. Les outils et la planification en cinq sprints ont été présentés. Le chapitre suivant dresse l'état de l'art du domaine et spécifie les besoins du système.

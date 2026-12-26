@@ -51,7 +51,7 @@ table Controles
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_controle_qualite"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"controle", "execute_le", "ecarts", "total", "statut"}),
-				    Heures = Table.TransformColumns(Colonnes, {{"execute_le", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Heures = Table.TransformColumns(Colonnes, {{"execute_le", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
 				    Types = Table.TransformColumnTypes(Heures, {{"controle", type text}, {"ecarts", Int64.Type}, {"total", Int64.Type}, {"statut", type text}})
 				in
 				    Types

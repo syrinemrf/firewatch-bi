@@ -3,10 +3,10 @@
   "name": "b3392190d61358365771",
   "position": {
     "x": 16,
-    "y": 36,
+    "y": 30,
     "z": 2000,
-    "height": 20,
-    "width": 1000,
+    "height": 26,
+    "width": 1100,
     "tabOrder": 2000
   },
   "visual": {
@@ -19,10 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Surface brûlée simulée selon 5 scénarios météo · départs de feu réels",
+                    "value": "Surface brûlée simulée selon cinq scénarios météo · départs de feu réels",
                     "textStyle": {
-                      "fontSize": "10pt",
-                      "color": "#FFFFFF99"
+                      "fontSize": "9pt",
+                      "color": "#FFFFFFCC"
                     }
                   }
                 ]
@@ -53,6 +53,40 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }

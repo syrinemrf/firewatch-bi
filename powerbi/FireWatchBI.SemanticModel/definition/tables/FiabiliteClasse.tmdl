@@ -1,0 +1,90 @@
+table FiabiliteClasse
+	lineageTag: 09ca66da-0e3e-5537-bcfc-05183fba8f48
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: eacde600-c8da-5cc3-9301-01bc96ce7e2a
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance_j
+		dataType: int64
+		formatString: 0
+		lineageTag: e9946e97-82ca-5bf5-b6b3-3259565393d3
+		summarizeBy: none
+		sourceColumn: echeance_j
+
+		annotation SummarizationSetBy = Automatic
+
+	column classe_danger
+		dataType: string
+		lineageTag: 68e856b0-5bb6-50b2-8e7f-db781f5c140f
+		summarizeBy: none
+		sourceColumn: classe_danger
+		sortByColumn: ordre_classe
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_previsions
+		dataType: int64
+		formatString: #,0
+		lineageTag: 40580676-769f-5669-b490-233bae0268ef
+		summarizeBy: none
+		sourceColumn: nb_previsions
+
+		annotation SummarizationSetBy = Automatic
+
+	column probabilite_annoncee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 19ed8064-589f-5889-8810-936c6bb2a9b5
+		summarizeBy: none
+		sourceColumn: probabilite_annoncee
+
+		annotation SummarizationSetBy = Automatic
+
+	column frequence_observee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 99f2bbe3-60a5-5fc9-b5e8-bdf29009c3de
+		summarizeBy: none
+		sourceColumn: frequence_observee
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_jours_feu
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1bb0c9ff-cd5b-5085-97dc-0664bdb0db4b
+		summarizeBy: none
+		sourceColumn: nb_jours_feu
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordre_classe
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 46959a3b-ae30-57ef-baca-66155abddccb
+		summarizeBy: none
+		sourceColumn: ordre_classe
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FiabiliteClasse = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_fiabilite_classe"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"annee", "echeance_j", "classe_danger", "nb_previsions", "probabilite_annoncee", "frequence_observee", "nb_jours_feu"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"annee", Int64.Type}, {"echeance_j", Int64.Type}, {"classe_danger", type text}, {"nb_previsions", Int64.Type}, {"probabilite_annoncee", type number}, {"frequence_observee", type number}, {"nb_jours_feu", Int64.Type}}),
+				    Filtre = Table.SelectRows(Types, each [annee] >= 2026),
+				    Ajout0 = Table.AddColumn(Filtre, "ordre_classe", each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger]), Int64.Type)
+				in
+				    Ajout0
+
+	annotation PBI_ResultType = Table

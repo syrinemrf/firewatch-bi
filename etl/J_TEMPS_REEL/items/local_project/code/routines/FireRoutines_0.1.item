@@ -174,6 +174,16 @@ public class FireRoutines {
     }
 
     /**
+     * Le modèle de prévision publie parfois un cumul de pluie très légèrement négatif (résidu de calcul,
+     * par exemple -0,10 mm). Ce résidu vaut zéro : on le corrige à la collecte pour ne pas rejeter la journée.
+     * Une valeur franchement négative est laissée telle quelle et sera rejetée par validerMeteo.
+     */
+    public static String precipitationPropre(String precip) {
+        Double p = num(precip);
+        return (p != null && p < 0 && p > -1.0) ? "0.00" : precip;
+    }
+
+    /**
      * Valide une ligne brute de météo quotidienne. Renvoie null si elle est correcte, sinon la cause du rejet.
      */
     public static String validerMeteo(String zone, String date, String tmax, String tmin, String hMoy, String hMin,

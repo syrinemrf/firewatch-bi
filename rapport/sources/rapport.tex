@@ -1,0 +1,129 @@
+%% Rapport FireWatch BI, gabarit ITBS (extreport)
+\documentclass[a4paper, oneside, 12pt, final]{extreport}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec} % XeTeX, LuaTeX, tectonic : guillemets, œ et ° corrects
+\fi
+\usepackage{babel}
+\babelprovide[import, main]{french}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\textwidth 17cm
+\textheight 24cm
+\topmargin -0.5cm
+\oddsidemargin -0.5cm
+\parindent 0cm
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{5em}
+\usepackage{xcolor}
+\definecolor{braise}{HTML}{B4441B}
+\definecolor{encre}{HTML}{1D2125}
+\definecolor{doux}{HTML}{6B7178}
+\definecolor{trait}{HTML}{E3E1DC}
+\definecolor{fond}{HTML}{F5F4F1}
+\definecolor{eau}{HTML}{3B7E8C}
+\usepackage{array}
+\usepackage{tabularx}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+\usepackage{float}
+\usepackage{rotating}
+\usepackage{placeins}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{amsmath, amssymb}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single, rulecolor=\color{trait},
+        backgroundcolor=\color{fond}, columns=fullflexible, keepspaces=true, showstringspaces=false,
+        literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {É}{{\'E}}1}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\usepackage{notoccite}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nohyperlinks]{acronym}
+\graphicspath{{img/}}
+
+\newcommand{\logo}[2]{\includegraphics[height=#2]{logos/#1}}
+\newcommand{\reportAuthor}{Syrine Maaref \& Dorra Trabelsi}
+
+\providecommand{\keywords}[1]{\textbf{\textit{Mots clés : }} #1}
+\providecommand{\keywordss}[1]{\textbf{\textit{Keywords: }} #1}
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% PAGE DE GARDE
+\begin{titlepage}
+\begin{center}
+\includegraphics[scale=0.20]{embleme.jpg}\\[2pt]
+{\fontsize{9pt}{10pt}\selectfont
+République Tunisienne\\
+Ministère de l'Enseignement Supérieur et de la Recherche Scientifique\\
+École Supérieure Privée des Technologies de l'Information et de Management de Nabeul\par}
+\vspace{0.6cm}
+\includegraphics[scale=0.1]{logonoir.png}\\[0.8cm]
+{\itshape Rapport de projet Talend : intégration de données et Business Intelligence}\\[8pt]
+{\bfseries\large Diplôme National d'Ingénieur en Génie Informatique\\ Spécialité Business Intelligence}\\[0.9cm]
+\textbf{\itshape Réalisé par}\\[6pt]
+{\bfseries\Large\scshape \reportAuthor}\\[0.8cm]
+\rule{0.6\textwidth}{.4pt}\\[10pt]
+\includegraphics[width=0.62\textwidth]{logo_firewatch.png}\\[6pt]
+{\large Observatoire décisionnel des feux de végétation et de la météo\\ dans le nord de la Tunisie}\\[6pt]
+\rule{0.6\textwidth}{.4pt}\\[1cm]
+\textbf{Encadrante académique :} Dr Kaouther Ben Ali
+\vfill
+\textbf{Année universitaire 2026-2027}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\input{resume.tex}
+\tableofcontents
+\listoffigures
+\listoftables
+\input{acronymes.tex}
+\clearpage
+\pagenumbering{arabic}
+
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+\input{introduction.tex}
+
+\chapter{Contexte du projet}
+\label{chap:contexte}
+\input{chapitre1.tex}
+
+\chapter{État de l'art et spécification des besoins}
+\label{chap:etat-art}
+\input{chapitre2.tex}
+
+\chapter{Conception et réalisation du projet BI}
+\label{chap:bi}
+\input{chapitre3.tex}
+
+\chapter{Innovation : indice de danger auto-vérifié, temps réel et déploiement}
+\label{chap:innovation}
+\input{chapitre4.tex}
+
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\markboth{Conclusion générale}{}
+\input{conclusion.tex}
+
+\renewcommand{\bibname}{Bibliographie}
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibliographystyle{unsrtnat}
+\bibliography{Biblio}
+\end{document}

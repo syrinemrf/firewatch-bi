@@ -507,7 +507,7 @@ for (String zone : derniereRea.keySet()) {
             if (v[0].compareTo(dernierConnu) <= 0) { continue; }   // la reanalyse a priorite sur le modele recent
             String statut = (k == 0) ? "REANALYSE" : (java.time.LocalDate.parse(v[0]).isAfter(aujourdhui) ? "PREVISION" : "RECENT_MODELISE");
             // cle naturelle : zone | date ; la version la plus recente d'une journee remplace la precedente (prevision -> recent -> reanalyse)
-            messages.add(new String[]{zone + "|" + v[0], zone + "," + v[0] + "," + v[1] + "," + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6] + "," + v[7] + "," + statut + "," + dern[10] + "," + dern[11] + "," + dern[12] + "," + dern[13] + "," + dern[14]});
+            messages.add(new String[]{zone + "|" + v[0], zone + "," + v[0] + "," + v[1] + "," + v[2] + "," + v[3] + "," + v[4] + "," + routines.FireRoutines.precipitationPropre(v[5]) + "," + v[6] + "," + v[7] + "," + statut + "," + dern[10] + "," + dern[11] + "," + dern[12] + "," + dern[13] + "," + dern[14]});
             if (k == 0) { dernierConnu = v[0]; }
         }
         Thread.sleep(1500);

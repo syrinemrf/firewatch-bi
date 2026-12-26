@@ -3,11 +3,11 @@
   "name": "0ab6829eee8a59bac12e",
   "position": {
     "x": 16,
-    "y": 422,
-    "z": 12000,
-    "height": 290,
-    "width": 760,
-    "tabOrder": 12000
+    "y": 428,
+    "z": 14000,
+    "height": 276,
+    "width": 700,
+    "tabOrder": 14000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -105,7 +105,7 @@
               },
               "queryRef": "Mesures.Puissance radiative totale (MW)",
               "nativeQueryRef": "Puissance radiative totale (MW)",
-              "displayName": "FRP (MW)"
+              "displayName": "Puissance (MW)"
             }
           ]
         }
@@ -156,14 +156,17 @@
                 }
               }
             },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#8A9199'"
-                    }
-                  }
+            "start": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
                 }
               }
             }
@@ -187,14 +190,17 @@
                 }
               }
             },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#8A9199'"
-                    }
-                  }
+            "start": {
+              "expr": {
+                "Literal": {
+                  "Value": "36D"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "37.5D"
                 }
               }
             }
@@ -216,7 +222,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Localisation des détections'"
+                  "Value": "'Localisation des foyers'"
                 }
               }
             },
@@ -268,7 +274,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Taille : puissance radiative · Couleur : zone'"
+                  "Value": "'Taille : puissance radiative · couleur : zone'"
                 }
               }
             },

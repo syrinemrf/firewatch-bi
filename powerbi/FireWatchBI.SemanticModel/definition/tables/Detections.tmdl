@@ -118,6 +118,14 @@ table Detections
 
 		annotation SummarizationSetBy = Automatic
 
+	column satellite
+		dataType: string
+		lineageTag: 0de73ee4-78be-5726-98e9-7cad69ce2ff1
+		summarizeBy: none
+		sourceColumn: satellite
+
+		annotation SummarizationSetBy = Automatic
+
 	column moment
 		dataType: string
 		lineageTag: d8ed63c4-966c-5b48-8070-34bc0e3e34a2
@@ -132,10 +140,10 @@ table Detections
 				let
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_detection_retenue"]}[Data],
-				    Colonnes = Table.SelectColumns(Vue, {"detection_key", "date_jour", "zone_code", "observation_utc", "latitude", "longitude", "frp_mw", "bright_ti4_k", "confiance_niveau", "type_libelle", "jour_nuit", "est_confiance_elevee", "flux_origine"}),
-				    Heures = Table.TransformColumns(Colonnes, {{"observation_utc", each if _ = null then null else if Value.Is(_, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(_, 1)) else DateTime.From(_) + #duration(0, 1, 0, 0), type datetime}}),
+				    Colonnes = Table.SelectColumns(Vue, {"detection_key", "date_jour", "zone_code", "observation_utc", "latitude", "longitude", "frp_mw", "bright_ti4_k", "confiance_niveau", "type_libelle", "jour_nuit", "est_confiance_elevee", "flux_origine", "satellite"}),
+				    Heures = Table.TransformColumns(Colonnes, {{"observation_utc", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
 				    TypesDates = Table.TransformColumns(Heures, {{"date_jour", each if _ = null then null else Date.From(_), type date}}),
-				    Types = Table.TransformColumnTypes(TypesDates, {{"detection_key", Int64.Type}, {"zone_code", type text}, {"latitude", type number}, {"longitude", type number}, {"frp_mw", type number}, {"bright_ti4_k", type number}, {"confiance_niveau", type text}, {"type_libelle", type text}, {"jour_nuit", type text}, {"est_confiance_elevee", Int64.Type}, {"flux_origine", type text}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"detection_key", Int64.Type}, {"zone_code", type text}, {"latitude", type number}, {"longitude", type number}, {"frp_mw", type number}, {"bright_ti4_k", type number}, {"confiance_niveau", type text}, {"type_libelle", type text}, {"jour_nuit", type text}, {"est_confiance_elevee", Int64.Type}, {"flux_origine", type text}, {"satellite", type text}}),
 				    Ajout0 = Table.AddColumn(Types, "moment", each if [jour_nuit] = "N" then "Nuit" else "Jour", type text)
 				in
 				    Ajout0

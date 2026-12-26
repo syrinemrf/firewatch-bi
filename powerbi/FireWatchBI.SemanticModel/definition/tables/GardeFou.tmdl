@@ -1,0 +1,111 @@
+table GardeFou
+	lineageTag: 55f99352-a2e9-5674-b033-cfd0cec250e9
+
+	column date_calcul
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 42d2fa22-24e1-5fae-8cba-b8f23e989321
+		summarizeBy: none
+		sourceColumn: date_calcul
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fenetre_debut
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: cbba9030-cd59-5eb9-9845-455f0e579f33
+		summarizeBy: none
+		sourceColumn: fenetre_debut
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fenetre_fin
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 8ea34da6-fde1-5551-93d8-4bb56758e51a
+		summarizeBy: none
+		sourceColumn: fenetre_fin
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column nb_previsions
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1b210590-9e42-5891-9871-6797fbff7a10
+		summarizeBy: none
+		sourceColumn: nb_previsions
+
+		annotation SummarizationSetBy = Automatic
+
+	column probabilite_moy
+		dataType: double
+		formatString: 0.0%
+		lineageTag: dd70a2e9-afa9-5ceb-ba40-6cb46cddd46c
+		summarizeBy: none
+		sourceColumn: probabilite_moy
+
+		annotation SummarizationSetBy = Automatic
+
+	column frequence_obs
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 78320658-f558-5cff-acb4-b09d76eb07f8
+		summarizeBy: none
+		sourceColumn: frequence_obs
+
+		annotation SummarizationSetBy = Automatic
+
+	column biais
+		dataType: double
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: b5cf04ba-e9d9-5b3d-a6fe-78c4b4b9be02
+		summarizeBy: none
+		sourceColumn: biais
+
+		annotation SummarizationSetBy = Automatic
+
+	column z_biais
+		dataType: double
+		formatString: 0.0
+		lineageTag: 51b46a7e-dda6-5e5a-a6fb-746255fb1f3c
+		summarizeBy: none
+		sourceColumn: z_biais
+
+		annotation SummarizationSetBy = Automatic
+
+	column correction_logit
+		dataType: double
+		formatString: 0.00
+		lineageTag: 39165218-102c-5082-84d8-50160f8d6de2
+		summarizeBy: none
+		sourceColumn: correction_logit
+
+		annotation SummarizationSetBy = Automatic
+
+	column etat
+		dataType: string
+		lineageTag: 106ebf82-2195-5b5b-a15b-6f7cd27fa9d7
+		summarizeBy: none
+		sourceColumn: etat
+
+		annotation SummarizationSetBy = Automatic
+
+	partition GardeFou = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_garde_fou"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"date_calcul", "fenetre_debut", "fenetre_fin", "nb_previsions", "probabilite_moy", "frequence_obs", "biais", "z_biais", "correction_logit", "etat"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"date_calcul", each if _ = null then null else Date.From(_), type date}, {"fenetre_debut", each if _ = null then null else Date.From(_), type date}, {"fenetre_fin", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_previsions", Int64.Type}, {"probabilite_moy", type number}, {"frequence_obs", type number}, {"biais", type number}, {"z_biais", type number}, {"correction_logit", type number}, {"etat", type text}})
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

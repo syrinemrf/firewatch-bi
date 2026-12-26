@@ -3,9 +3,9 @@
   "name": "a2e38f4dc914e79a01d9",
   "position": {
     "x": 16,
-    "y": 8,
+    "y": 0,
     "z": 1000,
-    "height": 32,
+    "height": 34,
     "width": 900,
     "tabOrder": 1000
   },
@@ -21,7 +21,7 @@
                   {
                     "value": "Scénarios de propagation",
                     "textStyle": {
-                      "fontSize": "18pt",
+                      "fontSize": "16pt",
                       "color": "#FFFFFF",
                       "fontWeight": "bold"
                     }
@@ -54,6 +54,40 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
