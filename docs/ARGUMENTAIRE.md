@@ -43,6 +43,7 @@ Trois chiffres à retenir :
 
 | Page | Question du décideur | Argument de conception |
 |---|---|---|
+| Accueil | Par où commencer ? | État des données, recommandation du jour et huit tuiles cliquables regroupées par usage (décider, analyser, contrôler), chacune avec sa question et un chiffre du jour. |
 | Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou brique, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
 | Prévision à sept jours | Où et quand mobiliser cette semaine ? | Le segment « seuil d'alerte » traduit le rapport coût/perte du décideur. Le plan « Mobiliser / Veille » se recalcule aussitôt. Deux décideurs aux moyens différents n'ont pas le même plan : l'outil le respecte. |
 | Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Foyers des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
@@ -54,6 +55,7 @@ Trois chiffres à retenir :
 
 Trois choix communs à plusieurs pages :
 
+- **Navigation dans Power BI.** Une barre de boutons dans l'en-tête de chaque page (la page courante est mise en évidence) et les tuiles de l'accueil. Nous n'avons pas construit de site ou d'application autour du rapport : ce serait un outil de plus à héberger, et les segments du seuil et du jour de référence ne seraient plus synchronisés entre les pages. Dans Power BI Desktop, un bouton se suit avec Ctrl + clic ; une fois publié, un simple clic suffit.
 - **Cartes sur image satellite.** Les cartes sont des nuages de points posés sur la mosaïque Sentinel-2 cloudless (EOX, licence CC BY 4.0), calée sur les axes de longitude et de latitude. L'image est dans le projet : la carte s'affiche sans service de cartographie externe, donc aussi avec « Publier sur le web ». Les visuels de carte de Power BI (Azure Maps, ArcGIS) dépendent des réglages du compte et ne sont pas tous acceptés par la publication sur le web.
 - **Jour de référence.** Un calendrier, synchronisé entre les pages de décision, permet de rejouer un jour passé. Vide, il montre le jour courant. Utile pour le retour d'expérience et pour la démonstration hors saison. Un bandeau gris prévient que les valeurs sont celles enregistrées pour chaque jour, et non la prévision émise ce jour-là.
 - **Simulateur calculé en DAX.** Aucune table de faits : les contours sont recalculés à chaque sélection. Vitesse du front = 10 % du vent à 10 m par temps sec (Cruz et Alexander, 2019), freinée par l'humidité du combustible (Gould et al., 2007) ; forme = ellipse dont l'allongement croît avec le vent (méthode canadienne FBP, 1992).
@@ -81,7 +83,7 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 ### Démonstration conseillée
 1. Page GitHub Actions : la liste des passages horaires au vert.
 2. Console Kafka (`http://localhost:8085` après `docker compose -f deploy/docker-compose.yml up -d`) : les deux sujets et leurs messages.
-3. Power BI : synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 foyers en 24 h. Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
+3. Power BI : partir de l'accueil, puis synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 foyers en 24 h. Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
 4. Si le jury le demande : `dwh.f_prevision_idf` et `dwh.v_fiabilite_echeance` dans pgAdmin.
 
 ## 6. Questions probables et réponses

@@ -42,6 +42,11 @@
           "type": "CustomTheme"
         },
         {
+          "name": "carte_accueil.jpg",
+          "path": "carte_accueil.jpg",
+          "type": "Image"
+        },
+        {
           "name": "carte_haut.jpg",
           "path": "carte_haut.jpg",
           "type": "Image"

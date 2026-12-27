@@ -643,6 +643,12 @@ table Mesures
 		displayFolder: 5. Qualité
 		lineageTag: 47ec9c6d-08e9-59c8-aebc-da1e0f52746b
 
+	/// Nombre de départs de feu réels pour lesquels des scénarios ont été simulés.
+	measure 'Départs simulés' = DISTINCTCOUNT(Simulations[depart]) + 0
+		formatString: 0
+		displayFolder: 4. Scénarios
+		lineageTag: 4aadab18-3c9f-54c0-a703-1b2bf85f552b
+
 	/// Contrôles croisés Java / SQL en écart.
 	measure 'Contrôles non conformes' = CALCULATE(COUNTROWS(Controles), Controles[statut] <> "CONFORME") + 0
 		formatString: 0

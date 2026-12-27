@@ -632,6 +632,8 @@ MESURES = [
     ("5. Qualité", "Taux de rejet", "DIVIDE([Lignes rejetées], [Lignes lues])", "0.00%",
      "Part des lignes lues écartées par les contrôles."),
     ("5. Qualité", "Rejets", "COUNTROWS(Rejets) + 0", "#,0", "Lignes rejetées, avec leur cause."),
+    ("4. Scénarios", "Départs simulés", "DISTINCTCOUNT(Simulations[depart]) + 0", "0",
+     "Nombre de départs de feu réels pour lesquels des scénarios ont été simulés."),
     ("5. Qualité", "Contrôles non conformes",
      "CALCULATE(COUNTROWS(Controles), Controles[statut] <> \"CONFORME\") + 0", "0",
      "Contrôles croisés Java / SQL en écart."),
@@ -928,6 +930,12 @@ def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False)
     return o
 
 
+# Barre de navigation : (nom de la page, libellé du bouton, largeur du bouton)
+NAVIGATION = [("accueil", "Accueil", 60), ("synthese", "Synthèse", 68), ("prevision", "Prévision", 70),
+              ("temps_reel", "Surveillance", 86), ("simulateur", "Simulateur", 80), ("activite", "Activité", 62),
+              ("fiabilite", "Fiabilité", 66), ("scenarios", "Scénarios", 74), ("qualite", "Qualité", 62)]
+
+
 class Page:
     def __init__(self, nom, titre, sous_titre):
         self.nom = nom
@@ -935,8 +943,64 @@ class Page:
         self.titre = titre
         self.visuels = []
         self.forme("hdr_bar", 0, 0, 1280, 56, ACCENT)
-        self.texte(f"{titre}", 16, 0, 900, 34, taille=16, gras=True, couleur_t="#FFFFFF")
+        self.texte(f"{titre}", 16, 0, 560, 34, taille=16, gras=True, couleur_t="#FFFFFF")
         self.texte(sous_titre, 16, 30, 1100, 26, taille=9, couleur_t="#FFFFFFCC")
+        x = 1264 - sum(l for _, _, l in NAVIGATION) - 4 * (len(NAVIGATION) - 1)
+        for cible, libelle, l in NAVIGATION:
+            self.bouton(f"nav_{cible}", x, 5, l, 24, cible, libelle, actif=(cible == nom))
+            x += l + 4
+
+    def bouton(self, cle, x, y, w, h, cible, libelle=None, actif=False, tuile=False):
+        """Bouton de navigation vers une page. tuile=True : bouton transparent posé sur une tuile de l'accueil."""
+        def etat(nom_etat, **props):
+            return {"properties": props, "selector": {"id": nom_etat}}
+        if tuile:
+            fonds = [etat("default", fillColor=couleur("#FFFFFF"), transparency=lit(100)),
+                     etat("hover", fillColor=couleur(ACCENT), transparency=lit(88)),
+                     etat("selected", fillColor=couleur(ACCENT), transparency=lit(80))]
+        elif actif:
+            fonds = [etat(e, fillColor=couleur("#FFFFFF"), transparency=lit(0)) for e in ("default", "hover", "selected")]
+        else:
+            fonds = [etat("default", fillColor=couleur("#FFFFFF"), transparency=lit(100)),
+                     etat("hover", fillColor=couleur("#FFFFFF"), transparency=lit(75)),
+                     etat("selected", fillColor=couleur("#FFFFFF"), transparency=lit(60))]
+        objets = {"icon": [{"properties": {"show": lit(False)}}],
+                  "outline": [{"properties": {"show": lit(False)}}],
+                  "fill": [{"properties": {"show": lit(True)}}] + fonds,
+                  "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "rectangleRoundedCurve": lit(30)},
+                             "selector": {"id": "default"}}],
+                  "text": [{"properties": {"show": lit(bool(libelle))}}]}
+        if libelle:
+            ct = ACCENT if actif else "#FFFFFF"
+            objets["text"] += [etat(e, text=lit(libelle), fontColor=couleur(ct), fontSize=lit(9), bold=lit(actif),
+                                    fontFamily=lit("Segoe UI Semibold" if actif else "Segoe UI"),
+                                    horizontalAlignment=lit("center"), verticalAlignment=lit("middle"))
+                               for e in ("default", "hover", "selected")]
+        self.ajouter(cle, x, y, w, h, {"visualType": "actionButton", "objects": objets}, vco={
+            "background": [{"properties": {"show": lit(False)}}],
+            "border": [{"properties": {"show": lit(False)}}],
+            "dropShadow": [{"properties": {"show": lit(False)}}],
+            "padding": [{"properties": {"top": lit(0), "bottom": lit(0), "left": lit(0), "right": lit(0)}}],
+            "visualLink": [{"properties": {"show": lit(True), "type": lit("PageNavigation"),
+                                           "navigationSection": lit(ident("page", cible))}}]})
+
+    def lisere(self, cle, x, y, w, h, couleur_f):
+        """Petit aplat de couleur (zone de texte vide dont le fond est coloré)."""
+        self.ajouter(cle, x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+            {"textRuns": [{"value": "", "textStyle": {"fontSize": "8pt"}}]}]}}]}},
+            vco={"background": [{"properties": {"show": lit(True), "color": couleur(couleur_f), "transparency": lit(0)}}],
+                 "border": [{"properties": {"show": lit(False)}}],
+                 "dropShadow": [{"properties": {"show": lit(False)}}]})
+
+    def image(self, cle, x, y, w, h, fichier):
+        self.ajouter(cle, x, y, w, h, {"visualType": "image", "objects": {
+            "general": [{"properties": {"imageUrl": {"expr": {"ResourcePackageItem": {
+                "PackageName": "RegisteredResources", "PackageType": 1, "ItemName": fichier}}}}}],
+            "imageScaling": [{"properties": {"imageScalingType": lit("Fill")}}]}},
+            vco={"background": [{"properties": {"show": lit(False)}}],
+                 "border": [{"properties": {"show": lit(False)}}],
+                 "dropShadow": [{"properties": {"show": lit(False)}}],
+                 "padding": [{"properties": {"top": lit(0), "bottom": lit(0), "left": lit(0), "right": lit(0)}}]})
 
     def ajouter(self, cle, x, y, w, h, visual, vco=None, filtres=None):
         v = {"$schema": V_VISUEL, "name": ident(self.nom, cle),
@@ -1157,6 +1221,56 @@ def format_cellule(colonne, fond, texte):
     """Mise en forme conditionnelle d'une colonne (fond + texte) par des mesures de couleur."""
     return {"properties": {"backColor": couleur_mesure(fond), "fontColor": couleur_mesure(texte)},
             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": qref(colonne)}}
+
+
+TUILES = [
+    # groupe, page, titre, question, mesure, légende du chiffre
+    ("DÉCIDER", "synthese", "Synthèse décisionnelle", "Que faut-il faire aujourd'hui ?",
+     "[Zones à mobiliser]", "zones au-dessus du seuil d'alerte aujourd'hui"),
+    ("DÉCIDER", "prevision", "Prévision à sept jours", "Où et quand mobiliser cette semaine ?",
+     "[Jours-zone à mobiliser (7 j)]", "jours-zone à mobiliser d'ici sept jours"),
+    ("DÉCIDER", "temps_reel", "Surveillance", "Que voient les satellites en ce moment ?",
+     "[Feux 24 h]", "foyers détectés en 24 heures"),
+    ("DÉCIDER", "simulateur", "Simulateur de propagation", "Si un feu se déclenche ici, où peut-il aller ?",
+     "[Sim vitesse du front (km/h)]", "km/h : un feu parti d'Aïn Draham aujourd'hui"),
+    ("ANALYSER", "activite", "Activité des feux", "Quelle saison, quelles zones ?",
+     "[Feux détectés]", "foyers retenus depuis 2024"),
+    ("ANALYSER", "fiabilite", "Fiabilité de l'indice", "Peut-on se fier à l'indice ?",
+     "[AUC à J+1]", "AUC des prévisions à J+1 (1 = parfait)"),
+    ("ANALYSER", "scenarios", "Scénarios de propagation", "Que change la météo pour un feu réel ?",
+     "[Départs simulés]", "départs de feu réels simulés"),
+    ("CONTRÔLER", "qualite", "Qualité des données", "Les données sont-elles complètes et à jour ?",
+     "[Contrôles non conformes]", "contrôles croisés en écart"),
+]
+COULEUR_GROUPE = {"DÉCIDER": ACCENT, "ANALYSER": EAU, "CONTRÔLER": VERT}
+
+
+def page_accueil():
+    p = Page("accueil", "FireWatch BI", "Observatoire décisionnel des feux de végétation · nord de la Tunisie")
+    p.onglet = "Accueil"
+    p.image("hero", 0, 56, 1280, 150, "carte_accueil.jpg")
+    p.texte("Où est le danger, que faut-il faire, et peut-on s'y fier ?", 32, 80, 900, 44, taille=22, gras=True,
+            couleur_t="#FFFFFF")
+    p.texte("Détections de trois satellites VIIRS (NASA FIRMS), météo Open-Meteo et indice de danger vérifié chaque jour. "
+            "Choisir une page ci-dessous ou dans la barre du haut.", 32, 128, 760, 50, taille=11, couleur_t="#FFFFFFE6")
+    p.bandeau(216)
+    p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 260, 1248, 76, taille=11,
+            couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur décision]", retour=True)
+    l, h, pas = 303, 150, 315
+    for i, (groupe, cible, titre, question, mesure, legende) in enumerate(TUILES):
+        x, y = 16 + (i % 4) * pas, 368 + (i // 4) * 178
+        c = COULEUR_GROUPE[groupe]
+        if i == 0 or TUILES[i - 1][0] != groupe:
+            p.texte(groupe, x + 2, y - 24, 200, 22, taille=9, gras=True, couleur_t=c)
+        v = p.carte(f"t_{cible}", mesure, titre, x, y, l, h, taille=26, couleur_v=c)
+        vco = v["visual"]["visualContainerObjects"]
+        vco["subTitle"] = [{"properties": {"show": lit(True), "text": lit(question), "fontSize": lit(10),
+                                           "fontColor": couleur(GRIS_DOUX), "fontFamily": lit("Segoe UI")}}]
+        vco["padding"] = [{"properties": {"top": lit(10), "bottom": lit(30), "left": lit(18), "right": lit(12)}}]
+        p.lisere(f"f_{cible}", x, y + 10, 5, h - 20, c)
+        p.texte(legende, x + 18, y + h - 34, l - 30, 24, taille=9, couleur_t=GRIS_DOUX)
+        p.bouton(f"b_{cible}", x, y, l, h, cible, tuile=True)
+    return p
 
 
 def page_synthese():
@@ -1532,7 +1646,7 @@ def generer_rapport():
         "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": "AllowSummarized",
                      "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True,
                      "useEnhancedTooltips": True, "useDefaultAggregateDisplayName": True}})
-    pages = [page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
+    pages = [page_accueil(), page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
              page_scenarios(), page_qualite()]
     ecrire(d / "pages" / "pages.json", {
         "$schema": f"{SCHEMA}/item/report/definition/pagesMetadata/1.0.0/schema.json",
@@ -1540,7 +1654,7 @@ def generer_rapport():
     for p in pages:
         dp = d / "pages" / p.id
         ecrire(dp / "page.json", {"$schema": f"{SCHEMA}/item/report/definition/page/2.0.0/schema.json",
-                                  "name": p.id, "displayName": p.titre, "displayOption": "FitToPage",
+                                  "name": p.id, "displayName": getattr(p, "onglet", p.titre), "displayOption": "FitToPage",
                                   "height": 720, "width": 1280})
         for v in p.visuels:
             ecrire(dp / "visuals" / v["name"] / "visual.json", v)

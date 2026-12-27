@@ -79,6 +79,31 @@ def fabriquer(nom):
     print(nom, (o, s, e, n), img.size)
 
 
+def fabriquer_accueil():
+    """Bandeau de la page d'accueil : littoral nord, assombri à gauche pour porter un texte blanc."""
+    w, h = 2560, 300
+    largeur_km = (LON_EST - LON_OUEST) * KM_PAR_DEGRE * math.cos(math.radians(LAT_CENTRE))
+    demi = largeur_km * h / w / KM_PAR_DEGRE / 2
+    centre = 37.02
+    url = WMS.format(o=LON_OUEST, s=round(centre - demi, 4), e=LON_EST, n=round(centre + demi, 4), w=w, h=h)
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "carte-fond/1.0"}), timeout=120) as r:
+        img = Image.open(io.BytesIO(r.read())).convert("RGB")
+    voile = Image.new("L", (w, h))
+    dv = ImageDraw.Draw(voile)
+    for x in range(w):
+        dv.line([(x, 0), (x, h)], fill=int(215 - 150 * min(1.0, x / (0.75 * w))))
+    img = Image.composite(Image.new("RGB", (w, h), (24, 18, 14)), img, voile)
+    d = ImageDraw.Draw(img, "RGBA")
+    credit = "Sentinel-2 cloudless, s2maps.eu, EOX IT Services GmbH (données Copernicus Sentinel modifiées, 2016 et 2017)"
+    f = police(17)
+    d.text((w - d.textlength(credit, font=f) - 16, h - 28), credit, font=f, fill=(255, 255, 255, 220),
+           stroke_width=2, stroke_fill=(20, 20, 20, 220))
+    FONDS.mkdir(exist_ok=True)
+    img.save(FONDS / "carte_accueil.jpg", quality=88)
+    print("accueil", img.size)
+
+
 if __name__ == "__main__":
     for nom in FORMATS:
         fabriquer(nom)
+    fabriquer_accueil()

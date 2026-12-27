@@ -634,7 +634,7 @@ Les indicateurs techniques fondent la confiance dans les chiffres : ils mesurent
     \end{tabularx}
 \end{table}
 
-Le taux de rejet affiché par le tableau de bord (0,17~\%) cumule les lots de la production. Au dernier passage, aucune ligne n'est rejetée. Le dernier indicateur relie la qualité des données à la qualité de la décision : il est analysé au chapitre~\ref{chap:innovation}.
+Le taux de rejet affiché par le tableau de bord (0,15~\% le 27 décembre) cumule les lots de la production. Au dernier passage, aucune ligne n'est rejetée. Le dernier indicateur relie la qualité des données à la qualité de la décision : il est analysé au chapitre~\ref{chap:innovation}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Restitution et visualisation des données}
@@ -664,7 +664,7 @@ Le modèle sémantique compte 29 tables et reprend la logique en étoile de l'en
     \item une petite étoile pour la simulation : \emph{Simulations} (une ligne par exécution) reliée à \emph{SimulationPas} et à \emph{SimulationShap} ;
     \item des tables de suivi lues telles quelles : fiabilité par échéance et par classe, garde-fou, continuité, fraîcheur, lots, rejets, contrôles et qualité des détections ;
     \item des tables de paramètres, sans lien avec les faits : \emph{Seuil} (seuil d'alerte), \emph{Reference} (jour de référence) et les huit tables du simulateur de propagation (lieux de départ, localités, points des contours, réglages de la météo) ;
-    \item une table \emph{Mesures} qui regroupe les 137 mesures DAX.
+    \item une table \emph{Mesures} qui regroupe les 138 mesures DAX.
 \end{itemize}
 
 Les heures, stockées en UTC dans l'entrepôt, sont converties en heure de Tunis à l'import. Les mesures DAX sont rangées par thème (repères, danger, feux, décision, scénarios, qualité, fiabilité, collecte, simulateur). Le seuil d'alerte en est un exemple central. Il repose sur le rapport entre le coût d'une mobilisation et la perte évitée : si mobiliser coûte 30~\% de la perte causée par un feu non anticipé, il est rationnel de mobiliser dès que la probabilité de feu atteint 30~\%. Le décideur choisit ce seuil dans un segment, et les mesures s'y adaptent :
@@ -684,13 +684,22 @@ Un second segment, le \emph{jour de référence}, est lui aussi synchronisé. La
 
 Les cartes du tableau de bord sont des nuages de points posés sur une image satellite. L'image est la mosaïque sans nuages Sentinel-2 cloudless~\cite{s2cloudless}, découpée sur le nord de la Tunisie et calée sur les axes de longitude et de latitude. Les noms des principales localités, tirés de GeoNames~\cite{geonames}, y sont inscrits. L'image est enregistrée dans le projet : la carte s'affiche donc sans service de cartographie externe, y compris dans un rapport publié sur le web.
 
-Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le rapport en PBIR, deux formats texte qui se versionnent dans Git. L'ensemble est produit par le script \texttt{generer\_pbip.py}, qui décrit les tables, les relations, les mesures et les huit pages. Le tableau de bord est donc reproductible : toute modification passe par le script, et le projet peut être régénéré à l'identique.
+Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le rapport en PBIR, deux formats texte qui se versionnent dans Git. L'ensemble est produit par le script \texttt{generer\_pbip.py}, qui décrit les tables, les relations, les mesures et les neuf pages. Le tableau de bord est donc reproductible : toute modification passe par le script, et le projet peut être régénéré à l'identique.
 
 \subsection{Visualisation et analyse des tableaux de bord}
 
-Le tableau de bord comporte huit pages. Les quatre premières servent la décision, les trois suivantes l'analyse, la dernière le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire. Les figures~\ref{fig:dash-synthese}, \ref{fig:dash-prevision} et \ref{fig:dash-simulateur} rejouent la journée du 29 août 2026, en pleine saison des feux ; les autres montrent l'état du 26 décembre 2026.
+Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'analyse. Quatre pages servent la décision, trois l'analyse et une le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire. Les figures~\ref{fig:dash-synthese}, \ref{fig:dash-prevision} et \ref{fig:dash-simulateur} rejouent la journée du 29 août 2026, en pleine saison des feux ; les autres captures ont été prises le 27 décembre 2026.
 
-\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 26 décembre, la même page indique une veille courante, avec 14~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, foyers en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
+\textbf{Accueil et navigation.} La page de la figure~\ref{fig:dash-accueil} est la porte d'entrée du tableau de bord. Elle rappelle l'état des données et la recommandation du jour, puis présente les huit pages sous forme de tuiles, regroupées selon leur usage : décider, analyser, contrôler. Chaque tuile porte la question à laquelle la page répond et un chiffre du jour, par exemple le nombre de zones au-dessus du seuil ou l'AUC de l'indice. Un clic sur une tuile ouvre la page. Sur toutes les pages, une barre de navigation placée dans l'en-tête permet de passer d'une page à l'autre en un clic ; la page courante y est mise en évidence. La navigation a été gardée dans Power BI, sans site ni application autour du rapport : les segments du seuil d'alerte et du jour de référence restent ainsi synchronisés d'une page à l'autre, et il n'y a aucun outil de plus à héberger.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_accueil.png}
+    \caption{Page « Accueil » : état des données, recommandation du jour et tuiles de navigation vers les huit pages.}
+    \label{fig:dash-accueil}
+\end{figure}
+
+\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 27 décembre, la même page indique une veille courante, avec 11~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, foyers en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
 
 \begin{figure}[H]
     \centering
@@ -744,7 +753,7 @@ Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une
     \label{fig:dash-activite}
 \end{figure}
 
-\textbf{Fiabilité de l'indice.} La page de la figure~\ref{fig:dash-fiabilite} répond à la question « peut-on se fier à l'indice ? ». Elle lit les tables de vérification : erreur de prévision selon l'échéance comparée à celle de la climatologie, pouvoir de discrimination, comparaison entre la probabilité annoncée et la fréquence de feu observée par classe, et verdict du garde-fou. Le 26 décembre, le verdict est « indice fiable, aucune correction ». Le décideur sait ainsi quel crédit accorder à une alerte. L'analyse détaillée de ces résultats fait l'objet du chapitre~\ref{chap:innovation}.
+\textbf{Fiabilité de l'indice.} La page de la figure~\ref{fig:dash-fiabilite} répond à la question « peut-on se fier à l'indice ? ». Elle lit les tables de vérification : erreur de prévision selon l'échéance comparée à celle de la climatologie, pouvoir de discrimination, comparaison entre la probabilité annoncée et la fréquence de feu observée par classe, et verdict du garde-fou. Le 27 décembre, le verdict est « indice fiable, aucune correction ». Le décideur sait ainsi quel crédit accorder à une alerte. L'analyse détaillée de ces résultats fait l'objet du chapitre~\ref{chap:innovation}.
 
 \begin{figure}[H]
     \centering
@@ -785,11 +794,11 @@ La disponibilité de ces fonctions dépend du type de compte et des réglages de
 
 \subsection{Limites et perspectives d'évolution}
 
-La restitution présente quatre limites. D'abord, le mode Import fige les chiffres entre deux actualisations, alors que la chaîne de collecte passe toutes les heures. Ensuite, les positions des foyers sont tracées dans un nuage de points en longitude et latitude, sans fond cartographique. Les zones d'analyse sont larges (six cellules pour le nord du pays) et ne distinguent pas les massifs forestiers des terres agricoles. Enfin, la détection satellitaire ne voit ni les petits feux ni les feux masqués par les nuages, et le nombre de survols dépend des satellites en service.
+La restitution présente quatre limites. D'abord, le mode Import fige les chiffres entre deux actualisations, alors que la chaîne de collecte passe toutes les heures. Ensuite, les cartes reposent sur une image satellite fixe : on ne peut ni zoomer ni changer de fond, et l'image date de 2016 et 2017. Les zones d'analyse sont larges (six cellules pour le nord du pays) et ne distinguent pas les massifs forestiers des terres agricoles. Enfin, la détection satellitaire ne voit ni les petits feux ni les feux masqués par les nuages, et le nombre de survols dépend des satellites en service.
 
 Les perspectives sont de passer la page de surveillance en mode DirectQuery pour suivre la chaîne à l'heure près, d'ajouter une carte avec le contour des zones, d'affiner la grille spatiale avec une couche d'occupation du sol, et d'envoyer une alerte automatique lorsqu'une zone dépasse le seuil choisi.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}
 
-Ce chapitre a présenté la réalisation du projet décisionnel. Quatre sources ouvertes et une source de simulation alimentent un entrepôt en constellation de six dimensions et six tables de faits, organisé en trois schémas et construit de façon ascendante. Dix jobs Talend collectent les données de trois satellites et la météo jusqu'à sept jours, les font transiter par Kafka, appliquent des règles de qualité vérifiées par des contrôles croisés, et chargent les mesures. Au 26 décembre 2026, l'entrepôt contient 17\,024 détections, dont 11\,253 retenues, et 6\,588 jours-zone de météo. Les indicateurs stratégiques, opérationnels et techniques sont restitués dans un tableau de bord Power BI de huit pages, généré par script. Le chapitre suivant présente l'innovation portée par cette architecture : l'indice de danger FireWatch, qui archive ses prévisions, les vérifie et ne se corrige que lorsque c'est nécessaire.
+Ce chapitre a présenté la réalisation du projet décisionnel. Quatre sources ouvertes et une source de simulation alimentent un entrepôt en constellation de six dimensions et six tables de faits, organisé en trois schémas et construit de façon ascendante. Dix jobs Talend collectent les données de trois satellites et la météo jusqu'à sept jours, les font transiter par Kafka, appliquent des règles de qualité vérifiées par des contrôles croisés, et chargent les mesures. Au 26 décembre 2026, l'entrepôt contient 17\,024 détections, dont 11\,253 retenues, et 6\,588 jours-zone de météo. Les indicateurs stratégiques, opérationnels et techniques sont restitués dans un tableau de bord Power BI de neuf pages, généré par script. Le chapitre suivant présente l'innovation portée par cette architecture : l'indice de danger FireWatch, qui archive ses prévisions, les vérifie et ne se corrige que lorsque c'est nécessaire.
