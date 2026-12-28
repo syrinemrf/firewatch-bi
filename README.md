@@ -50,7 +50,7 @@ Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/
 ## Architecture
 
 ```
-NASA FIRMS (3 satellites)      GitHub Actions, toutes les heures
+NASA FIRMS (3 satellites)      GitHub Actions, planifié toutes les heures
 Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafka ──▶ J0_kafka_fichiers
                                (mode direct de secours si Kafka est injoignable)
                                         │
@@ -93,7 +93,7 @@ Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBL
 
 1. Secrets du dépôt (*Settings > Secrets and variables > Actions*) : `NEON_URL` et `NASA_FIRMS_KEY`.
 2. Appliquer les scripts `sql/` à la base Neon (ils sont rejouables).
-3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique toutes les heures. Kafka est démarré comme service du flux de travail.
+3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique (planifié toutes les heures, GitHub espace en pratique les passages de quelques heures). Kafka est démarré comme service du flux de travail.
 
 ### En local
 

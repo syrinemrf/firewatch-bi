@@ -9,7 +9,7 @@
 
 Ce chapitre décrit la mise en œuvre du projet décisionnel, depuis l'analyse des sources jusqu'aux tableaux de bord. Il suit les étapes de GIMSI consacrées aux indicateurs, à la collecte et au système de tableau de bord : identification et analyse des données, conception du modèle décisionnel, préparation et qualité des données, conception des data marts, architecture de l'entrepôt, réalisation du processus ETL sous Talend, définition des indicateurs par famille et restitution dans Power BI.
 
-Tous les chiffres cités dans ce chapitre sont lus dans l'entrepôt au 26 décembre 2026. Ils évoluent à chaque passage de la chaîne de collecte, qui s'exécute toutes les heures. L'indice de danger auto-vérifié, qui constitue l'innovation du projet, est développé au chapitre~\ref{chap:innovation} : ce chapitre décrit seulement les tables, les vues et les jobs qui le portent.
+Tous les chiffres cités dans ce chapitre sont lus dans l'entrepôt au 26 décembre 2026. Ils évoluent à chaque passage de la chaîne de collecte, planifiée toutes les heures. L'indice de danger auto-vérifié, qui constitue l'innovation du projet, est développé au chapitre~\ref{chap:innovation} : ce chapitre décrit seulement les tables, les vues et les jobs qui le portent.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Analyse des besoins décisionnels et identification des sources de données}
@@ -218,7 +218,7 @@ L'analyse a révélé six anomalies, chacune traitée par une règle explicite :
     \item \textbf{sources fixes} : torchères et sites industriels produisent des détections répétées au même endroit, que la NASA signale par le type 2 dans l'archive (3\,224 détections) ;
     \item \textbf{type absent en temps réel} : le flux temps réel ne fournit pas l'attribut \texttt{type}, si bien que les sources fixes s'y mêlent aux feux de végétation ;
     \item \textbf{points hors du pays} : le rectangle d'étude déborde sur l'Algérie et sur la mer (2\,203 détections) ;
-    \item \textbf{chevauchement des collectes} : une même détection est reçue plusieurs fois, puisque la fenêtre de collecte du temps réel couvre quatorze jours et que la chaîne passe toutes les heures ;
+    \item \textbf{chevauchement des collectes} : une même détection est reçue plusieurs fois, puisque la fenêtre de collecte du temps réel couvre quatorze jours et que la chaîne passe plusieurs fois par jour ;
     \item \textbf{jours météorologiques incomplets} : le jour courant et certains jours récents n'ont pas encore leurs sept variables ;
     \item \textbf{valeurs météorologiques impossibles} : le modèle de prévision publie parfois un cumul de pluie très légèrement négatif, qui est un résidu de calcul.
 \end{itemize}
@@ -794,7 +794,7 @@ La disponibilité de ces fonctions dépend du type de compte et des réglages de
 
 \subsection{Limites et perspectives d'évolution}
 
-La restitution présente quatre limites. D'abord, le mode Import fige les chiffres entre deux actualisations, alors que la chaîne de collecte passe toutes les heures. Ensuite, les cartes reposent sur une image satellite fixe : on ne peut ni zoomer ni changer de fond, et l'image date de 2016 et 2017. Les zones d'analyse sont larges (six cellules pour le nord du pays) et ne distinguent pas les massifs forestiers des terres agricoles. Enfin, la détection satellitaire ne voit ni les petits feux ni les feux masqués par les nuages, et le nombre de survols dépend des satellites en service.
+La restitution présente quatre limites. D'abord, le mode Import fige les chiffres entre deux actualisations, alors que la chaîne de collecte passe plusieurs fois par jour. Ensuite, les cartes reposent sur une image satellite fixe : on ne peut ni zoomer ni changer de fond, et l'image date de 2016 et 2017. Les zones d'analyse sont larges (six cellules pour le nord du pays) et ne distinguent pas les massifs forestiers des terres agricoles. Enfin, la détection satellitaire ne voit ni les petits feux ni les feux masqués par les nuages, et le nombre de survols dépend des satellites en service.
 
 Les perspectives sont de passer la page de surveillance en mode DirectQuery pour suivre la chaîne à l'heure près, d'ajouter une carte avec le contour des zones, d'affiner la grille spatiale avec une couche d'occupation du sol, et d'envoyer une alerte automatique lorsqu'une zone dépasse le seuil choisi.
 

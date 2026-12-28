@@ -301,7 +301,7 @@ Dans un projet de cette taille, un passage par heure pourrait se passer de Kafka
 
 \subsection{Un passage par heure, sans poste allumé}
 
-La chaîne ne dépend d'aucun ordinateur personnel. Un flux de travail GitHub Actions~\cite{githubactions} se déclenche toutes les heures. À chaque passage, il démarre une machine éphémère, y lance un courtier Kafka comme conteneur de service (image \texttt{apache/kafka:3.9.0}), exécute le job Talend \texttt{J\_TEMPS\_REEL} exporté en Java, puis enregistre les fichiers de données mis à jour dans le dépôt. L'entrepôt de production est une base PostgreSQL hébergée par Neon~\cite{neon} ; les identifiants de la base et la clé de l'API de la NASA sont des secrets du dépôt et n'apparaissent dans aucun fichier.
+La chaîne ne dépend d'aucun ordinateur personnel. Un flux de travail GitHub Actions~\cite{githubactions} est planifié toutes les heures ; en pratique, GitHub espace les passages de quelques heures. À chaque passage, il démarre une machine éphémère, y lance un courtier Kafka comme conteneur de service (image \texttt{apache/kafka:3.9.0}), exécute le job Talend \texttt{J\_TEMPS\_REEL} exporté en Java, puis enregistre les fichiers de données mis à jour dans le dépôt. L'entrepôt de production est une base PostgreSQL hébergée par Neon~\cite{neon} ; les identifiants de la base et la clé de l'API de la NASA sont des secrets du dépôt et n'apparaissent dans aucun fichier.
 
 Un passage complet dure environ une minute quinze. S'il n'y a rien de nouveau, la chaîne le constate et ne réécrit rien. Si une source ne répond pas, l'avertissement est remonté dans le résumé de l'exécution et les données existantes sont conservées : une panne de la NASA ou d'Open-Meteo ne fait plus échouer le passage.
 

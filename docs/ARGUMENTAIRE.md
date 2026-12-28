@@ -34,7 +34,7 @@ Trois chiffres à retenir :
 | **Power BI** à la place de Streamlit | Outil de restitution de référence en entreprise, modèle sémantique et mesures DAX, filtres croisés, publication et actualisation planifiée sans serveur à maintenir. Streamlit était un prototype : il demandait du code pour chaque interaction et un hébergement à surveiller. |
 | **Rapport Power BI généré par script** (`powerbi/_generateur/generer_pbip.py`, format PBIP) | Le rapport est du texte versionné : reproductible, comparable d'une version à l'autre, et reconstruit en une commande si le modèle change. |
 | **Apache Kafka** | Découple la collecte du chargement, conserve les messages, permet d'ajouter un consommateur (alerte) sans toucher aux jobs. Voir section 5 pour l'intégration à Talend. |
-| **GitHub Actions, toutes les heures** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
+| **GitHub Actions, planifié toutes les heures** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
 | **Docker** | Kafka en local (`deploy/docker-compose.yml`) et comme service du flux de travail ; base de test identique à la production. Même environnement partout. |
 | **Données ouvertes NASA FIRMS et Open-Meteo** | Gratuites, mondiales, mises à jour plusieurs fois par jour, documentées. VIIRS 375 m détecte des feux plus petits que MODIS 1 km. ERA5 pour le passé, ECMWF IFS pour le récent et la prévision : la meilleure prévision globale disponible gratuitement. |
 | **Six zones** | Compromis entre finesse et nombre d'observations : assez de jours de feu par zone pour apprendre une saison propre à chacune. |
@@ -119,10 +119,13 @@ Pour le volume actuel, non, et nous le disons. Il apporte le découplage (ajoute
 Un job Talend est du Java. La routine `FireFlux` utilise la bibliothèque officielle `kafka-clients` ; les tJava de `J0_nasa_nrt` et `J0_meteo` publient, le job `J0_kafka_fichiers` consomme.
 
 **Est-ce du temps réel ?**
-Du temps quasi réel. Les satellites passent quelques fois par jour et la NASA publie avec un délai ; la chaîne interroge toutes les heures. Aller plus vite n'apporterait pas de donnée plus fraîche.
+Du temps quasi réel. Les satellites passent quelques fois par jour et la NASA publie avec un délai ; la chaîne l'interroge plusieurs fois par jour. Aller plus vite n'apporterait pas de donnée plus fraîche.
 
 **Que se passe-t-il si la NASA ne répond pas ?**
 L'appel est réessayé, un avertissement est journalisé et affiché dans le résumé du passage, les données existantes sont conservées. Le bandeau de Power BI passe à « en retard » si la dernière mise à jour est trop ancienne.
+
+**La chaîne passe-t-elle vraiment toutes les heures ?**
+Elle est planifiée toutes les heures, mais GitHub n'exécute les tâches planifiées qu'au mieux de ses ressources. Du 26 au 28 décembre 2026, l'écart réel entre deux passages a varié de 3 h 30 à 9 h. Aucune détection n'est perdue : chaque passage relit les quatorze derniers jours et rattrape ce qui manquait. La page Qualité affiche l'écart réel. Pour une fréquence garantie, il suffirait de déclencher le même flux depuis un ordonnanceur externe, sans changer la chaîne.
 
 **Quelles sont les limites ?**
 Trois années et six zones ; la cible est une détection satellitaire (feux sous nuages non vus, brûlages agricoles comptés) ; à l'intérieur d'une même zone et d'un même mois l'AUC n'est que de 0,656, donc l'essentiel du pouvoir vient du lieu et de la saison ; le modèle de propagation a été appris sur des feux américains.

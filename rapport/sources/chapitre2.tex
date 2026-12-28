@@ -261,7 +261,7 @@ Le système FireWatch BI fait intervenir cinq acteurs : trois acteurs humains et
         Responsable de la prévention & Décide où renforcer la surveillance et où placer les moyens à l'avance. Consulte la synthèse, la prévision, le temps réel et la fiabilité des prévisions. \\
         Analyste & Étudie l'activité des feux, compare les saisons et les zones, explore les scénarios de propagation, examine la fiabilité de l'indice. \\
         Administrateur de données & Développe et maintient les jobs Talend, surveille les lots, les rejets et les contrôles de qualité. \\
-        Planificateur (système) & GitHub Actions, qui déclenche automatiquement la chaîne toutes les heures. \\
+        Planificateur (système) & GitHub Actions, qui déclenche automatiquement la chaîne (planification horaire). \\
         Services de données (système) & NASA FIRMS et Open-Meteo, qui fournissent les détections et la météo par API. \\
         \bottomrule
     \end{tabularx}
@@ -373,7 +373,7 @@ Les besoins non fonctionnels fixent les qualités attendues du système. Ils son
         \textbf{Besoin} & \textbf{Exigence} & \textbf{Réponse dans FireWatch BI} \\
         \midrule
         Fiabilité & Aucune donnée perdue, aucune règle faussée & Lots tracés, rejets conservés, contrôles croisés Java / SQL \\
-        Fraîcheur & Données de moins de quelques heures & Chaîne exécutée toutes les heures \\
+        Fraîcheur & Données de moins de quelques heures & Chaîne planifiée toutes les heures \\
         Continuité & Pas d'arrêt si un composant externe manque & Trois satellites collectés ; mode direct si Kafka est injoignable \\
         Explicabilité & Chaque niveau de danger justifié & Facteur principal stocké avec la probabilité \\
         Vérifiabilité & Fiabilité de l'indice visible par l'utilisateur & Prévisions archivées, comparées aux feux observés, page dédiée dans le rapport \\
