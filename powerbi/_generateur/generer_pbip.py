@@ -517,7 +517,7 @@ MESURES = [
      "VAR d = [Date de référence]\nVAR n = [Zones à mobiliser]\nVAR s = FORMAT([Seuil d'alerte], \"0%\")\n"
      "RETURN IF(n > 0,\n"
      "    \"MOBILISATION RECOMMANDÉE le \" & FORMAT(d, \"dd/mm\") & \" : \" & n & IF(n > 1, \" zones atteignent\", \" zone atteint\") & \" le seuil d'alerte de \" & s & \" (\" & [Liste des zones à mobiliser] & \").\",\n"
-     "    \"Veille courante le \" & FORMAT(d, \"dd/mm\") & \" : aucune zone n'atteint le seuil d'alerte de \" & s & \". Probabilité la plus forte : \" & FORMAT([Probabilité max (réf.)], \"0%\") & \" (\" & [Zone la plus exposée] & \").\")",
+     "    \"Pas d'alerte le \" & FORMAT(d, \"dd/mm\") & \" : aucune zone n'atteint le seuil d'alerte de \" & s & \". Probabilité la plus forte : \" & FORMAT([Probabilité max (réf.)], \"0%\") & \" (\" & [Zone la plus exposée] & \").\")",
      None, "Recommandation du jour pour le décideur."),
     ("3. Décision", "Couleur décision",
      "[Couleur zones à mobiliser]", None, "Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées."),
@@ -531,7 +531,7 @@ MESURES = [
      "DIVIDE([Probabilité de feu (réf.)], [Normale saisonnière (réf.)])", "0.0\" ×\"",
      "Probabilité du jour rapportée à la normale du mois."),
     ("3. Décision", "Action (prévision)",
-     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], \"Mobiliser\", \"Veille\"))",
+     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], \"Mobiliser\", \"Pas d'alerte\"))",
      None, "Action recommandée pour la zone et le jour, selon le seuil d'alerte."),
     ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")', None, "Fond de la cellule du plan."),
     ("3. Décision", "Couleur texte action", 'IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")', None, "Texte de la cellule du plan."),
@@ -556,9 +556,9 @@ MESURES = [
     ("6. Fiabilité", "Biais (vérification)",
      "DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[biais] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))", "+0.0%;-0.0%;0.0%",
      "Probabilité annoncée moins fréquence observée."),
-    ("6. Fiabilité", "AUC à J+1", "CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)", "0.00", "AUC des prévisions émises la veille."),
+    ("6. Fiabilité", "AUC à J+1", "CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)", "0.00", "AUC des prévisions faites un jour à l'avance."),
     ("6. Fiabilité", "Gain à J+1", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)", "0%",
-     "Gain sur la climatologie des prévisions émises la veille."),
+     "Gain sur la climatologie des prévisions faites un jour à l'avance."),
     ("6. Fiabilité", "Gain à J+7", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)", "0%",
      "Gain sur la climatologie des prévisions émises sept jours avant."),
     ("6. Fiabilité", "Biais à J+1", "CALCULATE([Biais (vérification)], FiabiliteEcheance[echeance_j] = 1)", "+0.0%;-0.0%;0.0%", None),
@@ -815,9 +815,9 @@ ETATS = [
      ("Non vérifiable", "Habituel", "À surveiller", "Très élevé"),
      "Même règle que sur 24 h, appliquée aux semaines glissantes depuis 2024."),
     ("zones à mobiliser", "IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, 1))",
-     ("Non vérifiable", "Veille", "Veille", "Mobiliser"), "Rouge dès qu'une zone atteint le seuil d'alerte, vert sinon."),
+     ("Non vérifiable", "Pas d'alerte", "Pas d'alerte", "Mobiliser"), "Rouge dès qu'une zone atteint le seuil d'alerte, vert sinon."),
     ("jours-zone à mobiliser", "IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, IF([Jours-zone à mobiliser (7 j)] > 0, 2, 1)))",
-     ("Non vérifiable", "Veille", "À préparer", "Mobiliser"),
+     ("Non vérifiable", "Pas d'alerte", "À préparer", "Mobiliser"),
      "Rouge si une zone atteint le seuil le jour de référence, ambre si le seuil n'est atteint que dans les jours suivants, vert sinon."),
     ("satellites", "SWITCH(TRUE(), COUNTROWS(ALL(Satellites)) = 0, 0, [Satellites actifs] >= 2, 1, [Satellites actifs] = 1, 2, 3)",
      ("Inconnu", "Couverture normale", "Couverture réduite", "Aucun satellite"), "Vert avec deux satellites ou plus, ambre avec un seul, rouge sans aucun."),
@@ -1433,13 +1433,13 @@ def page_prevision():
     p.tableau("grille", 16, 150, 1248, 272, "Probabilité de feu par zone et par jour",
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Probabilité (prévision)]": "Prob."},
-              formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite connue la veille",
+              formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent",
               largeur_col=136)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
     p.tableau("plan", 16, 432, 850, 272, "Plan de mobilisation selon le seuil choisi",
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
-              formats=fond2, sous_titre="Mobiliser : la probabilité prévue atteint le seuil · Veille : surveillance courante",
+              formats=fond2, sous_titre="Mobiliser : la probabilité prévue atteint le seuil · Pas d'alerte : elle reste en dessous",
               largeur_col=86)
     p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Le jour de référence face à la normale",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],

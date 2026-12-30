@@ -370,7 +370,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite connue la veille'"
+                  "Value": "'Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent'"
                 }
               }
             },

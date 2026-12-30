@@ -370,7 +370,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mobiliser : la probabilité prévue atteint le seuil · Veille : surveillance courante'"
+                  "Value": "'Mobiliser : la probabilité prévue atteint le seuil · Pas d''alerte : elle reste en dessous'"
                 }
               }
             },

@@ -33,14 +33,14 @@ Les intervalles de confiance à 95~\% sont obtenus par rééchantillonnage~\cite
 
 L'indice est une régression logistique. Ce choix a trois raisons : elle produit directement une probabilité, chaque terme s'explique, et elle se transpose en quelques lignes de Java dans un tMap, ce qui permet à Talend de la calculer sans appeler un service extérieur~\cite{preisler2004probability}. Elle combine trois sources déjà présentes dans l'entrepôt :
 \begin{equation}
-    \operatorname{logit}(p) \;=\; \beta_0 + \alpha_z + c_z\cos(a_j) + s_z\sin(a_j) \;+\; \beta_T\,T_{\max} + \beta_H\,H_{\min} \;+\; \beta_1\,F_{\text{veille}} + \beta_7\,F_{7}
+    \operatorname{logit}(p) \;=\; \beta_0 + \alpha_z + c_z\cos(a_j) + s_z\sin(a_j) \;+\; \beta_T\,T_{\max} + \beta_H\,H_{\min} \;+\; \beta_1\,F_{1} + \beta_7\,F_{7}
 \end{equation}
-où $z$ est la zone, $a_j = 2\pi\,(j-213)/365{,}25$ situe le jour $j$ dans l'année, $T_{\max}$ est la température maximale, $H_{\min}$ l'humidité minimale, $F_{\text{veille}}$ vaut 1 si un feu a été détecté la veille dans la zone et $F_7$ compte les jours avec feu parmi les sept derniers jours connus.
+où $z$ est la zone, $a_j = 2\pi\,(j-213)/365{,}25$ situe le jour $j$ dans l'année, $T_{\max}$ est la température maximale, $H_{\min}$ l'humidité minimale, $F_{1}$ vaut 1 si un feu a été détecté le jour précédent dans la zone et $F_7$ compte les jours avec feu parmi les sept derniers jours connus.
 
 \begin{itemize}
     \item \textbf{La saison propre à chaque zone} (termes $\alpha_z$, $c_z$, $s_z$). Les six zones n'ont pas la même saison des feux, comme le montre la figure~\ref{fig:saison-zone} : l'activité de Nabeul ouest et de Bizerte reste élevée une grande partie de l'année, celle de Jendouba est concentrée sur l'été. Donner à chaque zone sa propre courbe est ce qui permet de rejoindre la climatologie.
     \item \textbf{La météo} (température maximale et humidité minimale), observée pour le passé et prévue par le modèle européen ECMWF pour les sept jours à venir.
-    \item \textbf{L'activité récente vue par satellite}. Un feu détecté la veille ou plusieurs jours de feu dans la semaine annoncent une période active (brûlages agricoles, reprises de feu).
+    \item \textbf{L'activité récente vue par satellite}. Un feu détecté le jour précédent ou plusieurs jours de feu dans la semaine annoncent une période active (brûlages agricoles, reprises de feu).
 \end{itemize}
 
 \begin{figure}[H]
@@ -216,7 +216,7 @@ Une première version de cette boucle corrigeait deux paramètres à la fois, le
 
 Un décideur qui dispose de moyens limités doit choisir où les placer. Deux mesures traduisent la qualité statistique en valeur opérationnelle.
 
-\textbf{Où surveiller.} En 2026, en surveillant chaque jour le tiers des jours-zone que l'indice de la veille classait comme les plus dangereux, on couvre 74,7~\% des jours-zone où un feu a été détecté, contre 68,3~\% avec la climatologie. En ne suivant chaque jour que les trois zones les plus exposées, on en couvre 67,0~\%, contre 65,4~\%.
+\textbf{Où surveiller.} En 2026, en surveillant chaque jour le tiers des jours-zone que l'indice calculé un jour à l'avance classait comme les plus dangereux, on couvre 74,7~\% des jours-zone où un feu a été détecté, contre 68,3~\% avec la climatologie. En ne suivant chaque jour que les trois zones les plus exposées, on en couvre 67,0~\%, contre 65,4~\%.
 
 \textbf{Quand mobiliser.} Le modèle coût/perte~\cite{richardson2000value} donne une règle simple : si une mobilisation préventive coûte $C$ et qu'un feu non anticipé fait perdre $L$, il faut mobiliser dès que la probabilité de feu dépasse le rapport $C/L$. La figure~\ref{fig:coutperte} mesure, pour chaque rapport, la part de l'économie maximale possible que la prévision permet de réaliser. L'IDF fait mieux que la climatologie sur presque toute la plage : la valeur maximale atteint 0,61 contre 0,54, et la valeur moyenne pour des rapports de 0,1 à 0,6 est de 0,47 contre 0,37.
 

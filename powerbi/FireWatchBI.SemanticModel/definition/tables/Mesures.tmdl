@@ -322,7 +322,7 @@ table Mesures
 			VAR s = FORMAT([Seuil d'alerte], "0%")
 			RETURN IF(n > 0,
 			    "MOBILISATION RECOMMANDÉE le " & FORMAT(d, "dd/mm") & " : " & n & IF(n > 1, " zones atteignent", " zone atteint") & " le seuil d'alerte de " & s & " (" & [Liste des zones à mobiliser] & ").",
-			    "Veille courante le " & FORMAT(d, "dd/mm") & " : aucune zone n'atteint le seuil d'alerte de " & s & ". Probabilité la plus forte : " & FORMAT([Probabilité max (réf.)], "0%") & " (" & [Zone la plus exposée] & ").")
+			    "Pas d'alerte le " & FORMAT(d, "dd/mm") & " : aucune zone n'atteint le seuil d'alerte de " & s & ". Probabilité la plus forte : " & FORMAT([Probabilité max (réf.)], "0%") & " (" & [Zone la plus exposée] & ").")
 			```
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
@@ -358,7 +358,7 @@ table Mesures
 	/// Action recommandée pour la zone et le jour, selon le seuil d'alerte.
 	measure 'Action (prévision)' = ```
 			VAR p = [Probabilité (prévision)]
-			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Veille"))
+			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Pas d'alerte"))
 			```
 		displayFolder: 3. Décision
 		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
@@ -419,13 +419,13 @@ table Mesures
 		displayFolder: 6. Fiabilité
 		lineageTag: 93a3a956-c46b-5ba6-a4a4-a6a51b43d051
 
-	/// AUC des prévisions émises la veille.
+	/// AUC des prévisions faites un jour à l'avance.
 	measure 'AUC à J+1' = CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)
 		formatString: 0.00
 		displayFolder: 6. Fiabilité
 		lineageTag: 27035b85-7be9-521f-b215-22fb7ac7b956
 
-	/// Gain sur la climatologie des prévisions émises la veille.
+	/// Gain sur la climatologie des prévisions faites un jour à l'avance.
 	measure 'Gain à J+1' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)
 		formatString: 0%
 		displayFolder: 6. Fiabilité
@@ -1237,7 +1237,7 @@ table Mesures
 		lineageTag: 71a3d2f9-dca3-549e-9509-44c8a7dc2a23
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État zones à mobiliser' = SWITCH([Niveau zones à mobiliser], 0, "Non vérifiable", 1, "Veille", 2, "Veille", 3, "Mobiliser")
+	measure 'État zones à mobiliser' = SWITCH([Niveau zones à mobiliser], 0, "Non vérifiable", 1, "Pas d'alerte", 2, "Pas d'alerte", 3, "Mobiliser")
 		displayFolder: 9. Code couleur
 		lineageTag: a3947ab5-ea17-5b25-a1ed-32f5872c4c87
 
@@ -1253,7 +1253,7 @@ table Mesures
 		lineageTag: 8f6348bb-24d6-586a-9051-c85a5428747c
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État jours-zone à mobiliser' = SWITCH([Niveau jours-zone à mobiliser], 0, "Non vérifiable", 1, "Veille", 2, "À préparer", 3, "Mobiliser")
+	measure 'État jours-zone à mobiliser' = SWITCH([Niveau jours-zone à mobiliser], 0, "Non vérifiable", 1, "Pas d'alerte", 2, "À préparer", 3, "Mobiliser")
 		displayFolder: 9. Code couleur
 		lineageTag: ab2c4b8f-7645-570c-a06e-2c87b6c4a420
 

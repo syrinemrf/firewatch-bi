@@ -609,7 +609,7 @@ Les indicateurs opérationnels servent les décisions du jour et de la semaine :
     \end{tabularx}
 \end{table}
 
-Ces valeurs sont cohérentes avec la saison : fin décembre, aucune zone n'atteint le seuil d'alerte et la recommandation est une veille courante. Le rapport à la normale reste utile hors saison, car il signale une zone où le danger, bien que faible, est trois fois supérieur à l'habitude du mois.
+Ces valeurs sont cohérentes avec la saison : fin décembre, aucune zone n'atteint le seuil d'alerte et la page affiche « Pas d'alerte ». Le rapport à la normale reste utile hors saison, car il signale une zone où le danger, bien que faible, est trois fois supérieur à l'habitude du mois.
 
 \subsection{KPI techniques}
 
@@ -704,7 +704,7 @@ Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'anal
     \label{fig:dash-accueil}
 \end{figure}
 
-\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 30 décembre, la même page indique une veille courante, avec 13~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, détections de feu en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
+\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 30 décembre, la même page indique « Pas d'alerte », avec 14~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, détections de feu en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
 
 \begin{figure}[H]
     \centering
@@ -713,7 +713,7 @@ Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'anal
     \label{fig:dash-synthese}
 \end{figure}
 
-\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique s'il faut mobiliser ou rester en veille. Sur la semaine du 29 août 2026, 42 jours-zone sur 48 dépassent le seuil, et seule la zone du Cap Bon reste le plus souvent en veille. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
+\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique « Mobiliser » si le seuil est atteint et « Pas d'alerte » sinon. Sur la semaine du 29 août 2026, 42 jours-zone sur 48 dépassent le seuil, et seule la zone du Cap Bon reste le plus souvent sans alerte. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
 
 \begin{figure}[H]
     \centering
