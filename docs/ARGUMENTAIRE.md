@@ -9,7 +9,7 @@ Ce document donne, pour chaque choix du projet, l'argument à avancer devant le 
 Trois chiffres à retenir :
 - **0,889** : AUC de l'indice sur 2026, année jamais vue à l'apprentissage.
 - **15,8 %** d'erreur en moins que la climatologie par zone et par mois (encore **10,8 %** à 7 jours).
-- **42,8 %** des jours de feu auraient été manqués avec un seul satellite.
+- **42,8 %** des jours-zone avec feu auraient été manqués avec un seul satellite (un jour-zone = un jour compté dans une zone).
 
 ## 2. Choix méthodologiques
 
@@ -37,23 +37,26 @@ Trois chiffres à retenir :
 | **GitHub Actions, planifié toutes les heures** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
 | **Docker** | Kafka en local (`deploy/docker-compose.yml`) et comme service du flux de travail ; base de test identique à la production. Même environnement partout. |
 | **Données ouvertes NASA FIRMS et Open-Meteo** | Gratuites, mondiales, mises à jour plusieurs fois par jour, documentées. VIIRS 375 m détecte des feux plus petits que MODIS 1 km. ERA5 pour le passé, ECMWF IFS pour le récent et la prévision : la meilleure prévision globale disponible gratuitement. |
-| **Six zones** | Compromis entre finesse et nombre d'observations : assez de jours de feu par zone pour apprendre une saison propre à chacune. |
+| **Six zones** | Compromis entre finesse et nombre d'observations : assez de jours avec feu par zone pour apprendre une saison propre à chacune. |
 
 ## 4. Choix des tableaux de bord
 
 | Page | Question du décideur | Argument de conception |
 |---|---|---|
 | Accueil | Par où commencer ? | État des données, recommandation du jour et huit tuiles cliquables regroupées par usage (décider, analyser, contrôler), chacune avec sa question et un chiffre du jour. |
-| Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou brique, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
+| Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou rouge, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
 | Prévision à sept jours | Où et quand mobiliser cette semaine ? | Le segment « seuil d'alerte » traduit le rapport coût/perte du décideur. Le plan « Mobiliser / Veille » se recalcule aussitôt. Deux décideurs aux moyens différents n'ont pas le même plan : l'outil le respecte. |
-| Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Foyers des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
-| Simulateur de propagation | Si un feu se déclenche ici, où peut-il aller ? | On choisit un lieu de départ (40 localités ou les 8 derniers foyers détectés). Le calcul prend la météo du jour de la zone, ou un réglage manuel du vent, de l'humidité et de la température. La carte satellite montre les contours à 1, 2, 3, 6 et 12 h, et un tableau donne les localités atteintes en moins de 24 h. |
-| Activité des feux | Quelle est la saison, quelles zones ? | Vue historique filtrable par année, zone et satellite, avec chaque foyer placé sur l'image satellite. |
+| Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Détections de feu des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
+| Simulateur de propagation | Si un feu se déclenche ici, où peut-il aller ? | On choisit un lieu de départ (40 localités ou les 8 dernières détections). Le calcul prend la météo du jour de la zone, ou un réglage manuel du vent, de l'humidité et de la température. La carte satellite montre les contours à 1, 2, 3, 6 et 12 h, et un tableau donne les localités atteintes en moins de 24 h. |
+| Activité des feux | Quelle est la saison, quelles zones ? | Vue historique filtrable par année, zone et satellite, avec chaque détection placée sur l'image satellite. |
 | Fiabilité de l'indice | Puis-je faire confiance à l'indice ? | C'est la page de l'innovation : erreur selon l'échéance face à la climatologie, probabilité annoncée face à fréquence observée, verdict du garde-fou. |
 | Scénarios de propagation | Si un feu part, jusqu'où ira-t-il ? | Cinq scénarios météo sur des départs réels, avec l'effet de chaque variable (SHAP). |
 | Qualité et chaîne de collecte | Les données sont-elles fiables ? | Passages par jour, lots, rejets, contrôles croisés. Transparence complète sur la chaîne. |
 
-Trois choix communs à plusieurs pages :
+Cinq choix communs à plusieurs pages :
+
+- **Code couleur selon la situation.** Vert : normal. Ambre : à surveiller. Rouge : agir. Gris : la donnée est trop ancienne pour conclure. Un mot accompagne toujours la couleur, car environ 8 % des hommes distinguent mal le rouge et le vert. Les chiffres purement descriptifs (total depuis 2024, vitesse simulée) restent neutres : si tout est coloré, plus rien n'attire l'œil. Règles : pour les détections, vert jusqu'à la médiane des jours depuis 2024, ambre jusqu'au 9e décile, rouge au-delà ; pour les zones, rouge dès que le seuil d'alerte est atteint ; pour les satellites, vert à partir de deux en service ; pour l'indice, vert s'il bat la climatologie. Les repères des détections se recalculent à chaque actualisation.
+- **Le mot « détection de feu », pas « feu » ni « foyer ».** Une détection est un point chaud vu par satellite sur un carré d'environ 375 m. Un même incendie en produit plusieurs, et il est revu à chaque passage : dire « 6 830 feux » serait faux.
 
 - **Navigation dans Power BI.** Une barre de boutons dans l'en-tête de chaque page (la page courante est mise en évidence) et les tuiles de l'accueil. Nous n'avons pas construit de site ou d'application autour du rapport : ce serait un outil de plus à héberger, et les segments du seuil et du jour de référence ne seraient plus synchronisés entre les pages. Dans Power BI Desktop, un bouton se suit avec Ctrl + clic ; une fois publié, un simple clic suffit.
 - **Cartes sur image satellite.** Les cartes sont des nuages de points posés sur la mosaïque Sentinel-2 cloudless (EOX, licence CC BY 4.0), calée sur les axes de longitude et de latitude. L'image est dans le projet : la carte s'affiche sans service de cartographie externe, donc aussi avec « Publier sur le web ». Les visuels de carte de Power BI (Azure Maps, ArcGIS) dépendent des réglages du compte et ne sont pas tous acceptés par la publication sur le web.
@@ -83,7 +86,7 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 ### Démonstration conseillée
 1. Page GitHub Actions : la liste des passages horaires au vert.
 2. Console Kafka (`http://localhost:8085` après `docker compose -f deploy/docker-compose.yml up -d`) : les deux sujets et leurs messages.
-3. Power BI : partir de l'accueil, puis synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 foyers en 24 h. Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
+3. Power BI : partir de l'accueil, puis synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 détections de feu en 24 h (carte rouge, « Très élevé »). Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
 4. Si le jury le demande : `dwh.f_prevision_idf` et `dwh.v_fiabilite_echeance` dans pgAdmin.
 
 ## 6. Questions probables et réponses
@@ -117,6 +120,15 @@ Pour le volume actuel, non, et nous le disons. Il apporte le découplage (ajoute
 
 **Comment Kafka est-il relié à Talend sans composant Kafka ?**
 Un job Talend est du Java. La routine `FireFlux` utilise la bibliothèque officielle `kafka-clients` ; les tJava de `J0_nasa_nrt` et `J0_meteo` publient, le job `J0_kafka_fichiers` consomme.
+
+**Il y a eu 6 830 incendies en 2026 ?**
+Non : 6 830 détections de feu, réparties sur 236 jours. Un même incendie donne plusieurs points chauds, et plusieurs satellites le revoient. Notre source ne permet pas de compter les incendies un par un.
+
+**Pourquoi 636 jours-zone avec feu, alors qu'une année a 365 jours ?**
+Un jour-zone est un jour compté dans une zone. Avec six zones, une année en compte 6 × 365 = 2 190. Si trois zones ont un feu le même jour, cela fait trois jours-zone mais un seul jour avec feu. En 2026 : 636 jours-zone, 236 jours du calendrier. L'indice prévoit le danger par zone et par jour, donc il se vérifie dans la même unité.
+
+**Zéro détection, est-ce toujours une bonne nouvelle ?**
+Seulement si la collecte fonctionne. Si la dernière collecte a plus de 24 h, la carte passe au gris (« Non vérifiable ») au lieu du vert : on ne rassure pas le décideur avec une donnée qui manque.
 
 **Est-ce du temps réel ?**
 Du temps quasi réel. Les satellites passent quelques fois par jour et la NASA publie avec un délai ; la chaîne l'interroge plusieurs fois par jour. Aller plus vite n'apporterait pas de donnée plus fraîche.

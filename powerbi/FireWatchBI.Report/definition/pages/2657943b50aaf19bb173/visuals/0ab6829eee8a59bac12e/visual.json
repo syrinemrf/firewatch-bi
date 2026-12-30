@@ -299,7 +299,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Localisation des foyers'"
+                  "Value": "'Localisation des détections'"
                 }
               }
             },
@@ -351,7 +351,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Image satellite · un point par foyer · les sélecteurs Année, Zone et Satellite filtrent la carte'"
+                  "Value": "'Image satellite · un point par détection · les sélecteurs Année, Zone et Satellite filtrent la carte'"
                 }
               }
             },

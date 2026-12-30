@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "0732af89c92e20c8de9f",
+  "name": "19f702e919f623067f5d",
   "position": {
     "x": 664,
     "y": 484,
-    "z": 28000,
+    "z": 30000,
     "height": 24,
     "width": 273,
-    "tabOrder": 28000
+    "tabOrder": 30000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "foyers détectés en 24 heures",
+                    "value": "détections de feu en 24 heures",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#6B6B6B"

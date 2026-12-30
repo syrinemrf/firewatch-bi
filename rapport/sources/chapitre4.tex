@@ -23,7 +23,7 @@ La cible est définie au grain de la table de faits météo : pour une zone et u
 
 Le modèle est appris sur 2024 et 2025 (4~386 jours-zone, dont 22,1~\% avec feu) et évalué sur 2026, année qu'il n'a jamais vue (2~142 jours-zone, dont 29,6~\% avec feu). Trois mesures sont utilisées :
 \begin{itemize}
-    \item l'AUC~\cite{fawcett2006roc}, qui mesure la capacité à classer les jours avec feu au-dessus des jours sans feu (0,5 pour le hasard, 1 pour un classement parfait) ;
+    \item l'AUC~\cite{fawcett2006roc}, qui mesure la capacité à classer les jours-zone avec feu au-dessus des jours-zone sans feu (0,5 pour le hasard, 1 pour un classement parfait) ;
     \item le score de Brier~\cite{brier1950verification}, moyenne du carré de l'écart entre la probabilité annoncée et ce qui s'est produit (plus il est bas, meilleure est la prévision) ;
     \item le gain par rapport à la climatologie, c'est-à-dire la part de l'erreur de Brier de la climatologie que l'indice supprime~\cite{jolliffe2012verification}.
 \end{itemize}
@@ -133,7 +133,7 @@ L'AUC ne juge que le classement. Le score de Brier juge la probabilité elle-mê
 
 \subsubsection*{Des probabilités fiables}
 
-Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée. L'indice reste un peu prudent (biais moyen de $-3{,}3$ points), parce que 2026 a compté plus de jours de feu que les deux années d'apprentissage.
+Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée. L'indice reste un peu prudent (biais moyen de $-3{,}3$ points), parce que 2026 a compté plus de jours-zone avec feu que les deux années d'apprentissage.
 
 \begin{figure}[H]
     \centering
@@ -192,7 +192,7 @@ Ces mêmes mesures sont recalculées dans l'entrepôt par deux vues SQL du sché
 
 Un indice peut se dérégler : une saison inhabituelle, un satellite qui s'arrête, un changement de capteur. La chaîne se surveille donc elle-même. À chaque passage, la fonction \texttt{dwh.fn\_boucle\_verification}, appelée par le job J4, compare sur les 180 derniers jours la probabilité moyenne annoncée à la fréquence observée. Si l'écart est statistiquement significatif (écart réduit d'au moins 3), elle calcule le décalage qui annule le biais et l'applique aux prévisions du jour ; sinon elle ne touche à rien. Chaque verdict est historisé dans \texttt{dwh.f\_garde\_fou} et affiché dans Power BI.
 
-Le garde-fou a été éprouvé sur un cas réel : la première version de l'indice, calée quand un seul satellite était collecté. Avec trois satellites, les jours de feu sont plus nombreux et cet ancien indice sous-estime fortement le danger. La figure~\ref{fig:gardefou-biais} montre ce que le garde-fou mesure : un biais qui atteint $-28$ points pour l'ancien indice, alors que celui de l'IDF reste proche de zéro toute l'année.
+Le garde-fou a été éprouvé sur un cas réel : la première version de l'indice, calée quand un seul satellite était collecté. Avec trois satellites, les jours-zone avec feu sont plus nombreux et cet ancien indice sous-estime fortement le danger. La figure~\ref{fig:gardefou-biais} montre ce que le garde-fou mesure : un biais qui atteint $-28$ points pour l'ancien indice, alors que celui de l'IDF reste proche de zéro toute l'année.
 
 \begin{figure}[H]
     \centering

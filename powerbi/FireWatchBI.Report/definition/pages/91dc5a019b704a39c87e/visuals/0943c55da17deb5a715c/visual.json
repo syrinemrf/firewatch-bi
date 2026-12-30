@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "c876a4bc99083b4344b1",
+  "name": "0943c55da17deb5a715c",
   "position": {
-    "x": 963,
-    "y": 522,
-    "z": 47000,
-    "height": 22,
-    "width": 200,
-    "tabOrder": 47000
+    "x": 664,
+    "y": 662,
+    "z": 49000,
+    "height": 24,
+    "width": 273,
+    "tabOrder": 49000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "CONTRÔLER",
+                    "value": "départs de feu réels simulés",
                     "textStyle": {
                       "fontSize": "9pt",
-                      "color": "#2E7D5B",
-                      "fontWeight": "bold"
+                      "color": "#6B6B6B"
                     }
                   }
                 ]

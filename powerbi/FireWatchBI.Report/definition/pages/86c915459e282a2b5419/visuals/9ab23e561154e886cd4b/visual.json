@@ -43,12 +43,12 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux (30 j)"
+                  "Property": "Détections (30 j)"
                 }
               },
-              "queryRef": "Mesures.Feux (30 j)",
-              "nativeQueryRef": "Feux (30 j)",
-              "displayName": "Foyers"
+              "queryRef": "Mesures.Détections (30 j)",
+              "nativeQueryRef": "Détections (30 j)",
+              "displayName": "Détections"
             }
           ]
         },
@@ -273,7 +273,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Foyers par jour et par satellite'"
+                  "Value": "'Détections de feu par jour et par satellite'"
                 }
               }
             },
@@ -324,8 +324,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Deux satellites au moins survolent la zone chaque jour'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Repères (texte)"
                 }
               }
             },

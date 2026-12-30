@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "b207b386c8780227e8d1",
   "position": {
-    "x": 524,
+    "x": 512,
     "y": 64,
     "z": 15000,
     "height": 76,
-    "width": 140,
+    "width": 164,
     "tabOrder": 15000
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux détectés"
+                  "Property": "Détections de feu"
                 }
               },
-              "queryRef": "Mesures.Feux détectés",
-              "nativeQueryRef": "Feux détectés"
+              "queryRef": "Mesures.Détections de feu",
+              "nativeQueryRef": "Détections de feu"
             }
           ]
         }
@@ -49,7 +49,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B4441B'"
+                      "Value": "'#2B2B2B'"
                     }
                   }
                 }
@@ -113,7 +113,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Foyers détectés'"
+                  "Value": "'Détections de feu'"
                 }
               }
             },

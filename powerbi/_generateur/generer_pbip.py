@@ -54,7 +54,10 @@ def ecrire(chemin, contenu):
 COULEUR_CLASSE = {"très faible": "#F1EEE8", "faible": "#F0D3B4", "modéré": "#DFA066",
                   "élevé": "#B4441B", "très élevé": "#7A2414"}
 ACCENT, EAU, NEUTRE, TEXTE, FOND = "#B4441B", "#3B7E8C", "#8A9199", "#2B2B2B", "#F6F3EF"
-VERT, ORANGE, ROUGE = "#2E7D5B", "#B98A2E", "#99301F"
+VERT, ORANGE, ROUGE = "#2E7D5B", "#9A6700", "#A62B1F"
+# Code couleur d'état (toujours accompagné d'un mot) : gris = non vérifiable, vert = normal, ambre = à surveiller, rouge = agir
+GRIS_ETAT, ARDOISE = "#5A6B7B", "#3D4F60"
+COULEUR_ETAT = {0: GRIS_ETAT, 1: VERT, 2: ORANGE, 3: ROUGE}
 GRIS_DOUX, GRILLE = "#6B6B6B", "#E8E4DF"
 
 # ---------------------------------------------------------------------------
@@ -188,11 +191,11 @@ in
     Lieux = Table.FromRecords(Table.TransformRows(Localites, each [type = "Localité", libelle = [nom], latitude = [latitude], longitude = [longitude]]),
         type table [type = text, libelle = text, latitude = number, longitude = number]),
     Recents = Table.FirstN(Table.Sort(Detections, {{"observation_utc", Order.Descending}}), 8),
-    Foyers = Table.FromRecords(Table.TransformRows(Recents, each [type = "Foyer détecté",
-        libelle = "Foyer du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
+    Vues = Table.FromRecords(Table.TransformRows(Recents, each [type = "Détection récente",
+        libelle = "Détection du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
         latitude = [latitude], longitude = [longitude]]),
         type table [type = text, libelle = text, latitude = number, longitude = number]),
-    Union = Table.Distinct(Table.Combine({Foyers, Lieux}), {"libelle"}),
+    Union = Table.Distinct(Table.Combine({Vues, Lieux}), {"libelle"}),
     Index = Table.AddIndexColumn(Union, "ordre", 1, 1, Int64.Type)
 in
     Index''', cols=[("type", "txt", {}), ("libelle", "txt", dict(sortBy="ordre")), ("latitude", "num", dict(fmt="0.000")),
@@ -447,7 +450,7 @@ MESURES = [
     ("1. Danger", "Jours-zone en danger élevé",
      "CALCULATE(COUNTROWS(JourZone), JourZone[probabilite_decision] >= 0.3) + 0", "#,0",
      "Nombre de couples jour × zone classés élevé ou très élevé."),
-    ("2. Feux", "Feux détectés", "COUNTROWS(Detections)", "#,0", "Détections satellite retenues (VIIRS)."),
+    ("2. Feux", "Détections de feu", "COUNTROWS(Detections)", "#,0", "Détections satellite retenues (VIIRS)."),
     ("2. Feux", "Puissance radiative totale (MW)", "SUM(Detections[frp_mw])", "#,0", "Somme de la FRP des détections."),
     ("2. Feux", "Part confiance élevée", "DIVIDE(SUM(Detections[est_confiance_elevee]), COUNTROWS(Detections))", "0%",
      "Part des détections de confiance élevée."),
@@ -456,28 +459,28 @@ MESURES = [
     ("0. Repères", "Instant de référence",
      "VAR d = [Date de référence]\nRETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
      "Maintenant, ou la fin du jour de référence quand un jour passé est rejoué."),
-    ("2. Feux", "Feux 24 h",
+    ("2. Feux", "Détections (24 h)",
      "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0",
      "0", "Détections des dernières 24 heures (ou du jour rejoué)."),
-    ("2. Feux", "Feux 7 jours",
+    ("2. Feux", "Détections (7 j)",
      "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 7, Detections[observation_utc] < n) + 0",
      "0", "Détections des 7 derniers jours (ou des 7 jours finissant le jour rejoué)."),
     ("2. Feux", "Dernière détection",
      "CALCULATE(MAX(Detections[observation_utc]), REMOVEFILTERS(Dates))", "dd/mm/yyyy hh:nn",
      "Heure (Tunis) de la détection la plus récente."),
-    ("2. Feux", "Feux depuis le 1er janvier",
-     "VAR d = [Aujourd'hui (Tunis)]\nRETURN CALCULATE([Feux détectés], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0",
+    ("2. Feux", "Détections depuis le 1er janvier",
+     "VAR d = [Aujourd'hui (Tunis)]\nRETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0",
      "#,0", "Détections de l'année en cours jusqu'à aujourd'hui."),
-    ("2. Feux", "Feux même période N-1",
-     "VAR d = EDATE([Aujourd'hui (Tunis)], -12)\nRETURN CALCULATE([Feux détectés], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0",
+    ("2. Feux", "Détections même période N-1",
+     "VAR d = EDATE([Aujourd'hui (Tunis)], -12)\nRETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0",
      "#,0", "Détections de l'année précédente, du 1er janvier à la même date."),
     ("2. Feux", "Évolution vs N-1",
-     "DIVIDE([Feux depuis le 1er janvier] - [Feux même période N-1], [Feux même période N-1])", "+0%;-0%;0%",
+     "DIVIDE([Détections depuis le 1er janvier] - [Détections même période N-1], [Détections même période N-1])", "+0%;-0%;0%",
      "Écart relatif avec la même période de l'année précédente."),
     ("2. Feux", "Comparaison N-1 (texte)",
      "VAR a = YEAR([Aujourd'hui (Tunis)]) - 1\nVAR e = [Évolution vs N-1]\n"
      "RETURN IF(ISBLANK(e), \"Pas de comparaison possible avec \" & a,\n"
-     "    FORMAT(e, \"+0%;-0%;0%\") & \" par rapport à \" & a & \" (\" & FORMAT([Feux même période N-1], \"#,0\") & \" à la même date)\")",
+     "    FORMAT(e, \"+0%;-0%;0%\") & \" par rapport à \" & a & \" (\" & FORMAT([Détections même période N-1], \"#,0\") & \" à la même date)\")",
      None, "Phrase de comparaison avec l'année précédente."),
 
     ("3. Décision", "Heures depuis la mise à jour",
@@ -488,7 +491,7 @@ MESURES = [
      "RETURN SWITCH(TRUE(), ISBLANK(h), \"Inconnu\", h <= 6 && couvre, \"À jour\", h <= 48, \"En retard\", \"Périmées\")",
      None, "À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées."),
     ("3. Décision", "Couleur état des données",
-     'SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#B98A2E", "#99301F")', None,
+     'SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#9A6700", "#A62B1F")', None,
      "Couleur du bandeau d'état."),
     ("3. Décision", "Message état des données",
      "VAR m = MAX(Fraicheur[derniere_maj_reussie])\nVAR h = [Heures depuis la mise à jour]\nVAR e = [État des données]\n"
@@ -517,7 +520,7 @@ MESURES = [
      "    \"Veille courante le \" & FORMAT(d, \"dd/mm\") & \" : aucune zone n'atteint le seuil d'alerte de \" & s & \". Probabilité la plus forte : \" & FORMAT([Probabilité max (réf.)], \"0%\") & \" (\" & [Zone la plus exposée] & \").\")",
      None, "Recommandation du jour pour le décideur."),
     ("3. Décision", "Couleur décision",
-     'IF([Zones à mobiliser] > 0, "#99301F", "#2E7D5B")', None, "Brique si mobilisation recommandée, vert sinon."),
+     "[Couleur zones à mobiliser]", None, "Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées."),
     ("3. Décision", "Lecture du seuil",
      "VAR s = FORMAT([Seuil d'alerte], \"0%\")\nRETURN \"Mobiliser dès \" & s & \" de probabilité : adapté si mobiliser coûte \" & s & \" de la perte d'un feu non anticipé.\"",
      None, "Explication du seuil d'alerte (règle coût / perte)."),
@@ -530,7 +533,7 @@ MESURES = [
     ("3. Décision", "Action (prévision)",
      "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], \"Mobiliser\", \"Veille\"))",
      None, "Action recommandée pour la zone et le jour, selon le seuil d'alerte."),
-    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#99301F", "#EEF3EE")', None, "Fond de la cellule du plan."),
+    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")', None, "Fond de la cellule du plan."),
     ("3. Décision", "Couleur texte action", 'IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")', None, "Texte de la cellule du plan."),
     ("3. Décision", "Jours-zone à mobiliser (7 j)",
      "VAR d = [Date de référence]\nVAR s = [Seuil d'alerte]\n"
@@ -582,6 +585,8 @@ MESURES = [
     ("7. Collecte", "Satellites (texte)",
      "CONCATENATEX(FILTER(Satellites, Satellites[etat] = \"actif\"), Satellites[satellite], \", \", Satellites[satellite], ASC)", None,
      "Nom des satellites en service."),
+    ("2. Feux", "Jours avec feu", "DISTINCTCOUNT(Detections[date_jour]) + 0", "#,0",
+     "Jours du calendrier avec au moins une détection, toutes zones confondues (un jour compte une seule fois)."),
     ("7. Collecte", "Jours-zone avec feu (détections)",
      "COUNTROWS(SUMMARIZE(Detections, Detections[date_jour], Detections[zone_code])) + 0", "#,0",
      "Nombre de couples jour x zone ayant au moins une détection retenue."),
@@ -591,12 +596,12 @@ MESURES = [
     ("7. Collecte", "Part des jours-zone vus",
      "DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))",
      "0%", "Part des jours-zone avec feu que ce satellite seul aurait vus."),
-    ("7. Collecte", "Feux (30 j)",
+    ("7. Collecte", "Détections (30 j)",
      "VAR n = [Maintenant (Tunis)]\nRETURN CALCULATE(COUNTROWS(Detections), Detections[observation_utc] >= n - 30)", "#,0",
      "Détections des trente derniers jours."),
-    ("7. Collecte", "Longitude (30 j)", "IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[longitude]))", "0.000", None),
-    ("7. Collecte", "Latitude (30 j)", "IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[latitude]))", "0.000", None),
-    ("7. Collecte", "FRP (30 j)", "IF(NOT ISBLANK([Feux (30 j)]), SUM(Detections[frp_mw]))", "#,0.0", None),
+    ("7. Collecte", "Longitude (30 j)", "IF(NOT ISBLANK([Détections (30 j)]), AVERAGE(Detections[longitude]))", "0.000", None),
+    ("7. Collecte", "Latitude (30 j)", "IF(NOT ISBLANK([Détections (30 j)]), AVERAGE(Detections[latitude]))", "0.000", None),
+    ("7. Collecte", "FRP (30 j)", "IF(NOT ISBLANK([Détections (30 j)]), SUM(Detections[frp_mw]))", "#,0.0", None),
     ("7. Collecte", "Passages", "SUM(Continuite[nb_passages])", "#,0", "Passages réussis de la chaîne."),
     ("7. Collecte", "Passages sur 7 jours",
      "VAR d = [Aujourd'hui (Tunis)]\nRETURN CALCULATE(SUM(Continuite[nb_passages]), Continuite[jour] >= d - 6) + 0", "#,0",
@@ -648,7 +653,7 @@ MESURES = [
      "Puissance radiative médiane par détection."),
     ("2. Feux", "Part détections nuit",
      "DIVIDE(CALCULATE(COUNTROWS(Detections), Detections[jour_nuit] = \"N\"), COUNTROWS(Detections))", "0%",
-     "Part des feux détectés de nuit."),
+     "Part des détections faites de nuit."),
 ]
 
 # ---------------------------------------------------------------------------
@@ -776,6 +781,81 @@ MESURES += [
      "SWITCH([Classe de danger (réf.)], \"très faible\", \"#FFF4D6\", \"faible\", \"#FFD98A\", \"modéré\", \"#F9A03F\", \"élevé\", \"#D9541E\", \"très élevé\", \"#8E1F0F\", \"#FFFFFF\")",
      None, "Couleur du point de la zone sur la carte satellite (plus vive que celle du tableau, pour rester lisible sur l'image)."),
 ]
+
+
+# ---------------------------------------------------------------------------
+# Code couleur d'état : chaque chiffre à surveiller a un niveau (0 à 3), une couleur et un mot
+#   détections : repères tirés de l'historique (médiane et 9e décile des jours depuis 2024)
+#   gris : la dernière collecte est trop ancienne pour affirmer que tout va bien
+# ---------------------------------------------------------------------------
+F9 = "9. Code couleur"
+
+
+def repere(jours, fonction):
+    """Repère historique du nombre de détections sur une fenêtre de `jours` jours, zone filtrée comprise."""
+    return ("VAR fin = [Aujourd'hui (Tunis)] - 1\nVAR historique = CALCULATETABLE(\n"
+            "    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),\n"
+            "        \"@n\", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), "
+            f"Dates[date_jour] > d - {jours}, Dates[date_jour] <= d) + 0),\n"
+            "    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))\n"
+            f"RETURN {fonction}")
+
+
+def niveau_detections(mesure, j):
+    return (f"VAR n = [{mesure}]\nRETURN SWITCH(TRUE(), n > [Repère élevé ({j})], 3, [Collecte trop ancienne], 0, "
+            f"n > [Repère habituel ({j})], 2, 1)")
+
+
+ETATS = [
+    # (nom, expression du niveau, mots des niveaux 0 à 3, description de la règle)
+    ("détections (24 h)", niveau_detections("Détections (24 h)", "24 h"),
+     ("Non vérifiable", "Habituel", "À surveiller", "Très élevé"),
+     "Vert jusqu'à la médiane des jours depuis 2024, ambre jusqu'au 9e décile, rouge au-delà. Gris si la dernière collecte date de plus de 24 h."),
+    ("détections (7 j)", niveau_detections("Détections (7 j)", "7 j"),
+     ("Non vérifiable", "Habituel", "À surveiller", "Très élevé"),
+     "Même règle que sur 24 h, appliquée aux semaines glissantes depuis 2024."),
+    ("zones à mobiliser", "IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, 1))",
+     ("Non vérifiable", "Veille", "Veille", "Mobiliser"), "Rouge dès qu'une zone atteint le seuil d'alerte, vert sinon."),
+    ("jours-zone à mobiliser", "IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, IF([Jours-zone à mobiliser (7 j)] > 0, 2, 1)))",
+     ("Non vérifiable", "Veille", "À préparer", "Mobiliser"),
+     "Rouge si une zone atteint le seuil le jour de référence, ambre si le seuil n'est atteint que dans les jours suivants, vert sinon."),
+    ("satellites", "SWITCH(TRUE(), COUNTROWS(ALL(Satellites)) = 0, 0, [Satellites actifs] >= 2, 1, [Satellites actifs] = 1, 2, 3)",
+     ("Inconnu", "Couverture normale", "Couverture réduite", "Aucun satellite"), "Vert avec deux satellites ou plus, ambre avec un seul, rouge sans aucun."),
+    ("gain à J+1", "IF(ISBLANK([Gain à J+1]), 0, IF([Gain à J+1] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
+    ("gain à J+7", "IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
+    ("AUC", "SWITCH(TRUE(), ISBLANK([AUC à J+1]), 0, [AUC à J+1] >= 0.8, 1, [AUC à J+1] >= 0.7, 2, 3)", ("Inconnu", "Très bon", "Acceptable", "Faible"),
+     "Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous."),
+    ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = \"indice fiable\", 1, 2)",
+     ("Non calculé", "Fiable", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
+    ("mise à jour", "SWITCH([État des données], \"À jour\", 1, \"En retard\", 2, \"Périmées\", 3, 0)",
+     ("Inconnu", "À jour", "En retard", "Périmées"), "Reprend l'état des données du bandeau."),
+    ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)",
+     ("Inconnu", "Régulier", "Espacé", "Trop long"), "Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà."),
+    ("lots en échec", "IF(COUNTROWS(Fraicheur) = 0, 0, IF([Lots en échec] > 0, 3, 1))", ("Inconnu", "Aucun échec", "", "À corriger"), "Rouge dès qu'un lot est en échec."),
+    ("contrôles", "IF(COUNTROWS(ALL(Controles)) = 0, 0, IF([Contrôles non conformes] > 0, 3, 1))", ("Inconnu", "Conforme", "", "À corriger"), "Rouge dès qu'un contrôle croisé est en écart."),
+]
+MESURES += [
+    (F9, "Collecte trop ancienne",
+     "VAR h = [Heures depuis la mise à jour]\nRETURN ISBLANK([Jour rejoué]) && (ISBLANK(h) || h > 24)", None,
+     "Vrai si la dernière collecte a plus de 24 h : un faible nombre de détections ne prouve alors rien."),
+    (F9, "Prévision périmée",
+     "ISBLANK([Jour rejoué]) && [État des données] IN {\"Périmées\", \"Inconnu\"}", None,
+     "Vrai si les données sont trop anciennes pour décider."),
+    (F9, "Repère habituel (24 h)", repere(1, "MEDIANX(historique, [@n])"), "#,0", "Médiane du nombre de détections par jour depuis 2024."),
+    (F9, "Repère élevé (24 h)", repere(1, "PERCENTILEX.INC(historique, [@n], 0.9)"), "#,0", "Nombre de détections que 9 jours sur 10 ne dépassent pas depuis 2024."),
+    (F9, "Repère habituel (7 j)", repere(7, "MEDIANX(historique, [@n])"), "#,0", "Médiane du nombre de détections sur sept jours glissants depuis 2024."),
+    (F9, "Repère élevé (7 j)", repere(7, "PERCENTILEX.INC(historique, [@n], 0.9)"), "#,0", "Nombre de détections sur sept jours que 9 semaines glissantes sur 10 ne dépassent pas."),
+    (F9, "Repères (texte)",
+     "\"Repères depuis 2024, pour 24 h : \" & FORMAT([Repère habituel (24 h)], \"0\") & \" en temps habituel, très élevé au-delà de \" & FORMAT([Repère élevé (24 h)], \"0\") & \" (dépassé 1 jour sur 10)\"",
+     None, "Rappel des repères qui fixent la couleur du nombre de détections."),
+]
+for nom_e, expr_e, mots_e, regle_e in ETATS:
+    MESURES += [
+        (F9, f"Niveau {nom_e}", expr_e, "0", f"0 gris, 1 vert, 2 ambre, 3 rouge. {regle_e}"),
+        (F9, f"Couleur {nom_e}", f"SWITCH([Niveau {nom_e}]" + "".join(f', {k}, "{v}"' for k, v in COULEUR_ETAT.items()) + ")", None, regle_e),
+        (F9, f"État {nom_e}", f"SWITCH([Niveau {nom_e}]" + "".join(f', {k}, "{v}"' for k, v in enumerate(mots_e) if v) + ")", None,
+         "Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur."),
+    ]
 
 
 def tmdl_mesures():
@@ -956,8 +1036,8 @@ class Page:
             return {"properties": props, "selector": {"id": nom_etat}}
         if tuile:
             fonds = [etat("default", fillColor=couleur("#FFFFFF"), transparency=lit(100)),
-                     etat("hover", fillColor=couleur(ACCENT), transparency=lit(88)),
-                     etat("selected", fillColor=couleur(ACCENT), transparency=lit(80))]
+                     etat("hover", fillColor=couleur(ARDOISE), transparency=lit(88)),
+                     etat("selected", fillColor=couleur(ARDOISE), transparency=lit(80))]
         elif actif:
             fonds = [etat(e, fillColor=couleur("#FFFFFF"), transparency=lit(0)) for e in ("default", "hover", "selected")]
         else:
@@ -967,7 +1047,7 @@ class Page:
         objets = {"icon": [{"properties": {"show": lit(False)}}],
                   "outline": [{"properties": {"show": lit(False)}}],
                   "fill": [{"properties": {"show": lit(True)}}] + fonds,
-                  "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "rectangleRoundedCurve": lit(30)},
+                  "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "rectangleRoundedCurve": lit(5 if tuile else 30)},
                              "selector": {"id": "default"}}],
                   "text": [{"properties": {"show": lit(bool(libelle))}}]}
         if libelle:
@@ -983,6 +1063,24 @@ class Page:
             "padding": [{"properties": {"top": lit(0), "bottom": lit(0), "left": lit(0), "right": lit(0)}}],
             "visualLink": [{"properties": {"show": lit(True), "type": lit("PageNavigation"),
                                            "navigationSection": lit(ident("page", cible))}}]})
+
+    def legende_etats(self, x, y, w):
+        """Rappel du code couleur, chaque mot dans sa couleur."""
+        def bout(t, c, gras=False):
+            return {"value": t, "textStyle": dict({"fontSize": "9pt", "color": c}, **({"fontWeight": "bold"} if gras else {}))}
+        bouts = [bout("Code couleur :  ", GRIS_DOUX), bout("vert", VERT, True), bout(" normal  ·  ", GRIS_DOUX),
+                 bout("ambre", ORANGE, True), bout(" à surveiller  ·  ", GRIS_DOUX), bout("rouge", ROUGE, True), bout(" agir  ·  ", GRIS_DOUX),
+                 bout("gris", GRIS_ETAT, True), bout(" donnée trop ancienne pour conclure", GRIS_DOUX)]
+        self.texte("", x, y, w, 22)
+        self.visuels[-1]["visual"]["objects"]["general"][0]["properties"]["paragraphs"] = [
+            {"textRuns": bouts, "horizontalTextAlignment": "right"}]
+
+    def pastille(self, cle, etat, x, y, w=96, h=24):
+        """Étiquette d'état : un mot blanc sur la couleur de l'état."""
+        self.carte(cle, f"[État {etat}]", None, x, y, w, h, taille=9, couleur_v="#FFFFFF", couleur_fond_mesure=f"[Couleur {etat}]")
+        vco = self.visuels[-1]["visual"]["visualContainerObjects"]
+        vco["border"] = [{"properties": {"show": lit(True), "color": couleur_mesure(f"[Couleur {etat}]"), "radius": lit(12)}}]
+        vco["padding"] = [{"properties": dict({k: lit(0) for k in ("bottom", "left", "right")}, top=lit(3))}]
 
     def lisere(self, cle, x, y, w, h, couleur_f):
         """Petit aplat de couleur (zone de texte vide dont le fond est coloré)."""
@@ -1040,7 +1138,10 @@ class Page:
                 "padding": [{"properties": {"top": lit(2), "bottom": lit(0), "left": lit(0), "right": lit(0)}}]})
 
     def carte(self, cle, mesure, titre, x, y, w=200, h=96, taille=24, couleur_v=None, fond=None, couleur_fond_mesure=None,
-              couleur_texte_mesure=None, retour=False, accent_gauche=None):
+              couleur_texte_mesure=None, retour=False, etat=None, note=None):
+        """etat : nom d'un état de ETATS (couleur du chiffre et mot sous le titre). note : sous-titre fixe."""
+        if etat:
+            couleur_texte_mesure = f"[Couleur {etat}]"
         labels = {"fontSize": lit(taille), "color": couleur(couleur_v or TEXTE),
                   "fontFamily": lit("Segoe UI Semibold"), "labelDisplayUnits": lit(1)}
         if couleur_texte_mesure:
@@ -1050,7 +1151,12 @@ class Page:
         objets = {"labels": [{"properties": labels}],
                   "categoryLabels": [{"properties": {"show": lit(False)}}],
                   "wordWrap": [{"properties": {"show": lit(bool(retour))}}]}
-        vco = conteneur(titre, fond)
+        vco = conteneur(titre, fond, sous_titre=note or ("état" if etat else None))
+        if etat:
+            vco["subTitle"][0]["properties"].update(text={"expr": champ(f"[État {etat}]")}, fontColor=couleur_mesure(f"[Couleur {etat}]"),
+                                                    bold=lit(True))
+        if etat or note:
+            vco["padding"][0]["properties"].update(top=lit(6), bottom=lit(2))
         if couleur_fond_mesure:
             vco["background"] = [{"properties": {"show": lit(True), "color": couleur_mesure(couleur_fond_mesure),
                                                  "transparency": lit(0)}}]
@@ -1224,25 +1330,25 @@ def format_cellule(colonne, fond, texte):
 
 
 TUILES = [
-    # groupe, page, titre, question, mesure, légende du chiffre
+    # groupe, page, titre, question, mesure, légende du chiffre, état (None : chiffre descriptif, neutre)
     ("DÉCIDER", "synthese", "Synthèse décisionnelle", "Que faut-il faire aujourd'hui ?",
-     "[Zones à mobiliser]", "zones au-dessus du seuil d'alerte aujourd'hui"),
+     "[Zones à mobiliser]", "zones au-dessus du seuil d'alerte aujourd'hui", "zones à mobiliser"),
     ("DÉCIDER", "prevision", "Prévision à sept jours", "Où et quand mobiliser cette semaine ?",
-     "[Jours-zone à mobiliser (7 j)]", "jours-zone à mobiliser d'ici sept jours"),
+     "[Jours-zone à mobiliser (7 j)]", "jours-zone à mobiliser d'ici sept jours", "jours-zone à mobiliser"),
     ("DÉCIDER", "temps_reel", "Surveillance", "Que voient les satellites en ce moment ?",
-     "[Feux 24 h]", "foyers détectés en 24 heures"),
+     "[Détections (24 h)]", "détections de feu en 24 heures", "détections (24 h)"),
     ("DÉCIDER", "simulateur", "Simulateur de propagation", "Si un feu se déclenche ici, où peut-il aller ?",
-     "[Sim vitesse du front (km/h)]", "km/h : un feu parti d'Aïn Draham aujourd'hui"),
+     "[Sim vitesse du front (km/h)]", "km/h : un feu parti d'Aïn Draham aujourd'hui", None),
     ("ANALYSER", "activite", "Activité des feux", "Quelle saison, quelles zones ?",
-     "[Feux détectés]", "foyers retenus depuis 2024"),
+     "[Détections de feu]", "détections de feu depuis 2024", None),
     ("ANALYSER", "fiabilite", "Fiabilité de l'indice", "Peut-on se fier à l'indice ?",
-     "[AUC à J+1]", "AUC des prévisions à J+1 (1 = parfait)"),
+     "[AUC à J+1]", "AUC des prévisions à J+1 (1 = parfait)", "AUC"),
     ("ANALYSER", "scenarios", "Scénarios de propagation", "Que change la météo pour un feu réel ?",
-     "[Départs simulés]", "départs de feu réels simulés"),
+     "[Départs simulés]", "départs de feu réels simulés", None),
     ("CONTRÔLER", "qualite", "Qualité des données", "Les données sont-elles complètes et à jour ?",
-     "[Contrôles non conformes]", "contrôles croisés en écart"),
+     "[Contrôles non conformes]", "contrôles croisés en écart", "contrôles"),
 ]
-COULEUR_GROUPE = {"DÉCIDER": ACCENT, "ANALYSER": EAU, "CONTRÔLER": VERT}
+COULEUR_GROUPE = {"DÉCIDER": ARDOISE, "ANALYSER": EAU, "CONTRÔLER": "#7A6A8A"}   # teintes sans sens d'alerte
 
 
 def page_accueil():
@@ -1252,24 +1358,28 @@ def page_accueil():
     p.texte("Où est le danger, que faut-il faire, et peut-on s'y fier ?", 32, 80, 900, 44, taille=22, gras=True,
             couleur_t="#FFFFFF")
     p.texte("Détections de trois satellites VIIRS (NASA FIRMS), météo Open-Meteo et indice de danger vérifié chaque jour. "
-            "Choisir une page ci-dessous ou dans la barre du haut.", 32, 128, 760, 50, taille=11, couleur_t="#FFFFFFE6")
+            "Une détection est un point chaud vu par satellite (carré d'environ 375 m) : un même incendie peut en produire plusieurs.", 32, 128, 800, 56, taille=11, couleur_t="#FFFFFFE6")
     p.bandeau(216)
     p.carte("decision", "[Décision du jour]", "Recommandation du jour", 16, 260, 1248, 76, taille=11,
             couleur_v="#FFFFFF", couleur_fond_mesure="[Couleur décision]", retour=True)
     l, h, pas = 303, 150, 315
-    for i, (groupe, cible, titre, question, mesure, legende) in enumerate(TUILES):
+    for i, (groupe, cible, titre, question, mesure, legende, etat) in enumerate(TUILES):
         x, y = 16 + (i % 4) * pas, 368 + (i // 4) * 178
         c = COULEUR_GROUPE[groupe]
         if i == 0 or TUILES[i - 1][0] != groupe:
             p.texte(groupe, x + 2, y - 24, 200, 22, taille=9, gras=True, couleur_t=c)
-        v = p.carte(f"t_{cible}", mesure, titre, x, y, l, h, taille=26, couleur_v=c)
+        v = p.carte(f"t_{cible}", mesure, titre, x, y, l, h, taille=22,
+                    couleur_texte_mesure=f"[Couleur {etat}]" if etat else None)
         vco = v["visual"]["visualContainerObjects"]
         vco["subTitle"] = [{"properties": {"show": lit(True), "text": lit(question), "fontSize": lit(10),
                                            "fontColor": couleur(GRIS_DOUX), "fontFamily": lit("Segoe UI")}}]
         vco["padding"] = [{"properties": {"top": lit(10), "bottom": lit(30), "left": lit(18), "right": lit(12)}}]
         p.lisere(f"f_{cible}", x, y + 10, 5, h - 20, c)
         p.texte(legende, x + 18, y + h - 34, l - 30, 24, taille=9, couleur_t=GRIS_DOUX)
+        if etat:
+            p.pastille(f"e_{cible}", etat, x + l - 106, y + 74)
         p.bouton(f"b_{cible}", x, y, l, h, cible, tuile=True)
+    p.legende_etats(560, 344, 704)
     return p
 
 
@@ -1281,12 +1391,12 @@ def page_synthese():
     p.segment_date("s_ref", 840, 108, 208, 86)
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 1056, 108, 208, 86, unique=True, defaut=0.3, groupe="seuil")
     y = 204
-    p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=26, couleur_v=ACCENT)
-    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=26)
-    p.carte("k_24h", "[Feux 24 h]", "Foyers en 24 h", 436, y, 198, 86, taille=26, couleur_v=ACCENT)
-    p.carte("k_7j", "[Feux 7 jours]", "Foyers en 7 jours", 646, y, 198, 86, taille=26)
-    p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=26, couleur_v=EAU)
-    p.carte("k_gain", "[Gain à J+1]", "Gain sur la climatologie", 1066, y, 198, 86, taille=26, couleur_v=VERT)
+    p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=22, etat="zones à mobiliser")
+    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="zone la plus exposée")
+    p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 436, y, 198, 86, taille=22, etat="détections (24 h)")
+    p.carte("k_7j", "[Détections (7 j)]", "Détections de feu (7 j)", 646, y, 198, 86, taille=22, etat="détections (7 j)")
+    p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=22, etat="satellites")
+    p.carte("k_gain", "[Gain à J+1]", "Gain sur la climatologie", 1066, y, 198, 86, taille=22, etat="gain à J+1")
     p.carte_sat("carte", 16, 300, 380, 336, "Carte du danger au jour de référence",
                 "Un point par zone · plus il est gros et foncé, plus le danger est fort", "haut",
                 "Zones.zone_code", taille="[Probabilité de feu (réf.)]", x_mes="[Longitude de la zone]", y_mes="[Latitude de la zone]",
@@ -1317,7 +1427,7 @@ def page_prevision():
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 16, 64, 210, 76, unique=True, defaut=0.3, groupe="seuil")
     p.segment_date("s_ref", 238, 64, 210, 76)
     p.carte("lecture", "[Lecture du seuil]", "Comment lire ce seuil", 460, 64, 612, 76, taille=10, retour=True)
-    p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Jours-zone à mobiliser", 1084, 64, 180, 76, taille=22, couleur_v=ACCENT)
+    p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Jours-zone à mobiliser", 1084, 64, 180, 76, taille=16, etat="jours-zone à mobiliser")
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
     p.tableau("grille", 16, 150, 1248, 272, "Probabilité de feu par zone et par jour",
@@ -1339,28 +1449,29 @@ def page_prevision():
 
 
 def page_temps_reel():
-    p = Page("temps_reel", "Surveillance en temps quasi réel", "Foyers détectés par les satellites sur les trente derniers jours · état de la collecte")
+    p = Page("temps_reel", "Surveillance en temps quasi réel", "Détections de feu par satellite sur les trente derniers jours · état de la collecte")
     p.bandeau()
     y = 108
-    p.carte("k_24h", "[Feux 24 h]", "Foyers en 24 h", 16, y, 170, 80, taille=26, couleur_v=ACCENT)
-    p.carte("k_7j", "[Feux 7 jours]", "Foyers en 7 jours", 198, y, 170, 80, taille=26)
-    p.carte("k_dern", "[Dernière détection]", "Dernière détection", 380, y, 250, 80, taille=16)
-    p.carte("k_sat", "[Satellites (texte)]", "Satellites en service", 642, y, 250, 80, taille=14, couleur_v=EAU, retour=True)
-    p.carte("k_pass", "[Dernier passage de la chaîne]", "Dernier passage", 904, y, 200, 80, taille=14)
-    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Intervalle max (h)", 1116, y, 148, 80, taille=20)
-    p.carte_sat("carte", 16, 198, 600, 506, "Position des foyers des trente derniers jours",
-                "Image satellite · un point par foyer · taille : puissance radiative", "haut",
+    p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 16, y, 186, 80, taille=18, etat="détections (24 h)")
+    p.carte("k_7j", "[Détections (7 j)]", "Détections de feu (7 j)", 212, y, 186, 80, taille=18, etat="détections (7 j)")
+    p.carte("k_dern", "[Dernière détection]", "Dernière détection", 408, y, 200, 80, taille=14)
+    p.carte("k_sat", "[Satellites (texte)]", "Satellites en service", 618, y, 226, 80, taille=14, etat="satellites", retour=True)
+    p.carte("k_pass", "[Dernier passage de la chaîne]", "Dernier passage", 854, y, 200, 80, taille=14, etat="mise à jour")
+    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Intervalle maximal (h)", 1064, y, 200, 80, taille=18, etat="intervalle de collecte")
+    p.carte_sat("carte", 16, 198, 600, 506, "Position des détections des trente derniers jours",
+                "Image satellite · un point par détection · taille : puissance radiative", "haut",
                 "Detections.detection_key", taille="[FRP (30 j)]", x_mes="[Longitude (30 j)]", y_mes="[Latitude (30 j)]",
                 bulle=-28, noms={"Detections.detection_key": "Détection", "[FRP (30 j)]": "Puissance (MW)"})
-    p.graphique("jours", "clusteredColumnChart", 628, 198, 636, 240, "Foyers par jour et par satellite",
-                "Dates.date_jour", ["[Feux (30 j)]"], serie="Detections.satellite",
-                noms={"Dates.date_jour": "Jour", "[Feux (30 j)]": "Foyers", "Detections.satellite": "Satellite"},
-                sous_titre="Deux satellites au moins survolent la zone chaque jour", empile=True)
+    p.graphique("jours", "clusteredColumnChart", 628, 198, 636, 240, "Détections de feu par jour et par satellite",
+                "Dates.date_jour", ["[Détections (30 j)]"], serie="Detections.satellite",
+                noms={"Dates.date_jour": "Jour", "[Détections (30 j)]": "Détections", "Detections.satellite": "Satellite"},
+                sous_titre="repères", empile=True)
+    p.visuels[-1]["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Repères (texte)]")}
     p.tableau("liste", 628, 448, 636, 256, "Dernières détections",
               ["Detections.observation_utc", "Zones.zone", "Detections.satellite", "Detections.frp_mw",
-               "Detections.confiance_niveau", "[Feux (30 j)]"],
+               "Detections.confiance_niveau", "[Détections (30 j)]"],
               noms={"Detections.observation_utc": "Observé le", "Zones.zone": "Zone", "Detections.satellite": "Satellite",
-                    "Detections.frp_mw": "MW", "Detections.confiance_niveau": "Confiance", "[Feux (30 j)]": "Nb"},
+                    "Detections.frp_mw": "MW", "Detections.confiance_niveau": "Confiance", "[Détections (30 j)]": "Nb"},
               tri=("Detections.observation_utc", "Descending"))
     return p
 
@@ -1369,19 +1480,19 @@ def page_activite():
     p = Page("activite", "Activité des feux", "Détections retenues depuis 2024 · volume, saison, zones et satellites")
     p.segment("s_annee", "Dates.annee", "Année", 16, 64, 130, 76)
     p.segment("s_zone", "Zones.zone", "Zone", 154, 64, 190, 76)
-    p.segment("s_sat", "Detections.satellite", "Satellite", 352, 64, 162, 76)
+    p.segment("s_sat", "Detections.satellite", "Satellite", 352, 64, 150, 76)
     y = 64
-    p.carte("k_feux", "[Feux détectés]", "Foyers détectés", 524, y, 140, 76, taille=18, couleur_v=ACCENT)
-    p.carte("k_jz", "[Jours-zone avec feu (détections)]", "Jours avec feu", 674, y, 140, 76, taille=18)
-    p.carte("k_frp", "[Puissance radiative totale (MW)]", "Puissance (MW)", 824, y, 140, 76, taille=18)
-    p.carte("k_conf", "[Part confiance élevée]", "Confiance haute", 974, y, 140, 76, taille=18)
-    p.carte("k_nuit", "[Part détections nuit]", "De nuit", 1124, y, 140, 76, taille=18)
-    p.carte_sat("carte", 16, 150, 640, 554, "Localisation des foyers",
-                "Image satellite · un point par foyer · les sélecteurs Année, Zone et Satellite filtrent la carte", "haut",
+    p.carte("k_feux", "[Détections de feu]", "Détections de feu", 512, y, 164, 76, taille=18)
+    p.carte("k_jours", "[Jours avec feu]", "Jours avec feu", 686, y, 132, 76, taille=18)
+    p.carte("k_frp", "[Puissance radiative totale (MW)]", "Puissance (MW)", 828, y, 136, 76, taille=18)
+    p.carte("k_conf", "[Part confiance élevée]", "Confiance haute", 974, y, 144, 76, taille=18)
+    p.carte("k_nuit", "[Part détections nuit]", "De nuit", 1128, y, 136, 76, taille=18)
+    p.carte_sat("carte", 16, 150, 640, 554, "Localisation des détections",
+                "Image satellite · un point par détection · les sélecteurs Année, Zone et Satellite filtrent la carte", "haut",
                 "Detections.detection_key", x_mes="[Longitude (point)]", y_mes="[Latitude (point)]", bulle=-30,
                 noms={"Detections.detection_key": "Détection"})
-    p.graphique("mois", "clusteredColumnChart", 668, 150, 596, 180, "Foyers détectés par mois",
-                "Dates.nom_mois", ["[Feux détectés]"], serie="Dates.annee",
+    p.graphique("mois", "clusteredColumnChart", 668, 150, 596, 180, "Détections de feu par mois",
+                "Dates.nom_mois", ["[Détections de feu]"], serie="Dates.annee",
                 noms={"Dates.nom_mois": "Mois", "Dates.annee": "Année"},
                 sous_titre="La saison des feux va de juin à octobre, avec un maximum en juillet et août",
                 objets={"labels": [{"properties": {"show": lit(False)}}]})
@@ -1389,15 +1500,15 @@ def page_activite():
                                               "showAxisTitle": lit(False), "maxMarginFactor": lit(45)}}]}
     sans_axe = {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}}]}
     p.graphique("zones", "clusteredBarChart", 668, 340, 292, 190, "Par zone", "Zones.zone_code",
-                ["[Feux détectés]"], tri=("[Feux détectés]", "Descending"), noms={"Zones.zone_code": "Zone"}, objets=sans_axe)
+                ["[Détections de feu]"], tri=("[Détections de feu]", "Descending"), noms={"Zones.zone_code": "Zone"}, objets=sans_axe)
     p.graphique("sat", "clusteredBarChart", 972, 340, 292, 190, "Jours-zone avec feu par satellite",
                 "Detections.satellite", ["[Jours-zone avec feu (détections)]"],
                 noms={"Detections.satellite": "Satellite", "[Jours-zone avec feu (détections)]": "Jours-zone"},
-                objets=dict(marge, **sans_axe))
+                sous_titre="Jour-zone : un jour compté dans une zone", objets=dict(marge, **sans_axe))
     p.graphique("type", "clusteredBarChart", 668, 540, 596, 164, "Par niveau de confiance et moment de la journée",
-                "Detections.confiance_niveau", ["[Feux détectés]"], serie="Detections.moment",
+                "Detections.confiance_niveau", ["[Détections de feu]"], serie="Detections.moment",
                 noms={"Detections.confiance_niveau": "Confiance", "Detections.moment": "Moment"},
-                tri=("[Feux détectés]", "Descending"), empile=True,
+                tri=("[Détections de feu]", "Descending"), empile=True,
                 objets=dict(sans_axe, legend=[{"properties": {"show": lit(True), "position": lit("Right"), "fontSize": lit(9)}}],
                             labels=[{"properties": {"show": lit(True), "fontSize": lit(8), "labelDisplayUnits": lit(1)}}]))
     return p
@@ -1407,11 +1518,11 @@ def page_fiabilite():
     p = Page("fiabilite", "Fiabilité de l'indice", "L'indice se vérifie lui-même : chaque prévision archivée est confrontée à ce que les satellites ont vu")
     y = 64
     p.carte("k_n", "[Prévisions vérifiées]", "Prévisions vérifiées", 16, y, 180, 80, taille=24)
-    p.carte("k_auc", "[AUC à J+1]", "AUC à J+1", 208, y, 150, 80, taille=24, couleur_v=ACCENT)
-    p.carte("k_gain1", "[Gain à J+1]", "Gain à J+1", 370, y, 160, 80, taille=24, couleur_v=VERT)
-    p.carte("k_gain7", "[Gain à J+7]", "Gain à J+7", 542, y, 160, 80, taille=24, couleur_v=VERT)
+    p.carte("k_auc", "[AUC à J+1]", "AUC à J+1", 208, y, 150, 80, taille=18, etat="AUC")
+    p.carte("k_gain1", "[Gain à J+1]", "Gain à J+1", 370, y, 160, 80, taille=18, etat="gain à J+1")
+    p.carte("k_gain7", "[Gain à J+7]", "Gain à J+7", 542, y, 160, 80, taille=18, etat="gain à J+7")
     p.carte("k_biais", "[Biais à J+1]", "Biais à J+1", 714, y, 160, 80, taille=24)
-    p.carte("k_gf", "[Garde-fou (verdict)]", "Verdict du garde-fou", 886, y, 378, 80, taille=13, couleur_v=VERT, fond="#EEF3EE")
+    p.carte("k_gf", "[Garde-fou (verdict)]", "Verdict du garde-fou", 886, y, 378, 80, taille=13, etat="garde-fou")
     p.graphique("brier", "clusteredColumnChart", 16, 154, 620, 220, "Erreur de prévision selon l'échéance (score de Brier, plus bas = meilleur)",
                 "FiabiliteEcheance.echeance", ["[Brier de l'indice]", "[Brier de la climatologie]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[Brier de l'indice]": "Indice FireWatch",
@@ -1439,7 +1550,7 @@ def page_fiabilite():
                     "GardeFou.z_biais": "Écart réduit", "GardeFou.etat": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
               sous_titre="Fenêtre de 180 jours · correction appliquée seulement si l'écart réduit dépasse 3")
-    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite : aucun ne voit tous les jours de feu",
+    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite : aucun ne voit tous les jours-zone avec feu",
               ["Satellites.satellite", "Satellites.etat", "Satellites.nb_retenues", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
               noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État", "Satellites.nb_retenues": "Détections retenues",
                     "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"})
@@ -1449,8 +1560,7 @@ def page_fiabilite():
 def page_scenarios():
     p = Page("scenarios", "Scénarios de propagation", "Surface brûlée simulée selon cinq scénarios météo · départs de feu réels")
     p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 64, 300, 76, unique=True, defaut=DEPART_DEFAUT)
-    p.carte("k_pire", "[Scénario le plus défavorable]", "Scénario le plus défavorable", 328, 64, 400, 76, taille=14,
-            couleur_v=ACCENT, retour=True)
+    p.carte("k_pire", "[Scénario le plus défavorable]", "Scénario le plus défavorable", 328, 64, 400, 76, taille=14, retour=True)
     p.carte("k_ecart", "[Écart entre scénarios]", "Écart entre scénarios", 740, 64, 220, 76, taille=18)
     p.carte("k_dist", "[Distance max (km)]", "Portée du front (km)", 972, 64, 292, 76, taille=18)
     p.graphique("courbe", "lineChart", 16, 150, 760, 236, "Surface brûlée simulée jour après jour",
@@ -1498,7 +1608,7 @@ def page_simulateur():
                 "large", "Front.point_id", serie="Front.contour", x_mes="[Sim point longitude]", y_mes="[Sim point latitude]",
                 legende=True, bulle=-24, noms={"Front.point_id": "Point", "Front.contour": "Délai"},
                 objets={"dataPoint": couleurs_contours()})
-    p.carte("k_vit", "[Sim vitesse du front (km/h)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20, couleur_v=ACCENT)
+    p.carte("k_vit", "[Sim vitesse du front (km/h)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20)
     p.carte("k_dist", "[Sim distance en 6 h (km)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
     p.carte("k_surf", "[Sim surface en 6 h (ha)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
     axe = {"show": lit(False), "showAxisTitle": lit(False), "gridlineShow": lit(False)}
@@ -1539,12 +1649,12 @@ def page_qualite():
     p = Page("qualite", "Qualité des données et chaîne de collecte", "Fraîcheur, continuité, rejets et contrôles croisés de la chaîne Talend")
     p.bandeau()
     y = 108
-    p.carte("k_maj", "[Dernière mise à jour]", "Dernière mise à jour", 16, y, 200, 80, taille=14)
+    p.carte("k_maj", "[Dernière mise à jour]", "Dernière mise à jour", 16, y, 200, 80, taille=14, etat="mise à jour")
     p.carte("k_pass", "[Passages sur 7 jours]", "Passages en 7 jours", 228, y, 200, 80, taille=22)
-    p.carte("k_echec", "[Lots en échec]", "Lots en échec", 440, y, 200, 80, taille=22)
+    p.carte("k_echec", "[Lots en échec]", "Lots en échec", 440, y, 200, 80, taille=18, etat="lots en échec")
     p.carte("k_rejet", "[Taux de rejet]", "Taux de rejet", 652, y, 200, 80, taille=22)
     p.carte("k_part", "[Part retenue]", "Détections retenues", 864, y, 200, 80, taille=22)
-    p.carte("k_ctrl", "[Contrôles non conformes]", "Contrôles en écart", 1076, y, 188, 80, taille=22)
+    p.carte("k_ctrl", "[Contrôles non conformes]", "Contrôles en écart", 1076, y, 188, 80, taille=18, etat="contrôles")
     p.graphique("continuite", "clusteredColumnChart", 16, 198, 620, 200, "Continuité de la collecte : passages réussis par jour",
                 "Continuite.jour", ["[Passages]"], noms={"Continuite.jour": "Jour", "[Passages]": "Passages"},
                 sous_titre="Un passage par heure est planifié sur GitHub Actions")
@@ -1569,9 +1679,9 @@ def page_qualite():
 THEME = {
     "name": "FireWatch",
     "dataColors": ["#B4441B", "#3B7E8C", "#1F3A5F", "#6B8E23", "#8E5EA2", "#C9A26B",
-                   "#5A6B7B", "#99301F", "#2E7D5B", "#A9B8A0"],
+                   "#5A6B7B", "#A62B1F", "#2E7D5B", "#A9B8A0"],
     "foreground": TEXTE, "background": "#FFFFFF", "tableAccent": ACCENT,
-    "good": "#2E7D5B", "neutral": "#B98A2E", "bad": "#99301F",
+    "good": "#2E7D5B", "neutral": "#9A6700", "bad": "#A62B1F",
     "maximum": "#6B1A12", "center": "#D46F33", "minimum": "#F3D9C4",
     "textClasses": {
         "title": {"fontFace": "Segoe UI Semibold", "fontSize": 11, "color": TEXTE},

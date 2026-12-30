@@ -41,8 +41,8 @@ Ce qui le distingue : **chaque prévision est archivée, puis confrontée à ce 
 |---|---|
 | AUC de l'indice | **0,889** (climatologie par zone et par mois : 0,859 ; FWI calibré : 0,838) |
 | Erreur de Brier en moins que la climatologie | **15,8 %** le jour même, encore **10,8 %** à J+7 |
-| Jours de feu couverts en surveillant le tiers le plus dangereux | 74,7 % (climatologie : 68,3 %) |
-| Jours de feu qu'un seul satellite aurait manqués | 42,8 % |
+| Jours-zone avec feu couverts en surveillant le tiers le plus dangereux | 74,7 % (climatologie : 68,3 %) |
+| Jours-zone avec feu qu'un seul satellite aurait manqués | 42,8 % |
 
 Étude complète et reproductible : `recherche/etude_idf.py`, résultats dans `recherche/resultats_etude.json` et `data/verification/`.
 Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/ARGUMENTAIRE.md).

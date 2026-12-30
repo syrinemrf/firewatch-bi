@@ -318,7 +318,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Position des foyers des trente derniers jours'"
+                  "Value": "'Position des détections des trente derniers jours'"
                 }
               }
             },
@@ -370,7 +370,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Image satellite · un point par foyer · taille : puissance radiative'"
+                  "Value": "'Image satellite · un point par détection · taille : puissance radiative'"
                 }
               }
             },

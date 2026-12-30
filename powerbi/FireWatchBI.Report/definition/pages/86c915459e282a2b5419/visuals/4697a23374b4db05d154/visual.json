@@ -98,11 +98,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux (30 j)"
+                  "Property": "Détections (30 j)"
                 }
               },
-              "queryRef": "Mesures.Feux (30 j)",
-              "nativeQueryRef": "Feux (30 j)",
+              "queryRef": "Mesures.Détections (30 j)",
+              "nativeQueryRef": "Détections (30 j)",
               "displayName": "Nb"
             }
           ]

@@ -43,11 +43,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux détectés"
+                  "Property": "Détections de feu"
                 }
               },
-              "queryRef": "Mesures.Feux détectés",
-              "nativeQueryRef": "Feux détectés"
+              "queryRef": "Mesures.Détections de feu",
+              "nativeQueryRef": "Détections de feu"
             }
           ]
         },
@@ -81,7 +81,7 @@
                     "Entity": "Mesures"
                   }
                 },
-                "Property": "Feux détectés"
+                "Property": "Détections de feu"
               }
             },
             "direction": "Descending"

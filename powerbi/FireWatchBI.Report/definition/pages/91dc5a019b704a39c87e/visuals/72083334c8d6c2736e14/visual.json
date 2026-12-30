@@ -5,8 +5,8 @@
     "x": 32,
     "y": 128,
     "z": 14000,
-    "height": 50,
-    "width": 760,
+    "height": 56,
+    "width": 800,
     "tabOrder": 14000
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Détections de trois satellites VIIRS (NASA FIRMS), météo Open-Meteo et indice de danger vérifié chaque jour. Choisir une page ci-dessous ou dans la barre du haut.",
+                    "value": "Détections de trois satellites VIIRS (NASA FIRMS), météo Open-Meteo et indice de danger vérifié chaque jour. Une détection est un point chaud vu par satellite (carré d'environ 375 m) : un même incendie peut en produire plusieurs.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#FFFFFFE6"

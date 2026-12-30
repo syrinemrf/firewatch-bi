@@ -4,10 +4,10 @@
   "position": {
     "x": 646,
     "y": 546,
-    "z": 43000,
+    "z": 47000,
     "height": 150,
     "width": 303,
-    "tabOrder": 43000
+    "tabOrder": 47000
   },
   "visual": {
     "visualType": "card",
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "22D"
                 }
               }
             },
@@ -49,7 +49,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#3B7E8C'"
+                      "Value": "'#2B2B2B'"
                     }
                   }
                 }

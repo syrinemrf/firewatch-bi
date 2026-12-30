@@ -43,11 +43,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux détectés"
+                  "Property": "Détections de feu"
                 }
               },
-              "queryRef": "Mesures.Feux détectés",
-              "nativeQueryRef": "Feux détectés"
+              "queryRef": "Mesures.Détections de feu",
+              "nativeQueryRef": "Détections de feu"
             }
           ]
         },
@@ -247,7 +247,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Foyers détectés par mois'"
+                  "Value": "'Détections de feu par mois'"
                 }
               }
             },

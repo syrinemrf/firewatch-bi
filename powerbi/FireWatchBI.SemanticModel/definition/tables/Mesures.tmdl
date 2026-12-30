@@ -159,10 +159,10 @@ table Mesures
 		lineageTag: efd57fe2-b2dc-546d-b1fb-4ecab652024e
 
 	/// Détections satellite retenues (VIIRS).
-	measure 'Feux détectés' = COUNTROWS(Detections)
+	measure 'Détections de feu' = COUNTROWS(Detections)
 		formatString: #,0
 		displayFolder: 2. Feux
-		lineageTag: bcc41210-4573-5913-be32-9b31b51c0ff2
+		lineageTag: 765326bd-6770-553d-9484-27271df04f27
 
 	/// Somme de la FRP des détections.
 	measure 'Puissance radiative totale (MW)' = SUM(Detections[frp_mw])
@@ -192,22 +192,22 @@ table Mesures
 		lineageTag: 9f79620c-1f38-512d-b64a-679f5b570ea6
 
 	/// Détections des dernières 24 heures (ou du jour rejoué).
-	measure 'Feux 24 h' = ```
+	measure 'Détections (24 h)' = ```
 			VAR n = [Instant de référence]
 			RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0
 			```
 		formatString: 0
 		displayFolder: 2. Feux
-		lineageTag: 346bb165-8994-5d12-84b9-052046a32002
+		lineageTag: c4bd8224-4f6c-5454-af26-bf63cf0001dc
 
 	/// Détections des 7 derniers jours (ou des 7 jours finissant le jour rejoué).
-	measure 'Feux 7 jours' = ```
+	measure 'Détections (7 j)' = ```
 			VAR n = [Instant de référence]
 			RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 7, Detections[observation_utc] < n) + 0
 			```
 		formatString: 0
 		displayFolder: 2. Feux
-		lineageTag: d2afd701-f1be-55b5-99ca-91ef9027fbf6
+		lineageTag: 72850989-e4b4-5cc9-8ebd-447a3ee02a88
 
 	/// Heure (Tunis) de la détection la plus récente.
 	measure 'Dernière détection' = CALCULATE(MAX(Detections[observation_utc]), REMOVEFILTERS(Dates))
@@ -216,25 +216,25 @@ table Mesures
 		lineageTag: de9eb9f4-fa71-57b9-9ad2-62b78f493ea4
 
 	/// Détections de l'année en cours jusqu'à aujourd'hui.
-	measure 'Feux depuis le 1er janvier' = ```
+	measure 'Détections depuis le 1er janvier' = ```
 			VAR d = [Aujourd'hui (Tunis)]
-			RETURN CALCULATE([Feux détectés], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
+			RETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
 			```
 		formatString: #,0
 		displayFolder: 2. Feux
-		lineageTag: 04089203-f1a8-5a6d-b500-a63a43d92208
+		lineageTag: 53c68725-1b8a-5255-a33a-402618bc2ad9
 
 	/// Détections de l'année précédente, du 1er janvier à la même date.
-	measure 'Feux même période N-1' = ```
+	measure 'Détections même période N-1' = ```
 			VAR d = EDATE([Aujourd'hui (Tunis)], -12)
-			RETURN CALCULATE([Feux détectés], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
+			RETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
 			```
 		formatString: #,0
 		displayFolder: 2. Feux
-		lineageTag: 4fc29e0a-b379-5821-a1dc-920bad1960c9
+		lineageTag: 2756e781-4469-5cde-8b1a-09c342480c36
 
 	/// Écart relatif avec la même période de l'année précédente.
-	measure 'Évolution vs N-1' = DIVIDE([Feux depuis le 1er janvier] - [Feux même période N-1], [Feux même période N-1])
+	measure 'Évolution vs N-1' = DIVIDE([Détections depuis le 1er janvier] - [Détections même période N-1], [Détections même période N-1])
 		formatString: +0%;-0%;0%
 		displayFolder: 2. Feux
 		lineageTag: 91e93088-0e67-5cc7-be06-0857ae0a8343
@@ -244,7 +244,7 @@ table Mesures
 			VAR a = YEAR([Aujourd'hui (Tunis)]) - 1
 			VAR e = [Évolution vs N-1]
 			RETURN IF(ISBLANK(e), "Pas de comparaison possible avec " & a,
-			    FORMAT(e, "+0%;-0%;0%") & " par rapport à " & a & " (" & FORMAT([Feux même période N-1], "#,0") & " à la même date)")
+			    FORMAT(e, "+0%;-0%;0%") & " par rapport à " & a & " (" & FORMAT([Détections même période N-1], "#,0") & " à la même date)")
 			```
 		displayFolder: 2. Feux
 		lineageTag: 82851a90-5dc3-50bd-a43e-b76b3d90fcc3
@@ -268,7 +268,7 @@ table Mesures
 		lineageTag: 5fb925c9-4cfc-5ce9-9fc4-49f1ff41e3b6
 
 	/// Couleur du bandeau d'état.
-	measure 'Couleur état des données' = SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#B98A2E", "#99301F")
+	measure 'Couleur état des données' = SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#9A6700", "#A62B1F")
 		displayFolder: 3. Décision
 		lineageTag: 73d169a8-87de-5503-ae5e-831af1bd6994
 
@@ -327,8 +327,8 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
 
-	/// Brique si mobilisation recommandée, vert sinon.
-	measure 'Couleur décision' = IF([Zones à mobiliser] > 0, "#99301F", "#2E7D5B")
+	/// Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées.
+	measure 'Couleur décision' = [Couleur zones à mobiliser]
 		displayFolder: 3. Décision
 		lineageTag: 54999a51-f4ea-5ef1-a573-63a110b96310
 
@@ -364,7 +364,7 @@ table Mesures
 		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
 
 	/// Fond de la cellule du plan.
-	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#99301F", "#EEF3EE")
+	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")
 		displayFolder: 3. Décision
 		lineageTag: 5b5d729a-ced4-5399-a717-e005ca5ad6b9
 
@@ -484,6 +484,12 @@ table Mesures
 		displayFolder: 7. Collecte
 		lineageTag: 6dea26cd-e89b-5e09-afb2-b840a8bba616
 
+	/// Jours du calendrier avec au moins une détection, toutes zones confondues (un jour compte une seule fois).
+	measure 'Jours avec feu' = DISTINCTCOUNT(Detections[date_jour]) + 0
+		formatString: #,0
+		displayFolder: 2. Feux
+		lineageTag: 3938f78c-c980-544e-88ea-88fa603a0ced
+
 	/// Nombre de couples jour x zone ayant au moins une détection retenue.
 	measure 'Jours-zone avec feu (détections)' = COUNTROWS(SUMMARIZE(Detections, Detections[date_jour], Detections[zone_code])) + 0
 		formatString: #,0
@@ -503,25 +509,25 @@ table Mesures
 		lineageTag: a3d72623-a208-5d4d-8d11-df079b26f488
 
 	/// Détections des trente derniers jours.
-	measure 'Feux (30 j)' = ```
+	measure 'Détections (30 j)' = ```
 			VAR n = [Maintenant (Tunis)]
 			RETURN CALCULATE(COUNTROWS(Detections), Detections[observation_utc] >= n - 30)
 			```
 		formatString: #,0
 		displayFolder: 7. Collecte
-		lineageTag: 25a1c4b9-ffd4-57c4-a9bb-019a5d73e551
+		lineageTag: 4f958467-880b-5523-9750-f76f0d1237ea
 
-	measure 'Longitude (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[longitude]))
+	measure 'Longitude (30 j)' = IF(NOT ISBLANK([Détections (30 j)]), AVERAGE(Detections[longitude]))
 		formatString: 0.000
 		displayFolder: 7. Collecte
 		lineageTag: 2e229722-7646-5f10-9cb1-7588d3519d58
 
-	measure 'Latitude (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), AVERAGE(Detections[latitude]))
+	measure 'Latitude (30 j)' = IF(NOT ISBLANK([Détections (30 j)]), AVERAGE(Detections[latitude]))
 		formatString: 0.000
 		displayFolder: 7. Collecte
 		lineageTag: 3ee7e7ab-2fbe-51fa-bfd5-4a4631c8c77e
 
-	measure 'FRP (30 j)' = IF(NOT ISBLANK([Feux (30 j)]), SUM(Detections[frp_mw]))
+	measure 'FRP (30 j)' = IF(NOT ISBLANK([Détections (30 j)]), SUM(Detections[frp_mw]))
 		formatString: #,0.0
 		displayFolder: 7. Collecte
 		lineageTag: 18764c18-8545-57fa-9b16-a19433412fdb
@@ -683,7 +689,7 @@ table Mesures
 		displayFolder: 2. Feux
 		lineageTag: 59ad23df-5f28-5057-8844-abc63b892876
 
-	/// Part des feux détectés de nuit.
+	/// Part des détections faites de nuit.
 	measure 'Part détections nuit' = DIVIDE(CALCULATE(COUNTROWS(Detections), Detections[jour_nuit] = "N"), COUNTROWS(Detections))
 		formatString: 0%
 		displayFolder: 2. Feux
@@ -1110,6 +1116,290 @@ table Mesures
 	measure 'Couleur carte (réf.)' = SWITCH([Classe de danger (réf.)], "très faible", "#FFF4D6", "faible", "#FFD98A", "modéré", "#F9A03F", "élevé", "#D9541E", "très élevé", "#8E1F0F", "#FFFFFF")
 		displayFolder: 1. Danger
 		lineageTag: 92b606d7-cd50-54fc-87f0-6284b925163e
+
+	/// Vrai si la dernière collecte a plus de 24 h : un faible nombre de détections ne prouve alors rien.
+	measure 'Collecte trop ancienne' = ```
+			VAR h = [Heures depuis la mise à jour]
+			RETURN ISBLANK([Jour rejoué]) && (ISBLANK(h) || h > 24)
+			```
+		displayFolder: 9. Code couleur
+		lineageTag: 7c0e1ae7-79bd-5524-a816-c8579ec501b8
+
+	/// Vrai si les données sont trop anciennes pour décider.
+	measure 'Prévision périmée' = ISBLANK([Jour rejoué]) && [État des données] IN {"Périmées", "Inconnu"}
+		displayFolder: 9. Code couleur
+		lineageTag: 214cedf3-d076-5022-83b1-ee35d9ad3c1a
+
+	/// Médiane du nombre de détections par jour depuis 2024.
+	measure 'Repère habituel (24 h)' = ```
+			VAR fin = [Aujourd'hui (Tunis)] - 1
+			VAR historique = CALCULATETABLE(
+			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
+			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 1, Dates[date_jour] <= d) + 0),
+			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
+			RETURN MEDIANX(historique, [@n])
+			```
+		formatString: #,0
+		displayFolder: 9. Code couleur
+		lineageTag: 8ea17e49-0dad-5f94-b9ea-012c16fcc4af
+
+	/// Nombre de détections que 9 jours sur 10 ne dépassent pas depuis 2024.
+	measure 'Repère élevé (24 h)' = ```
+			VAR fin = [Aujourd'hui (Tunis)] - 1
+			VAR historique = CALCULATETABLE(
+			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
+			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 1, Dates[date_jour] <= d) + 0),
+			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
+			RETURN PERCENTILEX.INC(historique, [@n], 0.9)
+			```
+		formatString: #,0
+		displayFolder: 9. Code couleur
+		lineageTag: 89418a2b-8c2b-554e-85d1-0a3702f99c72
+
+	/// Médiane du nombre de détections sur sept jours glissants depuis 2024.
+	measure 'Repère habituel (7 j)' = ```
+			VAR fin = [Aujourd'hui (Tunis)] - 1
+			VAR historique = CALCULATETABLE(
+			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
+			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 7, Dates[date_jour] <= d) + 0),
+			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
+			RETURN MEDIANX(historique, [@n])
+			```
+		formatString: #,0
+		displayFolder: 9. Code couleur
+		lineageTag: d80fe95c-d5f6-5037-a917-42c3a62db681
+
+	/// Nombre de détections sur sept jours que 9 semaines glissantes sur 10 ne dépassent pas.
+	measure 'Repère élevé (7 j)' = ```
+			VAR fin = [Aujourd'hui (Tunis)] - 1
+			VAR historique = CALCULATETABLE(
+			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
+			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 7, Dates[date_jour] <= d) + 0),
+			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
+			RETURN PERCENTILEX.INC(historique, [@n], 0.9)
+			```
+		formatString: #,0
+		displayFolder: 9. Code couleur
+		lineageTag: 5b61d0c4-35bf-5c49-99e3-87576590e5b4
+
+	/// Rappel des repères qui fixent la couleur du nombre de détections.
+	measure 'Repères (texte)' = "Repères depuis 2024, pour 24 h : " & FORMAT([Repère habituel (24 h)], "0") & " en temps habituel, très élevé au-delà de " & FORMAT([Repère élevé (24 h)], "0") & " (dépassé 1 jour sur 10)"
+		displayFolder: 9. Code couleur
+		lineageTag: d27e4785-9ad6-5ecb-83a8-50387d43d3a7
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à la médiane des jours depuis 2024, ambre jusqu'au 9e décile, rouge au-delà. Gris si la dernière collecte date de plus de 24 h.
+	measure 'Niveau détections (24 h)' = ```
+			VAR n = [Détections (24 h)]
+			RETURN SWITCH(TRUE(), n > [Repère élevé (24 h)], 3, [Collecte trop ancienne], 0, n > [Repère habituel (24 h)], 2, 1)
+			```
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 30df1fcc-8345-568d-a7a0-0a11464f5a02
+
+	/// Vert jusqu'à la médiane des jours depuis 2024, ambre jusqu'au 9e décile, rouge au-delà. Gris si la dernière collecte date de plus de 24 h.
+	measure 'Couleur détections (24 h)' = SWITCH([Niveau détections (24 h)], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 41babda5-eba4-5686-b367-69fa37d07a22
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État détections (24 h)' = SWITCH([Niveau détections (24 h)], 0, "Non vérifiable", 1, "Habituel", 2, "À surveiller", 3, "Très élevé")
+		displayFolder: 9. Code couleur
+		lineageTag: 1efc1fbb-bd47-5997-86d3-0985f4dde47d
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Même règle que sur 24 h, appliquée aux semaines glissantes depuis 2024.
+	measure 'Niveau détections (7 j)' = ```
+			VAR n = [Détections (7 j)]
+			RETURN SWITCH(TRUE(), n > [Repère élevé (7 j)], 3, [Collecte trop ancienne], 0, n > [Repère habituel (7 j)], 2, 1)
+			```
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: fb01e1f2-6802-5855-a60a-d873fd750413
+
+	/// Même règle que sur 24 h, appliquée aux semaines glissantes depuis 2024.
+	measure 'Couleur détections (7 j)' = SWITCH([Niveau détections (7 j)], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: d5cb9513-b4b0-54e0-8a88-21255b9b82e7
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État détections (7 j)' = SWITCH([Niveau détections (7 j)], 0, "Non vérifiable", 1, "Habituel", 2, "À surveiller", 3, "Très élevé")
+		displayFolder: 9. Code couleur
+		lineageTag: 67c46174-50bb-5c02-8327-8d3cff6c90bb
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Rouge dès qu'une zone atteint le seuil d'alerte, vert sinon.
+	measure 'Niveau zones à mobiliser' = IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, 1))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 98b7e051-084e-5e60-8421-3f8f378fe826
+
+	/// Rouge dès qu'une zone atteint le seuil d'alerte, vert sinon.
+	measure 'Couleur zones à mobiliser' = SWITCH([Niveau zones à mobiliser], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 71a3d2f9-dca3-549e-9509-44c8a7dc2a23
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État zones à mobiliser' = SWITCH([Niveau zones à mobiliser], 0, "Non vérifiable", 1, "Veille", 2, "Veille", 3, "Mobiliser")
+		displayFolder: 9. Code couleur
+		lineageTag: a3947ab5-ea17-5b25-a1ed-32f5872c4c87
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Rouge si une zone atteint le seuil le jour de référence, ambre si le seuil n'est atteint que dans les jours suivants, vert sinon.
+	measure 'Niveau jours-zone à mobiliser' = IF([Prévision périmée], 0, IF([Zones à mobiliser] > 0, 3, IF([Jours-zone à mobiliser (7 j)] > 0, 2, 1)))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 477b0057-76bd-548b-9b59-95ecab07cc8e
+
+	/// Rouge si une zone atteint le seuil le jour de référence, ambre si le seuil n'est atteint que dans les jours suivants, vert sinon.
+	measure 'Couleur jours-zone à mobiliser' = SWITCH([Niveau jours-zone à mobiliser], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 8f6348bb-24d6-586a-9051-c85a5428747c
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État jours-zone à mobiliser' = SWITCH([Niveau jours-zone à mobiliser], 0, "Non vérifiable", 1, "Veille", 2, "À préparer", 3, "Mobiliser")
+		displayFolder: 9. Code couleur
+		lineageTag: ab2c4b8f-7645-570c-a06e-2c87b6c4a420
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert avec deux satellites ou plus, ambre avec un seul, rouge sans aucun.
+	measure 'Niveau satellites' = SWITCH(TRUE(), COUNTROWS(ALL(Satellites)) = 0, 0, [Satellites actifs] >= 2, 1, [Satellites actifs] = 1, 2, 3)
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 36bc0b92-1a78-55a1-85dc-6281e3587a44
+
+	/// Vert avec deux satellites ou plus, ambre avec un seul, rouge sans aucun.
+	measure 'Couleur satellites' = SWITCH([Niveau satellites], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: c57f77e8-5cc8-5709-98f1-e810e39fff51
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État satellites' = SWITCH([Niveau satellites], 0, "Inconnu", 1, "Couverture normale", 2, "Couverture réduite", 3, "Aucun satellite")
+		displayFolder: 9. Code couleur
+		lineageTag: b48bdf7c-0de9-5405-8820-c2f5fad9f111
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert si l'indice bat la climatologie, rouge sinon.
+	measure 'Niveau gain à J+1' = IF(ISBLANK([Gain à J+1]), 0, IF([Gain à J+1] > 0, 1, 3))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 01423562-c4a4-5bb8-9867-577f8fa7740e
+
+	/// Vert si l'indice bat la climatologie, rouge sinon.
+	measure 'Couleur gain à J+1' = SWITCH([Niveau gain à J+1], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 80eca22c-0eed-5c23-9938-2a2d2198560c
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État gain à J+1' = SWITCH([Niveau gain à J+1], 0, "Inconnu", 1, "Indice utile", 3, "Aucun gain")
+		displayFolder: 9. Code couleur
+		lineageTag: 3c6f845b-26f8-5e6e-883b-50ea333037c7
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert si l'indice bat la climatologie, rouge sinon.
+	measure 'Niveau gain à J+7' = IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: f9bf0727-82fa-5499-a20a-cf3ff9aae7f3
+
+	/// Vert si l'indice bat la climatologie, rouge sinon.
+	measure 'Couleur gain à J+7' = SWITCH([Niveau gain à J+7], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: fb3a3fea-2289-5469-93ca-0cf6a14d2131
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État gain à J+7' = SWITCH([Niveau gain à J+7], 0, "Inconnu", 1, "Indice utile", 3, "Aucun gain")
+		displayFolder: 9. Code couleur
+		lineageTag: 7796cbf3-e4a8-5c48-8e48-40af53e8d456
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous.
+	measure 'Niveau AUC' = SWITCH(TRUE(), ISBLANK([AUC à J+1]), 0, [AUC à J+1] >= 0.8, 1, [AUC à J+1] >= 0.7, 2, 3)
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 855517af-8c62-5e67-a64e-0282fb15d659
+
+	/// Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous.
+	measure 'Couleur AUC' = SWITCH([Niveau AUC], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: b468a9df-7995-528c-8de5-892e5dcfcd94
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État AUC' = SWITCH([Niveau AUC], 0, "Inconnu", 1, "Très bon", 2, "Acceptable", 3, "Faible")
+		displayFolder: 9. Code couleur
+		lineageTag: fc947dd9-5368-5dab-8b4f-4313ca49a9d4
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant.
+	measure 'Niveau garde-fou' = SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = "indice fiable", 1, 2)
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: c49447a3-f335-5b6a-965d-d59a146a6632
+
+	/// Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant.
+	measure 'Couleur garde-fou' = SWITCH([Niveau garde-fou], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: ee39060b-a031-55d0-b215-3e60df4452b7
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État garde-fou' = SWITCH([Niveau garde-fou], 0, "Non calculé", 1, "Fiable", 2, "Recalibrage")
+		displayFolder: 9. Code couleur
+		lineageTag: 258cdb72-6eba-5bab-ab99-3ef62b01d818
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Reprend l'état des données du bandeau.
+	measure 'Niveau mise à jour' = SWITCH([État des données], "À jour", 1, "En retard", 2, "Périmées", 3, 0)
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: 88d869c1-17c8-5723-bc9d-0c00039196ce
+
+	/// Reprend l'état des données du bandeau.
+	measure 'Couleur mise à jour' = SWITCH([Niveau mise à jour], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 1f8aab34-c00e-5963-9e96-72c18b292617
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État mise à jour' = SWITCH([Niveau mise à jour], 0, "Inconnu", 1, "À jour", 2, "En retard", 3, "Périmées")
+		displayFolder: 9. Code couleur
+		lineageTag: 704a7e52-b700-52e7-8c73-774eb18e37b0
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
+	measure 'Niveau intervalle de collecte' = SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: d8a92c6d-c421-5ada-ba33-c4933b15f159
+
+	/// Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
+	measure 'Couleur intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 9722a536-1bd4-5287-aad9-2b8ad3773657
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "Inconnu", 1, "Régulier", 2, "Espacé", 3, "Trop long")
+		displayFolder: 9. Code couleur
+		lineageTag: 82fa5b9b-923b-579b-b8a5-1bcb2be54094
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Rouge dès qu'un lot est en échec.
+	measure 'Niveau lots en échec' = IF(COUNTROWS(Fraicheur) = 0, 0, IF([Lots en échec] > 0, 3, 1))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: eccfc51c-fa14-5a3f-b8af-e4b3404a1f7f
+
+	/// Rouge dès qu'un lot est en échec.
+	measure 'Couleur lots en échec' = SWITCH([Niveau lots en échec], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 091aaf39-43e1-5823-ad20-4fa9cbd77284
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État lots en échec' = SWITCH([Niveau lots en échec], 0, "Inconnu", 1, "Aucun échec", 3, "À corriger")
+		displayFolder: 9. Code couleur
+		lineageTag: 3b1dc68e-61b4-5f68-be7f-2744755387f1
+
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Rouge dès qu'un contrôle croisé est en écart.
+	measure 'Niveau contrôles' = IF(COUNTROWS(ALL(Controles)) = 0, 0, IF([Contrôles non conformes] > 0, 3, 1))
+		formatString: 0
+		displayFolder: 9. Code couleur
+		lineageTag: c47e8163-98b8-51fe-8c24-43b7d52f8ffd
+
+	/// Rouge dès qu'un contrôle croisé est en écart.
+	measure 'Couleur contrôles' = SWITCH([Niveau contrôles], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
+		displayFolder: 9. Code couleur
+		lineageTag: 4eda670c-1379-5728-abab-d0bceb29844d
+
+	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
+	measure 'État contrôles' = SWITCH([Niveau contrôles], 0, "Inconnu", 1, "Conforme", 3, "À corriger")
+		displayFolder: 9. Code couleur
+		lineageTag: 5914fcf4-7c25-5dd1-a7a2-fda764a526a4
 
 	/// Longitude moyenne (une détection = un point).
 	measure 'Longitude (point)' = AVERAGE(Detections[longitude])

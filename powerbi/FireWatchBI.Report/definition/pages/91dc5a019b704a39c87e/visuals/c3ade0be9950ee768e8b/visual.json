@@ -4,10 +4,10 @@
   "position": {
     "x": 331,
     "y": 546,
-    "z": 42000,
+    "z": 46000,
     "height": 150,
     "width": 303,
-    "tabOrder": 42000
+    "tabOrder": 46000
   },
   "visual": {
     "visualType": "actionButton",
@@ -82,7 +82,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B4441B'"
+                      "Value": "'#3D4F60'"
                     }
                   }
                 }
@@ -107,7 +107,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B4441B'"
+                      "Value": "'#3D4F60'"
                     }
                   }
                 }
@@ -139,7 +139,7 @@
             "rectangleRoundedCurve": {
               "expr": {
                 "Literal": {
-                  "Value": "30D"
+                  "Value": "5D"
                 }
               }
             }

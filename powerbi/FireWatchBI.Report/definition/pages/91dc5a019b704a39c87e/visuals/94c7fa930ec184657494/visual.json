@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "f064b8219d1dcee9d84d",
+  "name": "94c7fa930ec184657494",
   "position": {
-    "x": 18,
-    "y": 522,
-    "z": 34000,
-    "height": 22,
-    "width": 200,
-    "tabOrder": 34000
+    "x": 979,
+    "y": 662,
+    "z": 54000,
+    "height": 24,
+    "width": 273,
+    "tabOrder": 54000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "ANALYSER",
+                    "value": "contrôles croisés en écart",
                     "textStyle": {
                       "fontSize": "9pt",
-                      "color": "#3B7E8C",
-                      "fontWeight": "bold"
+                      "color": "#6B6B6B"
                     }
                   }
                 ]

@@ -4,10 +4,10 @@
   "position": {
     "x": 331,
     "y": 378,
-    "z": 23000,
+    "z": 24000,
     "height": 130,
     "width": 5,
-    "tabOrder": 23000
+    "tabOrder": 24000
   },
   "visual": {
     "visualType": "textbox",
@@ -47,7 +47,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B4441B'"
+                      "Value": "'#3D4F60'"
                     }
                   }
                 }

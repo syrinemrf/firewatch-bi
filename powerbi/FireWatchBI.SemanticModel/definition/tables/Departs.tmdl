@@ -53,11 +53,11 @@ table Departs
 				    Lieux = Table.FromRecords(Table.TransformRows(Localites, each [type = "Localité", libelle = [nom], latitude = [latitude], longitude = [longitude]]),
 				        type table [type = text, libelle = text, latitude = number, longitude = number]),
 				    Recents = Table.FirstN(Table.Sort(Detections, {{"observation_utc", Order.Descending}}), 8),
-				    Foyers = Table.FromRecords(Table.TransformRows(Recents, each [type = "Foyer détecté",
-				        libelle = "Foyer du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
+				    Vues = Table.FromRecords(Table.TransformRows(Recents, each [type = "Détection récente",
+				        libelle = "Détection du " & DateTime.ToText([observation_utc], "dd/MM/yyyy HH:mm") & " · " & [zone_code],
 				        latitude = [latitude], longitude = [longitude]]),
 				        type table [type = text, libelle = text, latitude = number, longitude = number]),
-				    Union = Table.Distinct(Table.Combine({Foyers, Lieux}), {"libelle"}),
+				    Union = Table.Distinct(Table.Combine({Vues, Lieux}), {"libelle"}),
 				    Index = Table.AddIndexColumn(Union, "ordre", 1, 1, Int64.Type)
 				in
 				    Index

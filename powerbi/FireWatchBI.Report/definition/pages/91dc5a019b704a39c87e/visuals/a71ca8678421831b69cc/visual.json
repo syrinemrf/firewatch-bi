@@ -4,10 +4,10 @@
   "position": {
     "x": 646,
     "y": 368,
-    "z": 26000,
+    "z": 28000,
     "height": 150,
     "width": 303,
-    "tabOrder": 26000
+    "tabOrder": 28000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Feux 24 h"
+                  "Property": "Détections (24 h)"
                 }
               },
-              "queryRef": "Mesures.Feux 24 h",
-              "nativeQueryRef": "Feux 24 h"
+              "queryRef": "Mesures.Détections (24 h)",
+              "nativeQueryRef": "Détections (24 h)"
             }
           ]
         }
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "22D"
                 }
               }
             },
@@ -48,8 +48,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#B4441B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Couleur détections (24 h)"
                     }
                   }
                 }

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Foyers détectés par les satellites sur les trente derniers jours · état de la collecte",
+                    "value": "Détections de feu par satellite sur les trente derniers jours · état de la collecte",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#FFFFFFCC"
