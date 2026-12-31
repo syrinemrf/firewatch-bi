@@ -54,6 +54,11 @@ table Mesures
 		displayFolder: 0. Repères
 		lineageTag: 060cb44b-21bd-5130-b517-160e797c352d
 
+	/// Accueil : fond neutre quand les données sont à jour, couleur d'état seulement s'il y a un retard.
+	measure 'Couleur bandeau (accueil)' = IF(ISBLANK([Jour rejoué]) && [État des données] = "À jour", "#2B3440", [Couleur bandeau])
+		displayFolder: 0. Repères
+		lineageTag: f2bcedf2-204b-54fe-b48b-7212d4d26cb5
+
 	/// Probabilité de feu le jour de référence (maximum des zones filtrées).
 	measure 'Probabilité de feu (réf.)' = ```
 			VAR d = [Date de référence]
@@ -326,6 +331,20 @@ table Mesures
 			```
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
+
+	/// Phrase de l'accueil qui explique le mot affiché (Mobiliser, Pas d'alerte, Non vérifiable).
+	measure 'Détail de la décision' = ```
+			VAR d = FORMAT([Date de référence], "dd/mm/yyyy")
+			VAR n = [Zones à mobiliser]
+			VAR s = FORMAT(100 * [Seuil d'alerte], "0") & "%"
+			RETURN SWITCH(TRUE(),
+			    [Prévision périmée], "Les données sont trop anciennes pour conclure. Relancer la collecte avant de décider.",
+			    n = 0, "Le " & d & ", aucune zone n'atteint le seuil d'alerte de " & s & ". Aucun moyen supplémentaire à engager.",
+			    n = 1, "Le " & d & ", une zone atteint le seuil d'alerte de " & s & " : " & [Liste des zones à mobiliser] & ". Y renforcer les moyens.",
+			    "Le " & d & ", " & n & " zones atteignent le seuil d'alerte de " & s & " : " & [Liste des zones à mobiliser] & ". Y renforcer les moyens.")
+			```
+		displayFolder: 3. Décision
+		lineageTag: 971adffb-9a52-5252-95b5-3be3199ac2d7
 
 	/// Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées.
 	measure 'Couleur décision' = [Couleur zones à mobiliser]

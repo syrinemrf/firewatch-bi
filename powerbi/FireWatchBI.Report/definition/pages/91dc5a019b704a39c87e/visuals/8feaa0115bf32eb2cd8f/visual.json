@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "8feaa0115bf32eb2cd8f",
   "position": {
-    "x": 16,
-    "y": 216,
+    "x": 32,
+    "y": 154,
     "z": 15000,
-    "height": 36,
-    "width": 1248,
+    "height": 34,
+    "width": 800,
     "tabOrder": 15000
   },
   "visual": {
@@ -133,7 +133,7 @@
                           "Entity": "Mesures"
                         }
                       },
-                      "Property": "Couleur bandeau"
+                      "Property": "Couleur bandeau (accueil)"
                     }
                   }
                 }
@@ -155,25 +155,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#E3DDD5'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
+                  "Value": "false"
                 }
               }
             }

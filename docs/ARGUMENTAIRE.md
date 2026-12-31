@@ -43,7 +43,7 @@ Trois chiffres à retenir :
 
 | Page | Question du décideur | Argument de conception |
 |---|---|---|
-| Accueil | Par où commencer ? | État des données, recommandation du jour et huit tuiles cliquables regroupées par usage (décider, analyser, contrôler), chacune avec sa question et un chiffre du jour. |
+| Accueil | Faut-il agir, et où ? | Lecture de haut en bas en trois étapes : la décision (un mot, une phrase, trois chiffres), les six zones avec leur état, puis l'accès aux huit pages. La décision vient en premier, car c'est la seule information dont un décideur pressé a besoin. Pas de carte ici : elle est dans la synthèse. L'état des données ne se colore qu'en cas de retard. La page suit le jour de référence et le seuil choisis ailleurs : elle ne peut pas contredire la synthèse. |
 | Synthèse décisionnelle | Que dois-je faire aujourd'hui ? | La page commence par une phrase de recommandation, verte ou rouge, avant tout graphique. Le bandeau d'état dit si les données sont à jour : une décision sur des données périmées est dangereuse. |
 | Prévision à sept jours | Où et quand mobiliser cette semaine ? | Le segment « seuil d'alerte » traduit le rapport coût/perte du décideur. Le plan « Mobiliser / Pas d'alerte » se recalcule aussitôt. Deux décideurs aux moyens différents n'ont pas le même plan : l'outil le respecte. |
 | Surveillance en temps quasi réel | Que se passe-t-il maintenant ? | Détections de feu des 30 derniers jours, par satellite, avec l'heure de Tunis et l'état de chaque satellite. |
@@ -86,7 +86,7 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 ### Démonstration conseillée
 1. Page GitHub Actions : la liste des passages horaires au vert.
 2. Console Kafka (`http://localhost:8085` après `docker compose -f deploy/docker-compose.yml up -d`) : les deux sujets et leurs messages.
-3. Power BI : partir de l'accueil, puis synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 détections de feu en 24 h (carte rouge, « Très élevé »). Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
+3. Power BI : partir de l'accueil (la décision, puis les zones), puis synthèse, puis prévision avec le seuil, puis fiabilité. Pour montrer une journée de feux, choisir le 29/08/2026 dans « Jour de référence » : cinq zones à mobiliser, 118 détections de feu en 24 h (carte rouge, « Très élevé »). Ouvrir ensuite le simulateur : départ à Aïn Draham, le feu part vers le nord et atteint Tabarka en 16 h 34. Passer en « Réglage manuel » et changer la direction du vent pour montrer que la carte réagit.
 4. Si le jury le demande : `dwh.f_prevision_idf` et `dwh.v_fiabilite_echeance` dans pgAdmin.
 
 ## 6. Questions probables et réponses

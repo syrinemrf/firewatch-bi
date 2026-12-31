@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "ba349888ba4727ead9a8",
   "position": {
-    "x": 349,
-    "y": 484,
+    "x": 560,
+    "y": 344,
     "z": 25000,
-    "height": 24,
-    "width": 273,
+    "height": 22,
+    "width": 704,
     "tabOrder": 25000
   },
   "visual": {
@@ -19,13 +19,74 @@
               {
                 "textRuns": [
                   {
-                    "value": "jours-zone à mobiliser d'ici sept jours",
+                    "value": "Code couleur :  ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#6B6B6B"
+                    }
+                  },
+                  {
+                    "value": "vert",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#2E7D5B",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": " normal  ·  ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#6B6B6B"
+                    }
+                  },
+                  {
+                    "value": "ambre",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#9A6700",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": " à surveiller  ·  ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#6B6B6B"
+                    }
+                  },
+                  {
+                    "value": "rouge",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#A62B1F",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": " agir  ·  ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#6B6B6B"
+                    }
+                  },
+                  {
+                    "value": "gris",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#5A6B7B",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": " donnée trop ancienne pour conclure",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#6B6B6B"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "right"
               }
             ]
           }
