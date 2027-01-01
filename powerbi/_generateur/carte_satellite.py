@@ -14,7 +14,7 @@ import math
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 ICI = Path(__file__).resolve().parent
 FONDS = ICI / "fonds"
@@ -79,31 +79,103 @@ def fabriquer(nom):
     print(nom, (o, s, e, n), img.size)
 
 
+# Scène de la page d'accueil : les six zones tombent dans la moitié droite, le texte tient à gauche
+ACCUEIL_L, ACCUEIL_H = 1280, 384                       # taille du visuel, en unités de la page Power BI
+ACCUEIL_OUEST, ACCUEIL_NORD, ACCUEIL_PX_DEGRE = 6.28, 37.36, 257.0
+
+
+def position_accueil(lat, lon):
+    """Position (x, y) d'un point géographique dans la scène de l'accueil."""
+    return ((lon - ACCUEIL_OUEST) * ACCUEIL_PX_DEGRE,
+            (ACCUEIL_NORD - lat) * ACCUEIL_PX_DEGRE / math.cos(math.radians(LAT_CENTRE)))
+
+
 def fabriquer_accueil():
-    """Bandeau de la page d'accueil : littoral nord, assombri à gauche pour porter un texte blanc."""
-    w, h = 2560, 300
-    largeur_km = (LON_EST - LON_OUEST) * KM_PAR_DEGRE * math.cos(math.radians(LAT_CENTRE))
-    demi = largeur_km * h / w / KM_PAR_DEGRE / 2
-    centre = 37.02
-    url = WMS.format(o=LON_OUEST, s=round(centre - demi, 4), e=LON_EST, n=round(centre + demi, 4), w=w, h=h)
+    """Scène de l'accueil : nord de la Tunisie, assombri à gauche (texte blanc) et adouci en bas."""
+    w, h = 2 * ACCUEIL_L, 2 * ACCUEIL_H
+    e = ACCUEIL_OUEST + ACCUEIL_L / ACCUEIL_PX_DEGRE
+    s = ACCUEIL_NORD - ACCUEIL_H / ACCUEIL_PX_DEGRE * math.cos(math.radians(LAT_CENTRE))
+    url = WMS.format(o=ACCUEIL_OUEST, s=round(s, 4), e=round(e, 4), n=ACCUEIL_NORD, w=w, h=h)
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "carte-fond/1.0"}), timeout=120) as r:
         img = Image.open(io.BytesIO(r.read())).convert("RGB")
-    voile = Image.new("L", (w, h))
-    dv = ImageDraw.Draw(voile)
+    img = ImageEnhance.Brightness(ImageEnhance.Color(img).enhance(1.15)).enhance(1.12)
+    voile = Image.new("L", (w, 1))
     for x in range(w):
-        dv.line([(x, 0), (x, h)], fill=int(215 - 150 * min(1.0, x / (0.75 * w))))
-    img = Image.composite(Image.new("RGB", (w, h), (24, 18, 14)), img, voile)
+        t = min(1.0, max(0.0, (x / w - 0.28) / 0.32))
+        voile.putpixel((x, 0), int(228 - 200 * t * t * (3 - 2 * t)))      # fondu progressif
+    img = Image.composite(Image.new("RGB", (w, h), (20, 24, 32)), img, voile.resize((w, h)))
     d = ImageDraw.Draw(img, "RGBA")
     credit = "Sentinel-2 cloudless, s2maps.eu, EOX IT Services GmbH (données Copernicus Sentinel modifiées, 2016 et 2017)"
-    f = police(17)
-    d.text((w - d.textlength(credit, font=f) - 16, h - 28), credit, font=f, fill=(255, 255, 255, 220),
-           stroke_width=2, stroke_fill=(20, 20, 20, 220))
+    f = police(15)
+    d.text((w - d.textlength(credit, font=f) - 32, h - 116), credit, font=f, fill=(255, 255, 255, 190),
+           stroke_width=2, stroke_fill=(20, 20, 20, 150))
     FONDS.mkdir(exist_ok=True)
     img.save(FONDS / "carte_accueil.jpg", quality=88)
     print("accueil", img.size)
 
 
+def fabriquer_icones():
+    """Icônes des tuiles de l'accueil : dessin blanc au trait sur un carré arrondi de couleur."""
+    n, t, b = 384, 22, (255, 255, 255, 255)
+    ardoise, eau, mauve = (61, 79, 96), (59, 126, 140), (122, 106, 138)
+
+    def ligne(d, pts, e=t):
+        d.line(pts, fill=b, width=e, joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            d.ellipse([x - e / 2, y - e / 2, x + e / 2, y + e / 2], fill=b)
+
+    def synthese(d):        # jauge
+        d.arc([84, 104, 300, 320], 180, 360, fill=b, width=t); ligne(d, [(192, 212), (244, 150)]); d.ellipse([170, 190, 214, 234], fill=b)
+        ligne(d, [(96, 268), (288, 268)])
+
+    def prevision(d):       # calendrier
+        d.rounded_rectangle([88, 104, 296, 296], 26, outline=b, width=t); ligne(d, [(98, 166), (286, 166)])
+        ligne(d, [(140, 78), (140, 118)]); ligne(d, [(244, 78), (244, 118)])
+        for x in (142, 192, 242):
+            for y in (206, 250):
+                d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=b)
+
+    def temps_reel(d):      # ondes reçues du satellite
+        d.ellipse([92, 252, 132, 292], fill=b)
+        for r in (80, 136, 192):
+            d.arc([112 - r, 272 - r, 112 + r, 272 + r], 272, 358, fill=b, width=t)
+
+    def simulateur(d):      # flamme
+        d.polygon([(200, 66), (262, 146), (294, 214), (284, 270), (244, 308), (192, 320), (140, 308), (100, 270), (92, 214), (120, 160),
+                   (146, 196), (168, 136)], fill=b)
+        d.polygon([(196, 196), (232, 246), (226, 284), (192, 300), (158, 284), (154, 250)], fill=ardoise + (255,))
+
+    def activite(d):        # barres
+        for x, y in ((112, 220), (166, 160), (220, 100), (274, 190)):
+            ligne(d, [(x, y), (x, 282)], 34)
+
+    def fiabilite(d):       # bouclier coché
+        ligne(d, [(192, 76), (290, 112), (284, 206), (250, 270), (192, 312), (134, 270), (100, 206), (94, 112), (192, 76)])
+        ligne(d, [(146, 194), (182, 230), (242, 160)])
+
+    def scenarios(d):       # un départ, trois issues
+        for y in (110, 192, 274):
+            ligne(d, [(118, 192), (190, y), (262, y)]); d.ellipse([256, y - 24, 304, y + 24], fill=b)
+        d.ellipse([78, 164, 134, 220], fill=b)
+
+    def qualite(d):         # liste vérifiée
+        for y in (118, 192, 266):
+            ligne(d, [(86, y), (106, y + 20), (142, y - 20)], 18); ligne(d, [(184, y), (296, y)])
+
+    for dessin, c in ((synthese, ardoise), (prevision, ardoise), (temps_reel, ardoise), (simulateur, ardoise),
+                      (activite, eau), (fiabilite, eau), (scenarios, eau), (qualite, mauve)):
+        img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle([0, 0, n - 1, n - 1], 88, fill=c + (255,))
+        dessin(d)
+        img.resize((128, 128), Image.LANCZOS).save(FONDS / f"icone_{dessin.__name__}.png", optimize=True)
+    print("icônes : 8")
+
+
 if __name__ == "__main__":
-    for nom in FORMATS:
-        fabriquer(nom)
+    import sys
+    if sys.argv[1:] != ["accueil"]:                    # « accueil » : ne refaire que la page d'accueil
+        for nom in FORMATS:
+            fabriquer(nom)
     fabriquer_accueil()
+    fabriquer_icones()

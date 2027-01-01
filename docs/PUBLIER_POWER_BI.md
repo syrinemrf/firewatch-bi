@@ -1,6 +1,6 @@
 # Ouvrir, actualiser et publier le rapport Power BI
 
-Le rapport est le projet `powerbi/FireWatchBI.pbip` (9 pages, 29 tables, 187 mesures). Il est généré par
+Le rapport est le projet `powerbi/FireWatchBI.pbip` (9 pages, 29 tables, 189 mesures). Il est généré par
 `powerbi/_generateur/generer_pbip.py` : pour le modifier, changer le générateur puis relancer
 `python powerbi/_generateur/generer_pbip.py`. Ne pas retoucher les fichiers générés à la main.
 

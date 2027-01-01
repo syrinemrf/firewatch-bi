@@ -27,7 +27,7 @@ BASE = "neondb"
 DEPART_DEFAUT = "02/07/2024 · N2"   # départ de simulation affiché par défaut
 
 sys.path.insert(0, str(ICI))
-from carte_satellite import emprise   # bornes géographiques des fonds de carte satellite
+from carte_satellite import emprise, position_accueil   # bornes géographiques des fonds de carte satellite
 
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric"
 NS = uuid.UUID("6f1c2a52-4b0e-4c39-9b55-0a1f5e0c7d11")
@@ -401,6 +401,10 @@ MESURES = [
      "Bandeau du haut de page : état des données, ou avertissement de jour rejoué."),
     ("0. Repères", "Couleur bandeau", "IF(ISBLANK([Jour rejoué]), [Couleur état des données], \"#5A6B7B\")", None,
      "Couleur du bandeau : état des données, ou gris quand un jour passé est rejoué."),
+    ("0. Repères", "État court (accueil)",
+     "VAR m = MAX(Fraicheur[derniere_maj_reussie])\nRETURN IF(NOT ISBLANK([Jour rejoué]), \"Jour rejoué · \" & FORMAT([Date de référence], \"dd/mm/yyyy\"),\n"
+     "    IF(ISBLANK(m), \"Données à actualiser\", \"Données \" & LOWER([État des données]) & \" · \" & FORMAT(m, \"dd/mm hh:nn\")))", None,
+     "Accueil : fraîcheur des données ou jour rejoué, en quelques mots."),
     ("0. Repères", "Couleur bandeau (accueil)",
      "IF(ISBLANK([Jour rejoué]) && [État des données] = \"À jour\", \"#2B3440\", [Couleur bandeau])", None,
      "Accueil : fond neutre quand les données sont à jour, couleur d'état seulement s'il y a un retard."),
@@ -522,14 +526,11 @@ MESURES = [
      "    \"MOBILISATION RECOMMANDÉE le \" & FORMAT(d, \"dd/mm\") & \" : \" & n & IF(n > 1, \" zones atteignent\", \" zone atteint\") & \" le seuil d'alerte de \" & s & \" (\" & [Liste des zones à mobiliser] & \").\",\n"
      "    \"Pas d'alerte le \" & FORMAT(d, \"dd/mm\") & \" : aucune zone n'atteint le seuil d'alerte de \" & s & \". Probabilité la plus forte : \" & FORMAT([Probabilité max (réf.)], \"0%\") & \" (\" & [Zone la plus exposée] & \").\")",
      None, "Recommandation du jour pour le décideur."),
-    ("3. Décision", "Détail de la décision",
-     "VAR d = FORMAT([Date de référence], \"dd/mm/yyyy\")\nVAR n = [Zones à mobiliser]\nVAR s = FORMAT(100 * [Seuil d'alerte], \"0\") & \"%\"\n"
-     "RETURN SWITCH(TRUE(),\n"
-     "    [Prévision périmée], \"Les données sont trop anciennes pour conclure. Relancer la collecte avant de décider.\",\n"
-     "    n = 0, \"Le \" & d & \", aucune zone n'atteint le seuil d'alerte de \" & s & \". Aucun moyen supplémentaire à engager.\",\n"
-     "    n = 1, \"Le \" & d & \", une zone atteint le seuil d'alerte de \" & s & \" : \" & [Liste des zones à mobiliser] & \". Y renforcer les moyens.\",\n"
-     "    \"Le \" & d & \", \" & n & \" zones atteignent le seuil d'alerte de \" & s & \" : \" & [Liste des zones à mobiliser] & \". Y renforcer les moyens.\")",
-     None, "Phrase de l'accueil qui explique le mot affiché (Mobiliser, Pas d'alerte, Non vérifiable)."),
+    ("3. Décision", "Risque maximal (texte)",
+     "IF(ISBLANK([Probabilité max (réf.)]), \"–\", FORMAT([Probabilité max (réf.)], \"0%\"))", None, "Grand chiffre de l'accueil."),
+    ("3. Décision", "Zone du risque maximal (texte)",
+     "VAR c = [Zone la plus exposée]\nRETURN \"Risque de feu maximal · \" & CALCULATE(MAX(Zones[nom]), ALL(Zones), Zones[zone] = c)", None,
+     "Légende du grand chiffre de l'accueil."),
     ("3. Décision", "Couleur décision",
      "[Couleur zones à mobiliser]", None, "Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées."),
     ("3. Décision", "Lecture du seuil",
@@ -1027,6 +1028,10 @@ NAVIGATION = [("accueil", "Accueil", 60), ("synthese", "Synthèse", 68), ("previ
               ("fiabilite", "Fiabilité", 66), ("scenarios", "Scénarios", 74), ("qualite", "Qualité", 62)]
 
 
+OMBRE_DOUCE = [{"properties": {"show": lit(True), "preset": lit("Custom"), "position": lit("Outer"), "color": couleur("#1E2A36"),
+                              "transparency": lit(86), "shadowBlur": lit(14), "shadowSpread": lit(1), "shadowDistance": lit(3), "angle": lit(90)}}]
+
+
 class Page:
     def __init__(self, nom, titre, sous_titre):
         self.nom = nom
@@ -1093,18 +1098,27 @@ class Page:
         vco["border"] = [{"properties": {"show": lit(True), "color": couleur_mesure(f"[Couleur {etat}]"), "radius": lit(12)}}]
         vco["padding"] = [{"properties": dict({k: lit(0) for k in ("bottom", "left", "right")}, top=lit(3))}]
 
-    def tuile(self, cle, x, y, w, h, titre, question, couleur_t, grande=True):
-        """Tuile de l'accueil : titre, question à laquelle la page répond, et une flèche qui montre qu'elle s'ouvre."""
-        def bout(t, taille, c, gras=False):
-            return {"value": t, "textStyle": dict({"fontSize": f"{taille}pt", "color": c}, **({"fontWeight": "bold"} if gras else {}))}
-        if grande:
-            lignes = [[bout(titre, 13, TEXTE, True)], [bout(question, 10, GRIS_DOUX)], [bout("Ouvrir  →", 10, couleur_t, True)]]
-        else:
-            lignes = [[bout(titre, 11, TEXTE, True), bout("  →", 11, couleur_t, True)], [bout(question, 9, GRIS_DOUX)]]
-        vco = conteneur()
-        vco["padding"] = [{"properties": {"top": lit(8), "bottom": lit(2), "left": lit(18), "right": lit(8)}}]
-        self.ajouter(cle, x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {
-            "paragraphs": [{"textRuns": l} for l in lignes]}}]}}, vco=vco)
+    def texte_mesure(self, cle, mesure, x, y, w, h, taille=11, gras=False, fond=None):
+        """Texte blanc lu dans une mesure (porté par le titre du visuel). fond : mesure de couleur, le texte devient une pastille."""
+        self.ajouter(cle, x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+            {"textRuns": [{"value": "", "textStyle": {"fontSize": "8pt"}}]}]}}]}}, vco={
+            "title": [{"properties": {"show": lit(True), "text": {"expr": champ(mesure)}, "fontSize": lit(taille), "fontColor": couleur("#FFFFFF"),
+                                      "bold": lit(gras), "fontFamily": lit("Segoe UI Semibold" if gras else "Segoe UI"),
+                                      "alignment": lit("center" if fond else "left")}}],
+            "background": [{"properties": dict({"show": lit(bool(fond)), "transparency": lit(0)},
+                                               **({"color": couleur_mesure(fond)} if fond else {}))}],
+            "border": [{"properties": {"show": lit(bool(fond)), "radius": lit(h // 2),
+                                       **({"color": couleur_mesure(fond)} if fond else {})}}],
+            "dropShadow": [{"properties": {"show": lit(False)}}],
+            "padding": [{"properties": {"top": lit(max(0, round((h - taille * 1.95) / 2)) if fond else 0), "bottom": lit(0), "left": lit(0), "right": lit(0)}}]})
+
+    def fond_tuile(self, cle, x, y, w, h):
+        """Carte blanche à coins ronds et ombre légère, sous l'icône et le nom d'une page."""
+        self.ajouter(cle, x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+            {"textRuns": [{"value": "", "textStyle": {"fontSize": "8pt"}}]}]}}]}}, vco={
+            "background": [{"properties": {"show": lit(True), "color": couleur("#FFFFFF"), "transparency": lit(0)}}],
+            "border": [{"properties": {"show": lit(True), "color": couleur("#FFFFFF"), "radius": lit(14)}}],
+            "dropShadow": OMBRE_DOUCE})
 
     def lisere(self, cle, x, y, w, h, couleur_f):
         """Petit aplat de couleur (zone de texte vide dont le fond est coloré)."""
@@ -1353,74 +1367,69 @@ def format_cellule(colonne, fond, texte):
             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": qref(colonne)}}
 
 
-TUILES = [
-    # groupe, page, titre, question
-    ("DÉCIDER", "synthese", "Synthèse décisionnelle", "Qu'est-ce qui explique la situation ?"),
-    ("DÉCIDER", "prevision", "Prévision à sept jours", "Où et quand mobiliser cette semaine ?"),
-    ("DÉCIDER", "temps_reel", "Surveillance", "Que voient les satellites en ce moment ?"),
-    ("DÉCIDER", "simulateur", "Simulateur de propagation", "Si un feu se déclenche ici, où va-t-il ?"),
-    ("ANALYSER", "activite", "Activité des feux", "Quelle saison, quelles zones ?"),
-    ("ANALYSER", "fiabilite", "Fiabilité de l'indice", "Peut-on se fier à l'indice ?"),
-    ("ANALYSER", "scenarios", "Scénarios de propagation", "Que change la météo ?"),
-    ("CONTRÔLER", "qualite", "Qualité des données", "Les données sont-elles complètes ?"),
-]
-COULEUR_GROUPE = {"DÉCIDER": ARDOISE, "ANALYSER": EAU, "CONTRÔLER": "#7A6A8A"}   # teintes sans sens d'alerte
+TUILES = [("synthese", "Synthèse"), ("prevision", "Prévision à 7 jours"), ("temps_reel", "Surveillance"), ("simulateur", "Simulateur"),
+          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("scenarios", "Scénarios"), ("qualite", "Qualité des données")]
+# zone -> point de prévision météo (latitude, longitude), voir sql/02_dimensions.sql
+POINTS_ZONES = {"N1": (36.55, 8.65), "N2": (36.45, 9.45), "N3": (36.60, 10.50), "N4": (36.85, 8.75), "N5": (37.05, 9.50), "N6": (36.85, 10.75)}
+
+
+def filtre_zone(code):
+    """Filtre de visuel sur une seule zone."""
+    return [{"name": ident("filtre", code), "field": champ("Zones.zone_code"), "type": "Categorical",
+             "filter": {"Version": 2, "From": [{"Name": "z", "Entity": "Zones", "Type": 0}],
+                        "Where": [{"Condition": {"In": {
+                            "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "z"}}, "Property": "zone_code"}}],
+                            "Values": [[{"Literal": {"Value": f"'{code}'"}}]]}}}]}}]
 
 
 def page_accueil():
-    """Lecture de haut en bas : que faire, où, puis vers quelle page aller."""
+    """Peu de texte : la carte montre où, le grand chiffre combien, la pastille s'il faut agir ; puis les pages."""
     p = Page("accueil", "FireWatch BI", "Observatoire décisionnel des feux de végétation · nord de la Tunisie")
     p.onglet = "Accueil"
-    p.image("hero", 0, 56, 1280, 150, "carte_accueil.jpg")
-    p.texte("Où est le danger, que faut-il faire, et peut-on s'y fier ?", 32, 70, 900, 44, taille=22, gras=True,
-            couleur_t="#FFFFFF")
-    p.texte("Détection de feu : point chaud vu par satellite sur un carré d'environ 375 m. Un même incendie peut en produire plusieurs.",
-            32, 116, 860, 26, taille=11, couleur_t="#FFFFFFE6")
-    p.carte("bandeau", "[Bandeau]", None, 32, 154, 800, 34, taille=10, couleur_v="#FFFFFF",
-            couleur_fond_mesure="[Couleur bandeau (accueil)]", retour=True)
-    p.visuels[-1]["visual"]["visualContainerObjects"]["border"] = [{"properties": {"show": lit(False)}}]
-
-    def etape(titre, y):
-        p.texte(titre, 18, y, 520, 22, taille=10, gras=True, couleur_t=ARDOISE)
-
-    # 1. La décision : un mot dans la couleur de la situation, sa phrase, trois chiffres
+    haut = 56
+    p.image("hero", 0, haut, 1280, 384, "carte_accueil.jpg")
     # Sélecteurs masqués : l'accueil suit le jour de référence et le seuil choisis sur les autres pages
     p.segment_date("s_ref", 1000, 70, 208, 60)["isHidden"] = True
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte", 1000, 134, 208, 60, unique=True, defaut=0.3, groupe="seuil")["isHidden"] = True
 
-    etape("1 · Que faire ?", 213)
-    p.carte("verdict", "[État zones à mobiliser]", None, 16, 237, 230, 96, taille=20, couleur_v="#FFFFFF",
-            couleur_fond_mesure="[Couleur zones à mobiliser]")
-    p.carte("detail", "[Détail de la décision]", None, 256, 237, 462, 96, taille=12, retour=True)
-    p.carte("k_zones", "[Zones à mobiliser]", "Zones à mobiliser", 728, 237, 172, 96, taille=22, etat="zones à mobiliser")
-    v = p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité max.", 910, 237, 172, 96, taille=22, note="zone")
-    v["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Zone la plus exposée]")}
-    p.carte("k_24h", "[Détections (24 h)]", "Détections (24 h)", 1092, 237, 172, 96, taille=22, etat="détections (24 h)")
+    p.texte("Où est le danger ?", 48, 84, 480, 56, taille=28, gras=True, couleur_t="#FFFFFF")
+    p.texte_mesure("risque", "[Risque maximal (texte)]", 44, 146, 420, 118, taille=66, gras=True)
+    p.texte_mesure("risque_zone", "[Zone du risque maximal (texte)]", 48, 268, 440, 46, taille=13)
+    p.texte_mesure("etat", "[État zones à mobiliser]", 48, 314, 132, 32, taille=11, gras=True, fond="[Couleur zones à mobiliser]")
+    p.texte_mesure("fraicheur", "[État court (accueil)]", 1048, 72, 208, 28, taille=9, fond="[Couleur bandeau (accueil)]")
 
-    # 2. Les six zones : la même règle que la décision, appliquée à chaque zone par un filtre du visuel
-    etape("2 · Où est le danger ?", 344)
-    p.legende_etats(560, 344, 704)
-    for i, (code, nom) in enumerate(ZONES_NOMS.items()):
-        v = p.carte(f"z_{code}", "[Probabilité de feu (réf.)]", f"{code} · {nom}", 16 + i * 210, 367, 198, 94, taille=22,
-                    etat="zones à mobiliser")
-        v["filterConfig"] = {"filters": [{
-            "name": ident("filtre", code), "field": champ("Zones.zone_code"), "type": "Categorical",
-            "filter": {"Version": 2, "From": [{"Name": "z", "Entity": "Zones", "Type": 0}],
-                       "Where": [{"Condition": {"In": {
-                           "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "z"}}, "Property": "zone_code"}}],
-                           "Values": [[{"Literal": {"Value": f"'{code}'"}}]]}}}]}}]}
+    # Les six zones à leur vraie position sur l'image, dans la couleur de leur état
+    for code, (lat, lon) in POINTS_ZONES.items():
+        x, y = (round(v) for v in position_accueil(lat, lon))
+        v = p.carte(f"z_{code}", "[Probabilité de feu (réf.)]", None, x - 33, haut + y - 17, 66, 34, taille=14, couleur_v="#FFFFFF",
+                    couleur_fond_mesure="[Couleur zones à mobiliser]")
+        vco = v["visual"]["visualContainerObjects"]
+        vco["border"] = [{"properties": {"show": lit(True), "color": couleur("#FFFFFF"), "radius": lit(17)}}]
+        vco["padding"] = [{"properties": {k: lit(0) for k in ("top", "bottom", "left", "right")}}]
+        v["filterConfig"] = {"filters": filtre_zone(code)}
+        l = 7 * len(ZONES_NOMS[code]) + 22
+        p.texte(ZONES_NOMS[code], x - l // 2, haut + y + 20, l, 22, taille=9, gras=True, couleur_t="#FFFFFF")
+        p.visuels[-1]["visual"]["visualContainerObjects"].update(
+            background=[{"properties": {"show": lit(True), "color": couleur("#141820"), "transparency": lit(40)}}],
+            border=[{"properties": {"show": lit(True), "color": couleur("#141820"), "radius": lit(11)}}])
+        p.visuels[-1]["visual"]["objects"]["general"][0]["properties"]["paragraphs"][0]["horizontalTextAlignment"] = "center"
 
-    # 3. Les pages : quatre grandes tuiles pour décider, quatre plus discrètes pour analyser et contrôler
-    etape("3 · Aller plus loin", 473)
-    for i, (groupe, cible, titre, question) in enumerate(TUILES):
-        grande = i < 4
-        x, y, l, h = 16 + (i % 4) * 315, 496 if grande else 594, 303, 88 if grande else 64
-        c = COULEUR_GROUPE[groupe]
-        p.tuile(f"t_{cible}", x, y, l, h, titre, question, c, grande)
-        p.lisere(f"f_{cible}", x, y + 10, 5, h - 20, c)
+    # Quatre chiffres, à cheval sur l'image
+    for i, (mesure, titre) in enumerate([("[Zones à mobiliser]", "Zones à mobiliser"), ("[Détections (24 h)]", "Détections en 24 h"),
+                                         ("[Détections (7 j)]", "Détections en 7 jours"), ("[AUC à J+1]", "Fiabilité de l'indice (AUC)")]):
+        v = p.carte(f"k_{i}", mesure, titre, 48 + i * 302, 402, 278, 92, taille=26)
+        vco = v["visual"]["visualContainerObjects"]
+        vco["title"][0]["properties"].update(alignment=lit("center"), fontColor=couleur(GRIS_DOUX), bold=lit(False), fontSize=lit(10))
+        vco["border"] = [{"properties": {"show": lit(True), "color": couleur("#FFFFFF"), "radius": lit(14)}}]
+        vco["dropShadow"] = OMBRE_DOUCE
+
+    # Les huit pages : une icône, un nom
+    for i, (cible, titre) in enumerate(TUILES):
+        x, y, l, h = 48 + (i % 4) * 302, 518 + (i // 4) * 90, 278, 74
+        p.fond_tuile(f"f_{cible}", x, y, l, h)
+        p.image(f"i_{cible}", x + 14, y + 14, 46, 46, f"icone_{cible}.png")
+        p.texte(titre, x + 74, y + 23, l - 84, 30, taille=13, gras=True)
         p.bouton(f"b_{cible}", x, y, l, h, cible, tuile=True)
-    p.texte("Dans Power BI Desktop : Ctrl + clic pour ouvrir une page. En ligne : un simple clic.", 18, 670, 900, 22,
-            taille=9, couleur_t=GRIS_DOUX)
     return p
 
 
@@ -1778,7 +1787,7 @@ def generer_rapport():
     base = ICI / "CY24SU10.json"
     shutil.copy(base, ecrire_dir(RAPPORT / "StaticResources" / "SharedResources" / "BaseThemes") / "CY24SU10.json")
     ecrire(RAPPORT / "StaticResources" / "RegisteredResources" / "FireWatch.json", THEME)
-    fonds = sorted((ICI / "fonds").glob("carte_*.jpg"))
+    fonds = sorted((ICI / "fonds").glob("carte_*.jpg")) + sorted((ICI / "fonds").glob("icone_*.png"))
     for f in fonds:
         shutil.copy(f, RAPPORT / "StaticResources" / "RegisteredResources" / f.name)
     ecrire(d / "report.json", {

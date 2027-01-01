@@ -54,6 +54,15 @@ table Mesures
 		displayFolder: 0. Repères
 		lineageTag: 060cb44b-21bd-5130-b517-160e797c352d
 
+	/// Accueil : fraîcheur des données ou jour rejoué, en quelques mots.
+	measure 'État court (accueil)' = ```
+			VAR m = MAX(Fraicheur[derniere_maj_reussie])
+			RETURN IF(NOT ISBLANK([Jour rejoué]), "Jour rejoué · " & FORMAT([Date de référence], "dd/mm/yyyy"),
+			    IF(ISBLANK(m), "Données à actualiser", "Données " & LOWER([État des données]) & " · " & FORMAT(m, "dd/mm hh:nn")))
+			```
+		displayFolder: 0. Repères
+		lineageTag: b2d5a422-326a-57e9-84d6-0b2a5f5110db
+
 	/// Accueil : fond neutre quand les données sont à jour, couleur d'état seulement s'il y a un retard.
 	measure 'Couleur bandeau (accueil)' = IF(ISBLANK([Jour rejoué]) && [État des données] = "À jour", "#2B3440", [Couleur bandeau])
 		displayFolder: 0. Repères
@@ -332,19 +341,18 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
 
-	/// Phrase de l'accueil qui explique le mot affiché (Mobiliser, Pas d'alerte, Non vérifiable).
-	measure 'Détail de la décision' = ```
-			VAR d = FORMAT([Date de référence], "dd/mm/yyyy")
-			VAR n = [Zones à mobiliser]
-			VAR s = FORMAT(100 * [Seuil d'alerte], "0") & "%"
-			RETURN SWITCH(TRUE(),
-			    [Prévision périmée], "Les données sont trop anciennes pour conclure. Relancer la collecte avant de décider.",
-			    n = 0, "Le " & d & ", aucune zone n'atteint le seuil d'alerte de " & s & ". Aucun moyen supplémentaire à engager.",
-			    n = 1, "Le " & d & ", une zone atteint le seuil d'alerte de " & s & " : " & [Liste des zones à mobiliser] & ". Y renforcer les moyens.",
-			    "Le " & d & ", " & n & " zones atteignent le seuil d'alerte de " & s & " : " & [Liste des zones à mobiliser] & ". Y renforcer les moyens.")
+	/// Grand chiffre de l'accueil.
+	measure 'Risque maximal (texte)' = IF(ISBLANK([Probabilité max (réf.)]), "–", FORMAT([Probabilité max (réf.)], "0%"))
+		displayFolder: 3. Décision
+		lineageTag: b3adb37c-0963-550d-bd43-3b9a909260b1
+
+	/// Légende du grand chiffre de l'accueil.
+	measure 'Zone du risque maximal (texte)' = ```
+			VAR c = [Zone la plus exposée]
+			RETURN "Risque de feu maximal · " & CALCULATE(MAX(Zones[nom]), ALL(Zones), Zones[zone] = c)
 			```
 		displayFolder: 3. Décision
-		lineageTag: 971adffb-9a52-5252-95b5-3be3199ac2d7
+		lineageTag: e317ecd4-06f9-5095-9a2d-939da5615d0f
 
 	/// Rouge si mobilisation recommandée, vert sinon, gris si les données sont périmées.
 	measure 'Couleur décision' = [Couleur zones à mobiliser]

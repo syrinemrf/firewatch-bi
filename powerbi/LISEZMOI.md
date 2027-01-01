@@ -1,8 +1,8 @@
 # Rapport Power BI FireWatch BI
 
-Projet `FireWatchBI.pbip` : 9 pages, 29 tables, 187 mesures DAX, source = entrepôt Neon (vues `dwh.v_*`).
+Projet `FireWatchBI.pbip` : 9 pages, 29 tables, 189 mesures DAX, source = entrepôt Neon (vues `dwh.v_*`).
 
-Pages : accueil (décision, six zones, accès aux pages), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux,
+Pages : accueil (carte des six zones, chiffres clés, accès aux pages), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux,
 fiabilité de l'indice, scénarios de propagation, qualité et chaîne de collecte.
 
 Le projet est entièrement généré par `_generateur/generer_pbip.py`. Pour le modifier, changer le générateur puis lancer

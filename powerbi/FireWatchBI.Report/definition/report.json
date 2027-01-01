@@ -55,6 +55,46 @@
           "name": "carte_large.jpg",
           "path": "carte_large.jpg",
           "type": "Image"
+        },
+        {
+          "name": "icone_activite.png",
+          "path": "icone_activite.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_fiabilite.png",
+          "path": "icone_fiabilite.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_prevision.png",
+          "path": "icone_prevision.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_qualite.png",
+          "path": "icone_qualite.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_scenarios.png",
+          "path": "icone_scenarios.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_simulateur.png",
+          "path": "icone_simulateur.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_synthese.png",
+          "path": "icone_synthese.png",
+          "type": "Image"
+        },
+        {
+          "name": "icone_temps_reel.png",
+          "path": "icone_temps_reel.png",
+          "type": "Image"
         }
       ]
     }

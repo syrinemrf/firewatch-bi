@@ -66,7 +66,7 @@ Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafk
 
 ## Tableaux de bord Power BI
 
-Sept pages : synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, activité des feux, fiabilité de l'indice, scénarios de propagation, qualité et chaîne de collecte. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
+Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, scénarios de propagation, qualité et chaîne de collecte. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
 
 Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBLIER_POWER_BI.md).
 
