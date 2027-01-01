@@ -739,6 +739,14 @@ MESURES += [
      f"VAR m = [Sim humidité du combustible (%)]\nRETURN NOT ISBLANK(m) && m >= {HUMIDITE_COMBUSTIBLE_MAX}", None,
      "Vrai si le combustible fin dépasse 7,5 % d'eau : au-delà, les auteurs de la règle des 10 % annoncent une surestimation (Alexander et Cruz, 2019)."),
     (F8, "Sim mode manuel", 'SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"', None, "Vrai si les réglages manuels sont utilisés."),
+    (F8, "Sim titre vent", 'IF([Sim mode manuel], "Vent (km/h)", "Vent : non utilisé")', None, "Titre du réglage du vent."),
+    (F8, "Sim titre direction", 'IF([Sim mode manuel], "Vent venant du", "Direction : non utilisée")', None, "Titre du réglage de la direction."),
+    (F8, "Sim titre humidité", 'IF([Sim mode manuel], "Humidité (%)", "Humid. : non utilisée")', None, "Titre du réglage de l'humidité."),
+    (F8, "Sim titre température", 'IF([Sim mode manuel], "Température (°C)", "Temp. : non utilisée")', None, "Titre du réglage de la température."),
+    (F8, "Sim titre jour", 'IF([Sim mode manuel], "Jour : non utilisé", "Jour de référence")', None, "Titre du choix du jour."),
+    (F8, "Sim fond réglages", 'IF([Sim mode manuel], "#FFFFFF", "#DDD8D1")', None, "Fond des réglages manuels : gris quand ils ne servent pas."),
+    (F8, "Sim texte réglages", 'IF([Sim mode manuel], "#2B2B2B", "#5A5A5A")', None, "Couleur du titre des réglages manuels."),
+    (F8, "Sim fond jour", 'IF([Sim mode manuel], "#DDD8D1", "#FFFFFF")', None, "Fond du choix du jour : gris en réglage manuel."),
     (F8, "Sim vitesse (texte)", 'VAR v = [Sim vitesse du front (km/h)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Vitesse affichée, tiret si aucun calcul valable."),
     (F8, "Sim distance en 6 h (texte)", 'VAR v = [Sim distance en 6 h (km)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Distance affichée, tiret si aucun calcul valable."),
     (F8, "Sim surface en 6 h (texte)", 'VAR v = [Sim surface en 6 h (ha)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "#,0"))', None, "Surface affichée, tiret si aucun calcul valable."),
@@ -1672,6 +1680,13 @@ def page_simulateur():
     p.segment("s_hum", "Humidite.humidite_pct", "Humidité (%)", 740, y, 120, 72, unique=True, defaut=DEMO.get("humidite", 30))
     p.segment("s_temp", "Temperature.temperature_c", "Température (°C)", 870, y, 160, 72, unique=True, defaut=DEMO.get("temperature", 30))
     p.segment_date("s_ref", 1040, y, 224, 72)
+    # Les réglages qui ne servent pas dans le mode choisi deviennent gris et leur titre le dit
+    for v, titre, fond in zip(p.visuels[-5:], ("vent", "direction", "humidité", "température", "jour"), ["réglages"] * 4 + ["jour"]):
+        vco = v["visual"]["visualContainerObjects"]
+        vco["title"][0]["properties"].update(text={"expr": champ(f"[Sim titre {titre}]")}, fontSize=lit(10))
+        vco["background"][0]["properties"]["color"] = couleur_mesure(f"[Sim fond {fond}]")
+        if fond == "réglages":
+            vco["title"][0]["properties"]["fontColor"] = couleur_mesure("[Sim texte réglages]")
     p.carte("lecture", "[Sim lecture]", None, 16, 144, 1248, 76, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
     p.carte_sat("carte", 16, 228, 640, 476, "Où le feu peut aller",
                 "Chaque contour est la limite atteinte par le feu au bout du délai indiqué · météo supposée constante",

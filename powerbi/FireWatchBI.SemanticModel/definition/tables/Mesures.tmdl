@@ -852,6 +852,46 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: 65159f72-3f31-54e0-9891-e48994f246dc
 
+	/// Titre du réglage du vent.
+	measure 'Sim titre vent' = IF([Sim mode manuel], "Vent (km/h)", "Vent : non utilisé")
+		displayFolder: 8. Simulateur
+		lineageTag: bb64baed-5c6e-5b42-8b6c-b8b9f91a1d76
+
+	/// Titre du réglage de la direction.
+	measure 'Sim titre direction' = IF([Sim mode manuel], "Vent venant du", "Direction : non utilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: 8dfc2c69-a8af-5dfb-bed0-af1b8e5ddef7
+
+	/// Titre du réglage de l'humidité.
+	measure 'Sim titre humidité' = IF([Sim mode manuel], "Humidité (%)", "Humid. : non utilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: da673a83-f7b1-5ab3-b8e0-181df094cf92
+
+	/// Titre du réglage de la température.
+	measure 'Sim titre température' = IF([Sim mode manuel], "Température (°C)", "Temp. : non utilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: 97f47ed6-f4d6-5d3e-9459-1d9cc77c114b
+
+	/// Titre du choix du jour.
+	measure 'Sim titre jour' = IF([Sim mode manuel], "Jour : non utilisé", "Jour de référence")
+		displayFolder: 8. Simulateur
+		lineageTag: 2954d1de-f9f5-55cc-9f24-306a6c9d7ca7
+
+	/// Fond des réglages manuels : gris quand ils ne servent pas.
+	measure 'Sim fond réglages' = IF([Sim mode manuel], "#FFFFFF", "#DDD8D1")
+		displayFolder: 8. Simulateur
+		lineageTag: 444006de-e000-5786-9968-82a1d3b9b288
+
+	/// Couleur du titre des réglages manuels.
+	measure 'Sim texte réglages' = IF([Sim mode manuel], "#2B2B2B", "#5A5A5A")
+		displayFolder: 8. Simulateur
+		lineageTag: 41cffdd2-79d1-549f-90f7-7252c265dec7
+
+	/// Fond du choix du jour : gris en réglage manuel.
+	measure 'Sim fond jour' = IF([Sim mode manuel], "#DDD8D1", "#FFFFFF")
+		displayFolder: 8. Simulateur
+		lineageTag: a0f4c776-e371-5aa8-aed5-e278c6ea73b1
+
 	/// Vitesse affichée, tiret si aucun calcul valable.
 	measure 'Sim vitesse (texte)' = ```
 			VAR v = [Sim vitesse du front (km/h)]
