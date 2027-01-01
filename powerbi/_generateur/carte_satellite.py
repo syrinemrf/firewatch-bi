@@ -158,6 +158,11 @@ def fabriquer_icones():
             ligne(d, [(118, 192), (190, y), (262, y)]); d.ellipse([256, y - 24, 304, y + 24], fill=b)
         d.ellipse([78, 164, 134, 220], fill=b)
 
+    def methode(d):         # document
+        d.rounded_rectangle([108, 80, 276, 304], 22, outline=b, width=t)
+        for y in (140, 192, 244):
+            ligne(d, [(148, y), (236, y)], 18)
+
     def qualite(d):         # liste vérifiée
         for y in (118, 192, 266):
             ligne(d, [(86, y), (106, y + 20), (142, y - 20)], 18); ligne(d, [(184, y), (296, y)])

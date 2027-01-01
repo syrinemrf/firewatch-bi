@@ -1089,7 +1089,7 @@ def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False)
 # Barre de navigation : (nom de la page, libellé du bouton, largeur du bouton)
 NAVIGATION = [("accueil", "Accueil", 60), ("synthese", "Synthèse", 68), ("prevision", "Prévision", 70),
               ("temps_reel", "Surveillance", 86), ("simulateur", "Simulateur", 80), ("activite", "Activité", 62),
-              ("fiabilite", "Fiabilité", 66), ("qualite", "Qualité", 62)]
+              ("fiabilite", "Fiabilité", 66), ("qualite", "Qualité", 62), ("methode", "Méthode", 70)]
 
 
 OMBRE_DOUCE = [{"properties": {"show": lit(True), "preset": lit("Custom"), "position": lit("Outer"), "color": couleur("#1E2A36"),
@@ -1437,7 +1437,7 @@ def format_cellule(colonne, fond, texte):
 
 
 TUILES = [("synthese", "Synthèse"), ("prevision", "Prévision à 7 jours"), ("temps_reel", "Surveillance"), ("simulateur", "Simulateur"),
-          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("qualite", "Qualité des données")]
+          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("qualite", "Qualité des données"), ("methode", "Méthode et limites")]
 # zone -> point de prévision météo (latitude, longitude), voir sql/02_dimensions.sql
 POINTS_ZONES = {"N1": (36.55, 8.65), "N2": (36.45, 9.45), "N3": (36.60, 10.50), "N4": (36.85, 8.75), "N5": (37.05, 9.50), "N6": (36.85, 10.75)}
 
@@ -1821,6 +1821,43 @@ def page_qualite():
     return p
 
 
+def page_methode():
+    """Sources, chaîne, modèle, résultats et limites : tout ce qu'il faut pour juger les chiffres des autres pages."""
+    p = Page("methode", "Méthode et limites", "D'où viennent les chiffres, comment ils sont vérifiés et ce que l'outil ne sait pas faire")
+    p.onglet = "Méthode et limites"
+
+    def bloc(x, y, w, h, titre, points):
+        p.ajouter(f"bloc{len(p.visuels)}", x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+            {"textRuns": [{"value": "• " + debut + " : ", "textStyle": {"fontSize": "10pt", "color": TEXTE, "fontWeight": "bold"}},
+                          {"value": suite, "textStyle": {"fontSize": "10pt", "color": TEXTE}}]} for debut, suite in points]}}]}}, vco=conteneur(titre))
+
+    bloc(16, 64, 618, 212, "1. Sources et chaîne", [
+        ("Feux", "points chauds des satellites S-NPP, NOAA-20 et NOAA-21 (NASA FIRMS, VIIRS 375 m). Les sources fixes, comme l'industrie, et les points hors de Tunisie sont écartés."),
+        ("Météo", "Open-Meteo, réanalyse ERA5 pour le passé et modèle ECMWF pour la prévision, un point par zone."),
+        ("Chaîne", "GitHub Actions, Kafka, Talend, PostgreSQL (Neon), puis Power BI. Un passage environ toutes les 6 h, retard signalé au-delà de 12 h."),
+    ])
+    bloc(646, 64, 618, 212, "2. Modèle", [
+        ("Indice", "régression logistique qui donne la probabilité qu'un satellite détecte au moins un feu dans la zone ce jour-là."),
+        ("Variables", "saison de la zone, température maximale, humidité minimale, feu la veille, jours avec feu sur sept jours. Ni le vent ni la pluie n'entrent dans l'indice."),
+        ("Coefficients", "appris sur 2024-2025, non modifiés au vu des résultats de 2026."),
+    ])
+    bloc(16, 286, 618, 262, "3. Résultats", [
+        ("Nature", "prévisions de 2026 reconstituées a posteriori avec la météo prévue à l'époque et le tri des détections du temps réel. Ce ne sont pas des prévisions publiées à l'avance."),
+        ("Calibration", "légère sous-estimation, surtout dans la classe « modéré » : 21 % annoncés, 25 % observés à J+1. Le modèle n'a pas été recalibré."),
+        ("Simulateur", "formule publiée, comparée à 30 feux réels choisis par une règle fixée d'avance, tous par vent faible : surface surestimée d'environ 50 fois, direction pas meilleure que le hasard. Il ne répond donc plus sous 20 km/h. Au-dessus, il n'a été comparé à aucun feu tunisien."),
+    ])
+    bloc(646, 286, 618, 262, "4. Limites", [
+        ("En direct", "trop peu de prévisions arrivées à échéance pour conclure (compte à jour ci-dessous)."),
+        ("Détections d'archive", "les prévisions reconstituées s'appuient sur elles ; elles peuvent différer un peu de celles reçues en temps réel."),
+        ("J+1", "la météo des heures du soir peut venir d'un calcul publié juste après minuit. Le jour même (J+0) n'est pas évalué."),
+        ("Satellites", "ils ne voient que les feux actifs à leur passage et sans nuages. Une détection n'est pas un incendie confirmé au sol."),
+        ("Usage", "projet étudiant d'aide à la décision ; il ne remplace pas les services officiels."),
+    ])
+    p.carte("fiab", "[Fiabilité (texte)]", "Prévisions reconstituées", 16, 558, 1248, 68, taille=10, couleur_v=TEXTE, fond="#EEF3EE", retour=True)
+    p.carte("direct", "[Résultats en direct (texte)]", "Prévisions émises en direct", 16, 636, 1248, 68, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
+    return p
+
+
 THEME = {
     "name": "FireWatch",
     "dataColors": ["#B4441B", "#3B7E8C", "#1F3A5F", "#6B8E23", "#8E5EA2", "#C9A26B",
@@ -1902,7 +1939,7 @@ def generer_rapport():
                      "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True,
                      "useEnhancedTooltips": True, "useDefaultAggregateDisplayName": True}})
     pages = [page_accueil(), page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
-             page_scenarios(), page_qualite()]
+             page_scenarios(), page_qualite(), page_methode()]
     ecrire(d / "pages" / "pages.json", {
         "$schema": f"{SCHEMA}/item/report/definition/pagesMetadata/1.0.0/schema.json",
         "pageOrder": [p.id for p in pages], "activePageName": pages[0].id})
