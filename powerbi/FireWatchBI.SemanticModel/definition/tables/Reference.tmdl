@@ -16,7 +16,8 @@ table Reference
 		mode: import
 		source =
 				let
-				    Source = Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})),
+				    Auj = Date.From(DateTimeZone.SwitchZone(DateTimeZone.UtcNow(), 1)),
+				    Source = Table.SelectRows(Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})), each [date_jour] <= Auj),
 				    Tri = Table.Sort(Source, {{"date_jour", Order.Ascending}}),
 				    Renomme = Table.RenameColumns(Tri, {{"date_jour", "date_ref"}}),
 				    Types = Table.TransformColumnTypes(Renomme, {{"date_ref", type date}})

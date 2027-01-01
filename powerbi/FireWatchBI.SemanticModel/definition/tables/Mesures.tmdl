@@ -22,19 +22,21 @@ table Mesures
 		displayFolder: 0. Repères
 		lineageTag: b4e00990-4162-5988-8f79-7680052d788b
 
-	/// Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence ».
-	measure 'Date de référence' = ```
-			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
-			VAR choisi = MAX(Reference[date_ref])
-			RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))
-			```
+	/// Jour de la dernière actualisation du rapport (heure de Tunis).
+	measure 'Jour courant' = CALCULATE(MAX(Reference[date_ref]), REMOVEFILTERS(Reference))
+		formatString: dd/mm/yyyy
+		displayFolder: 0. Repères
+		lineageTag: ae0fbc4f-c3a7-569f-aa81-7b3631b06199
+
+	/// Jour du danger affiché : celui de la dernière actualisation, sauf si un jour passé est choisi dans le sélecteur « Jour de référence ».
+	measure 'Date de référence' = COALESCE(MAX(Reference[date_ref]), [Jour courant])
 		formatString: dd/mm/yyyy
 		displayFolder: 0. Repères
 		lineageTag: c60da151-0c6a-5b64-a3d0-84010fdbfbdb
 
 	/// Avertissement affiché quand un jour passé est rejoué.
 	measure 'Jour rejoué' = ```
-			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
+			VAR courant = [Jour courant]
 			VAR d = [Date de référence]
 			RETURN IF(d < courant, "Jour rejoué : " & FORMAT(d, "dd/mm/yyyy") & ". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.")
 			```
@@ -199,7 +201,7 @@ table Mesures
 	/// Maintenant, ou la fin du jour de référence quand un jour passé est rejoué.
 	measure 'Instant de référence' = ```
 			VAR d = [Date de référence]
-			RETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])
+			RETURN IF(d < [Jour courant], d + 1, [Maintenant (Tunis)])
 			```
 		formatString: dd/mm/yyyy hh:nn
 		displayFolder: 0. Repères

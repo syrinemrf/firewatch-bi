@@ -174,9 +174,11 @@ TABLES = {
     Source = Table.FromColumns({List.Transform({1..12}, each Number.Round(_ * 0.05, 2))}, type table [seuil = number])
 in
     Source''', cols=[("seuil", "num", dict(fmt="0%"))]),
-    # Jour de référence choisi par l'utilisateur (par défaut aujourd'hui) : permet de rejouer un jour passé
+    # Jour de référence choisi par l'utilisateur (par défaut le jour de la dernière actualisation) : permet de rejouer un jour passé.
+    # La table s'arrête à ce jour : le sélecteur montre donc exactement le jour du danger affiché, jamais un jour de prévision.
     "Reference": dict(m='''let
-    Source = Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})),
+    Auj = Date.From(DateTimeZone.SwitchZone(DateTimeZone.UtcNow(), 1)),
+    Source = Table.SelectRows(Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})), each [date_jour] <= Auj),
     Tri = Table.Sort(Source, {{"date_jour", Order.Ascending}}),
     Renomme = Table.RenameColumns(Tri, {{"date_jour", "date_ref"}}),
     Types = Table.TransformColumnTypes(Renomme, {{"date_ref", type date}})
@@ -388,12 +390,12 @@ MESURES = [
      "Date du jour à Tunis."),
     ("0. Repères", "Dernière date disponible", "CALCULATE(MAX(JourZone[date_jour]), REMOVEFILTERS())", "dd/mm/yyyy",
      "Dernier jour couvert par la météo (prévision comprise)."),
-    ("0. Repères", "Date de référence",
-     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR choisi = MAX(Reference[date_ref])\n"
-     "RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))", "dd/mm/yyyy",
-     "Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence »."),
+    ("0. Repères", "Jour courant", "CALCULATE(MAX(Reference[date_ref]), REMOVEFILTERS(Reference))", "dd/mm/yyyy",
+     "Jour de la dernière actualisation du rapport (heure de Tunis)."),
+    ("0. Repères", "Date de référence", "COALESCE(MAX(Reference[date_ref]), [Jour courant])", "dd/mm/yyyy",
+     "Jour du danger affiché : celui de la dernière actualisation, sauf si un jour passé est choisi dans le sélecteur « Jour de référence »."),
     ("0. Repères", "Jour rejoué",
-     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR d = [Date de référence]\n"
+     "VAR courant = [Jour courant]\nVAR d = [Date de référence]\n"
      "RETURN IF(d < courant, \"Jour rejoué : \" & FORMAT(d, \"dd/mm/yyyy\") & \". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.\")",
      None, "Avertissement affiché quand un jour passé est rejoué."),
     ("0. Repères", "Bandeau",
@@ -464,7 +466,7 @@ MESURES = [
     ("2. Feux", "Jours-zone avec feu", "CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE()) + 0", "#,0",
      "Nombre de couples jour × zone ayant au moins une détection."),
     ("0. Repères", "Instant de référence",
-     "VAR d = [Date de référence]\nRETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
+     "VAR d = [Date de référence]\nRETURN IF(d < [Jour courant], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
      "Maintenant, ou la fin du jour de référence quand un jour passé est rejoué."),
     ("2. Feux", "Détections (24 h)",
      "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0",
