@@ -3,11 +3,11 @@
   "name": "9d47b3bbe21d6813095c",
   "position": {
     "x": 648,
-    "y": 384,
-    "z": 21000,
-    "height": 138,
+    "y": 402,
+    "z": 22000,
+    "height": 134,
     "width": 616,
-    "tabOrder": 21000
+    "tabOrder": 22000
   },
   "visual": {
     "visualType": "tableEx",
@@ -242,7 +242,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Garde-fou : biais mesuré sur les prévisions arrivées à échéance'"
+                  "Value": "'Garde-fou : biais à J+1 sur les 180 derniers jours seulement'"
                 }
               }
             },
@@ -294,7 +294,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Fenêtre de 180 jours · correction appliquée seulement si l''écart réduit dépasse 3'"
+                  "Value": "'Autre période que le biais annuel ci-dessus, donc autre valeur · correction si l''écart réduit dépasse 3'"
                 }
               }
             },

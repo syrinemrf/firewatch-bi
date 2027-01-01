@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "6f06d96feb2688b5d821",
+  "name": "a30321482dbdaccb0738",
   "position": {
-    "x": 556,
-    "y": 336,
-    "z": 20000,
-    "height": 22,
-    "width": 106,
-    "tabOrder": 20000
+    "x": 424,
+    "y": 541,
+    "z": 42000,
+    "height": 30,
+    "width": 194,
+    "tabOrder": 42000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,15 +19,14 @@
               {
                 "textRuns": [
                   {
-                    "value": "Jendouba sud",
+                    "value": "Prévision à 7 jours",
                     "textStyle": {
-                      "fontSize": "9pt",
-                      "color": "#FFFFFF",
+                      "fontSize": "13pt",
+                      "color": "#2B2B2B",
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalTextAlignment": "center"
+                ]
               }
             ]
           }
@@ -41,25 +40,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "40D"
+                  "Value": "false"
                 }
               }
             }
@@ -72,25 +53,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
+                  "Value": "false"
                 }
               }
             }

@@ -3,11 +3,11 @@
   "name": "463a9f0d7e219a7c010a",
   "position": {
     "x": 648,
-    "y": 154,
-    "z": 18000,
-    "height": 220,
+    "y": 194,
+    "z": 19000,
+    "height": 200,
     "width": 300,
-    "tabOrder": 18000
+    "tabOrder": 19000
   },
   "visual": {
     "visualType": "lineChart",

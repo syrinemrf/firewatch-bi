@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "44fec32f8ffc1903a644",
+  "name": "7ed4721a1d737bf96ea5",
   "position": {
-    "x": 1032,
-    "y": 320,
-    "z": 24000,
-    "height": 22,
-    "width": 106,
-    "tabOrder": 24000
+    "x": 1028,
+    "y": 541,
+    "z": 50000,
+    "height": 30,
+    "width": 194,
+    "tabOrder": 50000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,15 +19,14 @@
               {
                 "textRuns": [
                   {
-                    "value": "Nabeul ouest",
+                    "value": "Simulateur",
                     "textStyle": {
-                      "fontSize": "9pt",
-                      "color": "#FFFFFF",
+                      "fontSize": "13pt",
+                      "color": "#2B2B2B",
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalTextAlignment": "center"
+                ]
               }
             ]
           }
@@ -41,25 +40,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "40D"
+                  "Value": "false"
                 }
               }
             }
@@ -72,25 +53,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
+                  "Value": "false"
                 }
               }
             }

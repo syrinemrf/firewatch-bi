@@ -165,7 +165,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'zone la plus exposée'"
+                  "Value": "'valeur du jour (J+0), non évaluée'"
                 }
               }
             },

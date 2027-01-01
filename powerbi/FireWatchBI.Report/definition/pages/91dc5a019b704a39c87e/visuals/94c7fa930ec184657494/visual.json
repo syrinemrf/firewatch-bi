@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "d8d1f26edc798a41a7c6",
+  "name": "94c7fa930ec184657494",
   "position": {
-    "x": 790,
-    "y": 368,
-    "z": 22000,
-    "height": 22,
-    "width": 50,
-    "tabOrder": 22000
+    "x": 122,
+    "y": 631,
+    "z": 54000,
+    "height": 30,
+    "width": 194,
+    "tabOrder": 54000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,15 +19,14 @@
               {
                 "textRuns": [
                   {
-                    "value": "Béja",
+                    "value": "Activité des feux",
                     "textStyle": {
-                      "fontSize": "9pt",
-                      "color": "#FFFFFF",
+                      "fontSize": "13pt",
+                      "color": "#2B2B2B",
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalTextAlignment": "center"
+                ]
               }
             ]
           }
@@ -41,25 +40,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "40D"
+                  "Value": "false"
                 }
               }
             }
@@ -72,25 +53,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#141820'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
+                  "Value": "false"
                 }
               }
             }

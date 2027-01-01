@@ -1,0 +1,101 @@
+table FiabiliteDirect
+	lineageTag: d55c1ab4-ad92-59e1-bdec-f444f19ba9de
+
+	column origine
+		dataType: string
+		lineageTag: 8a44a718-d726-5c7d-b515-2b93b29d815c
+		summarizeBy: none
+		sourceColumn: origine
+
+		annotation SummarizationSetBy = Automatic
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 96e4eef2-080b-5e62-8ebf-9f3c9bf2380d
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = Automatic
+
+	column echeance_j
+		dataType: int64
+		formatString: 0
+		lineageTag: e805eab3-e35d-5171-b78a-92c31adad7b5
+		summarizeBy: none
+		sourceColumn: echeance_j
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_previsions
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6982d7fb-3110-557c-88ef-d0e35ffc0cbb
+		summarizeBy: none
+		sourceColumn: nb_previsions
+
+		annotation SummarizationSetBy = Automatic
+
+	column nb_jours_feu
+		dataType: int64
+		formatString: #,0
+		lineageTag: 952185ae-76af-50cb-a67f-7868bf3c779b
+		summarizeBy: none
+		sourceColumn: nb_jours_feu
+
+		annotation SummarizationSetBy = Automatic
+
+	column premier_jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 1375273c-7b9f-588b-9068-555c1262f3f0
+		summarizeBy: none
+		sourceColumn: premier_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column dernier_jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 35fa18fd-34c9-5124-a18c-1a653a56faf5
+		summarizeBy: none
+		sourceColumn: dernier_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column brier
+		dataType: double
+		formatString: 0.000
+		lineageTag: 61771fb9-5a2f-5614-bb9e-734ec8c0bc45
+		summarizeBy: none
+		sourceColumn: brier
+
+		annotation SummarizationSetBy = Automatic
+
+	column brier_climatologie
+		dataType: double
+		formatString: 0.000
+		lineageTag: 74254871-abbc-528c-9fd6-98df76116503
+		summarizeBy: none
+		sourceColumn: brier_climatologie
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FiabiliteDirect = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Serveur, Base),
+				    Vue = Source{[Schema="dwh", Item="v_fiabilite_origine"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"origine", "annee", "echeance_j", "nb_previsions", "nb_jours_feu", "premier_jour", "dernier_jour", "brier", "brier_climatologie"}),
+				    TypesDates = Table.TransformColumns(Colonnes, {{"premier_jour", each if _ = null then null else Date.From(_), type date}, {"dernier_jour", each if _ = null then null else Date.From(_), type date}}),
+				    Types = Table.TransformColumnTypes(TypesDates, {{"origine", type text}, {"annee", Int64.Type}, {"echeance_j", Int64.Type}, {"nb_previsions", Int64.Type}, {"nb_jours_feu", Int64.Type}, {"brier", type number}, {"brier_climatologie", type number}}),
+				    Filtre = Table.SelectRows(Types, each [origine] = "OPERATIONNELLE")
+				in
+				    Filtre
+
+	annotation PBI_ResultType = Table

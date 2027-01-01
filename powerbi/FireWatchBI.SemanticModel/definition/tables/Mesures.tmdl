@@ -412,7 +412,7 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 2eaa7746-464d-5ec7-bed1-4a1007c4bea4
 
-	/// Prévisions arrivées à échéance et confrontées aux observations (année de test).
+	/// Prévisions de 2026 reconstituées a posteriori, de J+1 à J+7, confrontées aux observations.
 	measure 'Prévisions vérifiées' = SUM(FiabiliteEcheance[nb_previsions])
 		formatString: #,0
 		displayFolder: 6. Fiabilité
@@ -456,13 +456,13 @@ table Mesures
 
 	/// Gain sur la climatologie des prévisions faites un jour à l'avance.
 	measure 'Gain à J+1' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)
-		formatString: 0%
+		formatString: 0.0%
 		displayFolder: 6. Fiabilité
 		lineageTag: 2ac889b1-9428-55fb-9ffc-877fdcb0b6a5
 
 	/// Gain sur la climatologie des prévisions émises sept jours avant.
 	measure 'Gain à J+7' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)
-		formatString: 0%
+		formatString: 0.0%
 		displayFolder: 6. Fiabilité
 		lineageTag: 4f7a9ba4-5c9a-50f8-b4e2-30d5db406e1d
 
@@ -498,9 +498,22 @@ table Mesures
 		lineageTag: e49d6160-91aa-5b9f-b124-a72bc7f02a2a
 
 	/// Phrase de synthèse sur la fiabilité de l'indice.
-	measure 'Fiabilité (texte)' = "Indice vérifié sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions de 2026, année jamais vue à l'apprentissage : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0%") & " à J+7)."
+	measure 'Fiabilité (texte)' = "Indice vérifié a posteriori sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions reconstituées de 2026 (coefficients appris sur 2024-2025) : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0.0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0.0%") & " à J+7). La valeur du jour (J+0) n'est pas évaluée."
 		displayFolder: 6. Fiabilité
 		lineageTag: 94153801-0071-5457-b816-263f36c1c2c7
+
+	/// Prévisions réellement émises par la chaîne, séparées des prévisions reconstituées.
+	measure 'Résultats en direct (texte)' = ```
+			VAR n = SUM(FiabiliteDirect[nb_previsions])
+			VAR f = SUM(FiabiliteDirect[nb_jours_feu])
+			VAR jours = DATEDIFF(MIN(FiabiliteDirect[premier_jour]), MAX(FiabiliteDirect[dernier_jour]), DAY) + 1
+			VAR g = 1 - DIVIDE(SUMX(FiabiliteDirect, FiabiliteDirect[brier] * FiabiliteDirect[nb_previsions]), SUMX(FiabiliteDirect, FiabiliteDirect[brier_climatologie] * FiabiliteDirect[nb_previsions]))
+			RETURN IF(ISBLANK(n), "En direct : aucune prévision arrivée à échéance.",
+			    "En direct (J+1 à J+7), compté à part : " & FORMAT(n, "#,0") & " prévisions émises avant le jour prévu, sur " & jours & " jours, dont " & f & " avec feu. Gain de " & FORMAT(g, "0.0%") & " sur la climatologie"
+			    & IF(jours < 90 || f < 100, " : trop peu de cas pour conclure.", "."))
+			```
+		displayFolder: 6. Fiabilité
+		lineageTag: bac2636a-dcf3-5ec2-8038-b21c2a4ee350
 
 	/// Satellites ayant publié une détection sur la zone dans les 21 derniers jours.
 	measure 'Satellites actifs' = CALCULATE(COUNTROWS(Satellites), Satellites[etat] = "actif") + 0

@@ -141,19 +141,24 @@ TABLES = {
         ("echeance_j", "int", {}),
     ], ajouts=[("ordre_classe", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger])', dict(hidden=True)),
                ("ordre_decision", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_decision])', dict(hidden=True))]),
-    "FiabiliteEcheance": dict(schema="dwh", vue="v_fiabilite_echeance", cols=[
-        ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
+    "FiabiliteEcheance": dict(schema="dwh", vue="v_fiabilite_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
         ("nb_jours_feu", "int", dict(fmt="#,0")), ("probabilite_annoncee", "num", dict(fmt="0.0%")),
         ("frequence_observee", "num", dict(fmt="0.0%")), ("biais", "num", dict(fmt="+0.0%;-0.0%;0.0%")),
         ("brier", "num", dict(fmt="0.000")), ("brier_climatologie", "num", dict(fmt="0.000")),
-        ("gain_brier", "num", dict(fmt="0.0%")), ("auc", "num", dict(fmt="0.000")),
-    ], filtre='each [annee] >= 2026',      # 2026 et après : années jamais vues à l'apprentissage
+        ("auc", "num", dict(fmt="0.000")),
+    ], filtre='each [origine] = "RECONSTITUEE" and [annee] = 2026',      # coefficients appris sur 2024-2025 ; J+0 exclu par la vue
         ajouts=[("echeance", "txt", 'each "J+" & Text.From([echeance_j])', dict(sortBy="echeance_j"))]),
-    "FiabiliteClasse": dict(schema="dwh", vue="v_fiabilite_classe", cols=[
-        ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("classe_danger", "txt", dict(sortBy="ordre_classe")),
+    "FiabiliteDirect": dict(schema="dwh", vue="v_fiabilite_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
+        ("nb_jours_feu", "int", dict(fmt="#,0")), ("premier_jour", "date", {}), ("dernier_jour", "date", {}),
+        ("brier", "num", dict(fmt="0.000")), ("brier_climatologie", "num", dict(fmt="0.000")),
+    ], filtre='each [origine] = "OPERATIONNELLE"'),
+    "FiabiliteClasse": dict(schema="dwh", vue="v_fiabilite_classe_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("classe_danger", "txt", dict(sortBy="ordre_classe")),
         ("nb_previsions", "int", dict(fmt="#,0")), ("probabilite_annoncee", "num", dict(fmt="0.0%")),
         ("frequence_observee", "num", dict(fmt="0.0%")), ("nb_jours_feu", "int", dict(fmt="#,0")),
-    ], filtre='each [annee] >= 2026',
+    ], filtre='each [origine] = "RECONSTITUEE" and [annee] = 2026',
         ajouts=[("ordre_classe", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger])', dict(hidden=True))]),
     "GardeFou": dict(schema="dwh", vue="v_garde_fou", cols=[
         ("date_calcul", "date", {}), ("fenetre_debut", "date", {}), ("fenetre_fin", "date", {}),
@@ -555,7 +560,7 @@ MESURES = [
      "0", "Nombre de couples zone x jour au-dessus du seuil, du jour de référence à J+7."),
 
     ("6. Fiabilité", "Prévisions vérifiées", "SUM(FiabiliteEcheance[nb_previsions])", "#,0",
-     "Prévisions arrivées à échéance et confrontées aux observations (année de test)."),
+     "Prévisions de 2026 reconstituées a posteriori, de J+1 à J+7, confrontées aux observations."),
     ("6. Fiabilité", "AUC (vérification)",
      "DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[auc] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))", "0.000",
      "Pouvoir de discrimination de l'indice (1 = parfait, 0,5 = hasard)."),
@@ -571,9 +576,9 @@ MESURES = [
      "DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[biais] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))", "+0.0%;-0.0%;0.0%",
      "Probabilité annoncée moins fréquence observée."),
     ("6. Fiabilité", "AUC à J+1", "CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)", "0.00", "AUC des prévisions faites un jour à l'avance."),
-    ("6. Fiabilité", "Gain à J+1", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)", "0%",
+    ("6. Fiabilité", "Gain à J+1", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)", "0.0%",
      "Gain sur la climatologie des prévisions faites un jour à l'avance."),
-    ("6. Fiabilité", "Gain à J+7", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)", "0%",
+    ("6. Fiabilité", "Gain à J+7", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)", "0.0%",
      "Gain sur la climatologie des prévisions émises sept jours avant."),
     ("6. Fiabilité", "Biais à J+1", "CALCULATE([Biais (vérification)], FiabiliteEcheance[echeance_j] = 1)", "+0.0%;-0.0%;0.0%", None),
     ("6. Fiabilité", "Probabilité annoncée (J+1)",
@@ -591,8 +596,16 @@ MESURES = [
      "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Fiabilité (texte)",
-     "\"Indice vérifié sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions de 2026, année jamais vue à l'apprentissage : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0%\") & \" à J+7).\"",
+     "\"Indice vérifié a posteriori sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions reconstituées de 2026 (coefficients appris sur 2024-2025) : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0.0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0.0%\") & \" à J+7). La valeur du jour (J+0) n'est pas évaluée.\"",
      None, "Phrase de synthèse sur la fiabilité de l'indice."),
+    ("6. Fiabilité", "Résultats en direct (texte)",
+     "VAR n = SUM(FiabiliteDirect[nb_previsions])\nVAR f = SUM(FiabiliteDirect[nb_jours_feu])\n"
+     "VAR jours = DATEDIFF(MIN(FiabiliteDirect[premier_jour]), MAX(FiabiliteDirect[dernier_jour]), DAY) + 1\n"
+     "VAR g = 1 - DIVIDE(SUMX(FiabiliteDirect, FiabiliteDirect[brier] * FiabiliteDirect[nb_previsions]), SUMX(FiabiliteDirect, FiabiliteDirect[brier_climatologie] * FiabiliteDirect[nb_previsions]))\n"
+     "RETURN IF(ISBLANK(n), \"En direct : aucune prévision arrivée à échéance.\",\n"
+     "    \"En direct (J+1 à J+7), compté à part : \" & FORMAT(n, \"#,0\") & \" prévisions émises avant le jour prévu, sur \" & jours & \" jours, dont \" & f & \" avec feu. Gain de \" & FORMAT(g, \"0.0%\") & \" sur la climatologie\"\n"
+     "    & IF(jours < 90 || f < 100, \" : trop peu de cas pour conclure.\", \".\"))",
+     None, "Prévisions réellement émises par la chaîne, séparées des prévisions reconstituées."),
 
     ("7. Collecte", "Satellites actifs", "CALCULATE(COUNTROWS(Satellites), Satellites[etat] = \"actif\") + 0", "0",
      "Satellites ayant publié une détection sur la zone dans les 21 derniers jours."),
@@ -1424,6 +1437,7 @@ def page_accueil():
     p.texte_mesure("risque", "[Risque maximal (texte)]", 44, 146, 420, 118, taille=66, gras=True)
     p.texte_mesure("risque_zone", "[Zone du risque maximal (texte)]", 48, 268, 440, 46, taille=13)
     p.texte_mesure("etat", "[État zones à mobiliser]", 48, 314, 132, 32, taille=11, gras=True, fond="[Couleur zones à mobiliser]")
+    p.texte("Valeur du jour (J+0) : non évaluée", 192, 318, 300, 26, taille=10, couleur_t="#FFFFFF")
     p.texte_mesure("fraicheur", "[État court (accueil)]", 1048, 72, 208, 28, taille=9, fond="[Couleur bandeau (accueil)]")
 
     # Les six zones à leur vraie position sur l'image, dans la couleur de leur état
@@ -1444,7 +1458,7 @@ def page_accueil():
 
     # Quatre chiffres, à cheval sur l'image
     for i, (mesure, titre) in enumerate([("[Zones à mobiliser]", "Zones à mobiliser"), ("[Détections (24 h)]", "Détections en 24 h"),
-                                         ("[Détections (7 j)]", "Détections en 7 jours"), ("[AUC à J+1]", "Fiabilité de l'indice (AUC)")]):
+                                         ("[Détections (7 j)]", "Détections en 7 jours"), ("[AUC à J+1]", "AUC à J+1 (2026 reconstitué)")]):
         v = p.carte(f"k_{i}", mesure, titre, 48 + i * 302, 402, 278, 92, taille=26)
         vco = v["visual"]["visualContainerObjects"]
         vco["title"][0]["properties"].update(alignment=lit("center"), fontColor=couleur(GRIS_DOUX), bold=lit(False), fontSize=lit(10))
@@ -1470,7 +1484,7 @@ def page_synthese():
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 1056, 108, 208, 86, unique=True, defaut=0.3, groupe="seuil")
     y = 204
     p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=22, etat="zones à mobiliser")
-    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="zone la plus exposée")
+    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="valeur du jour (J+0), non évaluée")
     p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 436, y, 198, 86, taille=22, etat="détections (24 h)")
     p.carte("k_7j", "[Détections (7 j)]", "Détections de feu (7 j)", 646, y, 198, 86, taille=22, etat="détections (7 j)")
     p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=22, etat="satellites")
@@ -1593,42 +1607,43 @@ def page_activite():
 
 
 def page_fiabilite():
-    p = Page("fiabilite", "Fiabilité de l'indice", "L'indice se vérifie lui-même : chaque prévision archivée est confrontée à ce que les satellites ont vu")
+    p = Page("fiabilite", "Fiabilité de l'indice", "Prévisions de 2026 reconstituées a posteriori, J+1 à J+7, confrontées aux satellites · coefficients appris sur 2024-2025")
     y = 64
-    p.carte("k_n", "[Prévisions vérifiées]", "Prévisions vérifiées", 16, y, 180, 80, taille=24)
+    p.carte("k_n", "[Prévisions vérifiées]", "Prévisions vérifiées", 16, y, 180, 80, taille=18, note="reconstituées, 2026")
     p.carte("k_auc", "[AUC à J+1]", "AUC à J+1", 208, y, 150, 80, taille=18, etat="AUC")
     p.carte("k_gain1", "[Gain à J+1]", "Gain à J+1", 370, y, 160, 80, taille=18, etat="gain à J+1")
     p.carte("k_gain7", "[Gain à J+7]", "Gain à J+7", 542, y, 160, 80, taille=18, etat="gain à J+7")
-    p.carte("k_biais", "[Biais à J+1]", "Biais à J+1", 714, y, 160, 80, taille=24)
+    p.carte("k_biais", "[Biais à J+1]", "Biais à J+1", 714, y, 160, 80, taille=18, note="toute l'année 2026")
+    p.carte("direct", "[Résultats en direct (texte)]", None, 16, 150, 1248, 38, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
     p.carte("k_gf", "[Garde-fou (verdict)]", "Verdict du garde-fou", 886, y, 378, 80, taille=13, etat="garde-fou")
-    p.graphique("brier", "clusteredColumnChart", 16, 154, 620, 220, "Erreur de prévision selon l'échéance (score de Brier, plus bas = meilleur)",
+    p.graphique("brier", "clusteredColumnChart", 16, 194, 620, 200, "Erreur de prévision selon l'échéance (score de Brier, plus bas = meilleur)",
                 "FiabiliteEcheance.echeance", ["[Brier de l'indice]", "[Brier de la climatologie]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[Brier de l'indice]": "Indice FireWatch",
                       "[Brier de la climatologie]": "Climatologie par zone et par mois"},
                 sous_titre="L'indice reste meilleur que la climatologie jusqu'à sept jours d'avance", legende=True)
-    p.graphique("auc", "lineChart", 648, 154, 300, 220, "Pouvoir de discrimination (AUC)",
+    p.graphique("auc", "lineChart", 648, 194, 300, 200, "Pouvoir de discrimination (AUC)",
                 "FiabiliteEcheance.echeance", ["[AUC (vérification)]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[AUC (vérification)]": "AUC"},
                 sous_titre="1 = parfait, 0,5 = hasard",
                 objets={"valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
                                                       "start": lit(0.5), "end": lit(1), "showAxisTitle": lit(False),
                                                       "gridlineShow": lit(True), "gridlineColor": couleur(GRILLE)}}]})
-    p.graphique("gain", "clusteredColumnChart", 960, 154, 304, 220, "Gain sur la climatologie",
+    p.graphique("gain", "clusteredColumnChart", 960, 194, 304, 200, "Gain sur la climatologie",
                 "FiabiliteEcheance.echeance", ["[Gain sur la climatologie]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[Gain sur la climatologie]": "Gain"},
                 sous_titre="Part de l'erreur supprimée")
-    p.graphique("classe", "clusteredColumnChart", 16, 384, 620, 320, "Ce que l'indice annonce et ce qui se produit (prévisions à J+1)",
+    p.graphique("classe", "clusteredColumnChart", 16, 402, 620, 302, "Ce que l'indice annonce et ce qui se produit (prévisions à J+1)",
                 "FiabiliteClasse.classe_danger", ["[Probabilité annoncée (J+1)]", "[Fréquence observée (J+1)]"],
                 noms={"FiabiliteClasse.classe_danger": "Classe de danger", "[Probabilité annoncée (J+1)]": "Probabilité annoncée",
                       "[Fréquence observée (J+1)]": "Fréquence de feu observée"},
-                sous_titre="Des barres proches : quand l'indice annonce 40 %, il y a feu environ 4 fois sur 10", legende=True)
-    p.tableau("gf", 648, 384, 616, 138, "Garde-fou : biais mesuré sur les prévisions arrivées à échéance",
+                sous_titre="Légère sous-estimation : le feu est un peu plus fréquent qu'annoncé, surtout dans la classe « modéré »", legende=True)
+    p.tableau("gf", 648, 402, 616, 134, "Garde-fou : biais à J+1 sur les 180 derniers jours seulement",
               ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.etat"],
               noms={"GardeFou.date_calcul": "Calcul du", "GardeFou.nb_previsions": "Prévisions", "GardeFou.biais": "Biais",
                     "GardeFou.z_biais": "Écart réduit", "GardeFou.etat": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
-              sous_titre="Fenêtre de 180 jours · correction appliquée seulement si l'écart réduit dépasse 3")
-    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite, du 01/01/2024 au 02/11/2026",
+              sous_titre="Autre période que le biais annuel ci-dessus, donc autre valeur · correction si l'écart réduit dépasse 3")
+    p.tableau("sat", 648, 544, 616, 160, "Apport de chaque satellite, du 01/01/2024 au 02/11/2026",
               ["Satellites.satellite", "Satellites.etat", "[Détections (satellite)]", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
               noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État actuel", "[Détections (satellite)]": "Détections",
                     "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"},

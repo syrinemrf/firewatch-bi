@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "339cb37303e987d7c8f0",
+  "name": "d65d17aad185c1533524",
   "position": {
-    "x": 122,
-    "y": 631,
-    "z": 53000,
-    "height": 30,
-    "width": 194,
-    "tabOrder": 53000
+    "x": 579,
+    "y": 240,
+    "z": 27000,
+    "height": 22,
+    "width": 113,
+    "tabOrder": 27000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,14 +19,15 @@
               {
                 "textRuns": [
                   {
-                    "value": "Activité des feux",
+                    "value": "Jendouba nord",
                     "textStyle": {
-                      "fontSize": "13pt",
-                      "color": "#2B2B2B",
+                      "fontSize": "9pt",
+                      "color": "#FFFFFF",
                       "fontWeight": "bold"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "center"
               }
             ]
           }
@@ -40,7 +41,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#141820'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "40D"
                 }
               }
             }
@@ -53,7 +72,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#141820'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
                 }
               }
             }

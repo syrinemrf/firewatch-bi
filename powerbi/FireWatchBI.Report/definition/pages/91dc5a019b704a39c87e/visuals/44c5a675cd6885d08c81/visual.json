@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "0b7eb4362392fe301e6d",
+  "name": "44c5a675cd6885d08c81",
   "position": {
-    "x": 424,
-    "y": 631,
-    "z": 57000,
-    "height": 30,
-    "width": 194,
-    "tabOrder": 57000
+    "x": 556,
+    "y": 336,
+    "z": 21000,
+    "height": 22,
+    "width": 106,
+    "tabOrder": 21000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,14 +19,15 @@
               {
                 "textRuns": [
                   {
-                    "value": "Fiabilité",
+                    "value": "Jendouba sud",
                     "textStyle": {
-                      "fontSize": "13pt",
-                      "color": "#2B2B2B",
+                      "fontSize": "9pt",
+                      "color": "#FFFFFF",
                       "fontWeight": "bold"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "center"
               }
             ]
           }
@@ -40,7 +41,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#141820'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "40D"
                 }
               }
             }
@@ -53,7 +72,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#141820'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
                 }
               }
             }

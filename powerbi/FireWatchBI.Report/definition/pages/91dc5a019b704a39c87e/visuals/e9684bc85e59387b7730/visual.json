@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
-  "name": "2f7a50197d3c6a358049",
+  "name": "e9684bc85e59387b7730",
   "position": {
     "x": 726,
-    "y": 541,
-    "z": 45000,
+    "y": 631,
+    "z": 62000,
     "height": 30,
     "width": 194,
-    "tabOrder": 45000
+    "tabOrder": 62000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Surveillance",
+                    "value": "Qualité des données",
                     "textStyle": {
                       "fontSize": "13pt",
                       "color": "#2B2B2B",
