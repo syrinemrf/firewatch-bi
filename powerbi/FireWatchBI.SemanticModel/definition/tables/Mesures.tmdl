@@ -827,15 +827,52 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: 55681d0f-5b31-5e13-99fc-481e4c9adae0
 
-	/// Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité.
+	/// Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité. Vide hors du domaine de validité.
 	measure 'Sim vitesse du front (km/h)' = ```
 			VAR u = [Sim vent (km/h)]
 			VAR f = [Sim frein de l'humidité]
-			RETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)
+			RETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f) && NOT [Sim hors domaine], 0.1 * u * f)
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: c185be83-7c99-5a20-a116-c2d16e42fd89
+
+	/// Vrai si le combustible fin dépasse 7,5 % d'eau : au-delà, les auteurs de la règle des 10 % annoncent une surestimation (Alexander et Cruz, 2019).
+	measure 'Sim hors domaine' = ```
+			VAR m = [Sim humidité du combustible (%)]
+			RETURN NOT ISBLANK(m) && m >= 7.5
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: ae140e84-4de7-5b1b-a4f3-8325d657be5c
+
+	/// Vrai si les réglages manuels sont utilisés.
+	measure 'Sim mode manuel' = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
+		displayFolder: 8. Simulateur
+		lineageTag: 65159f72-3f31-54e0-9891-e48994f246dc
+
+	/// Vitesse affichée, tiret si aucun calcul valable.
+	measure 'Sim vitesse (texte)' = ```
+			VAR v = [Sim vitesse du front (km/h)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: 650fb67d-6892-50d3-953d-247d98244d37
+
+	/// Distance affichée, tiret si aucun calcul valable.
+	measure 'Sim distance en 6 h (texte)' = ```
+			VAR v = [Sim distance en 6 h (km)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: bf416d88-5933-5e3a-9c6c-c707093556f5
+
+	/// Surface affichée, tiret si aucun calcul valable.
+	measure 'Sim surface en 6 h (texte)' = ```
+			VAR v = [Sim surface en 6 h (ha)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "#,0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: 7f926e5b-35dd-58a2-9bb2-38aa468f6724
 
 	/// Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP).
 	measure 'Sim allongement' = ```
@@ -870,7 +907,7 @@ table Mesures
 			VAR az = RADIANS([Sim cap (°)])
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
-			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * SIN(az) + yp * COS(az)))
+			RETURN SWITCH(ty, "depart", 0, "contour", IF(NOT ISBLANK(h), xp * SIN(az) + yp * COS(az)))
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
@@ -890,7 +927,7 @@ table Mesures
 			VAR az = RADIANS([Sim cap (°)])
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
-			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * COS(az) - yp * SIN(az)))
+			RETURN SWITCH(ty, "depart", 0, "contour", IF(NOT ISBLANK(h), xp * COS(az) - yp * SIN(az)))
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
@@ -1115,14 +1152,17 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: e87928f5-f855-5926-8bfd-de97aba2ba3a
 
-	/// Phrase de lecture du simulateur.
+	/// Phrase de lecture du simulateur, ou message quand la formule n'est pas valable.
 	measure 'Sim lecture' = ```
 			VAR u = [Sim vent (km/h)]
 			VAR v = [Sim vitesse du front (km/h)]
 			VAR manuel = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
 			VAR source = IF(manuel, "réglage manuel", "météo du " & FORMAT([Date de référence], "dd/mm/yyyy") & ", zone " & [Sim zone météo])
-			RETURN IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
-			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité])
+			VAR m = [Sim humidité du combustible (%)]
+			RETURN IF([Sim hors domaine], "Pas de simulation : végétation trop humide pour la formule (" & FORMAT(m, "0.0") & " % d'eau estimée, limite 7,5 % ; Alexander et Cruz, 2019). "
+			    & "Conditions : " & FORMAT([Sim humidité (%)], "0") & " % d'humidité, " & FORMAT([Sim température (°C)], "0") & " °C, vent " & FORMAT(u, "0") & " km/h (" & source & "). Au-delà, la formule surestime le feu. La pluie n'est pas prise en compte.",
+			  IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
+			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité] & IF(u < 20, " Vent inférieur à 20 km/h : surestimation probable.", "") & " La pluie n'est pas prise en compte."))
 			```
 		displayFolder: 8. Simulateur
 		lineageTag: cd086670-fec7-5f5e-89f7-044627cd7f14

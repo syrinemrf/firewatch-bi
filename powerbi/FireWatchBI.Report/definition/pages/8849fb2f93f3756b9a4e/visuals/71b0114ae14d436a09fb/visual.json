@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Sim vitesse du front (km/h)"
+                  "Property": "Sim vitesse (texte)"
                 }
               },
-              "queryRef": "Mesures.Sim vitesse du front (km/h)",
-              "nativeQueryRef": "Sim vitesse du front (km/h)"
+              "queryRef": "Mesures.Sim vitesse (texte)",
+              "nativeQueryRef": "Sim vitesse (texte)"
             }
           ]
         }

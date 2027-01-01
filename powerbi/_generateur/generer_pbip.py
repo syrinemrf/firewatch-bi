@@ -696,6 +696,10 @@ VERS = ('SWITCH({d}, 0, "vers le nord", 45, "vers le nord-est", 90, "vers l\'est
 VENANT = ('SWITCH({d}, 0, "du nord", 45, "du nord-est", 90, "de l\'est", 135, "du sud-est", '
           '180, "du sud", 225, "du sud-ouest", 270, "de l\'ouest", 315, "du nord-ouest")')
 F8 = "8. Simulateur"
+# Domaine de validité : « works best when fine dead fuel moisture content is low (less than 7.5%) ; its use under moister conditions
+# will result in an over-prediction bias » (Alexander et Cruz, Wildland Fire Canada 2019, diapositive 14). Comparaison aux feux réels faite
+# avec des vents de 30 à 100 km/h ; fortes surestimations signalées sous 20 km/h (Cruz et Alexander, Wildfire Magazine, évaluation de 2020).
+HUMIDITE_COMBUSTIBLE_MAX, VENT_SURESTIME = 7.5, 20
 MESURES += [
     (F8, "Sim lieu de départ", f'SELECTEDVALUE(Departs[libelle], "{DEPART_SIM_DEFAUT}")', None, "Lieu de départ du feu simulé."),
     (F8, "Sim latitude départ", "VAR v = SELECTEDVALUE(Departs[latitude])\nRETURN IF(ISBLANK(v), "
@@ -727,8 +731,15 @@ MESURES += [
      "VAR m = [Sim humidité du combustible (%)]\nRETURN IF(NOT ISBLANK(m), MIN(1, 18.35 * POWER(m, -1.495)))", "0.00",
      "Coefficient entre 0 et 1 : 1 par temps sec (combustible à 7 % d'eau ou moins), plus petit quand l'air est humide."),
     (F8, "Sim vitesse du front (km/h)",
-     "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)", "0.0",
-     "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité."),
+     "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f) && NOT [Sim hors domaine], 0.1 * u * f)", "0.0",
+     "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité. Vide hors du domaine de validité."),
+    (F8, "Sim hors domaine",
+     f"VAR m = [Sim humidité du combustible (%)]\nRETURN NOT ISBLANK(m) && m >= {HUMIDITE_COMBUSTIBLE_MAX}", None,
+     "Vrai si le combustible fin dépasse 7,5 % d'eau : au-delà, les auteurs de la règle des 10 % annoncent une surestimation (Alexander et Cruz, 2019)."),
+    (F8, "Sim mode manuel", 'SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"', None, "Vrai si les réglages manuels sont utilisés."),
+    (F8, "Sim vitesse (texte)", 'VAR v = [Sim vitesse du front (km/h)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Vitesse affichée, tiret si aucun calcul valable."),
+    (F8, "Sim distance en 6 h (texte)", 'VAR v = [Sim distance en 6 h (km)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Distance affichée, tiret si aucun calcul valable."),
+    (F8, "Sim surface en 6 h (texte)", 'VAR v = [Sim surface en 6 h (ha)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "#,0"))', None, "Surface affichée, tiret si aucun calcul valable."),
     (F8, "Sim allongement",
      "VAR u = [Sim vent (km/h)]\nRETURN IF(NOT ISBLANK(u), 1 + 8.729 * POWER(1 - EXP(-0.03 * u), 2.155))", "0.0",
      "Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP)."),
@@ -736,10 +747,10 @@ MESURES += [
      "VAR lb = [Sim allongement]\nVAR e = SQRT(1 - DIVIDE(1, lb * lb))\nRETURN IF(NOT ISBLANK(lb), [Sim vitesse du front (km/h)] * DIVIDE(1 - e, 1 + e))",
      "0.00", "Vitesse du feu contre le vent, déduite de la forme de l'ellipse."),
     (F8, "Sim point est (km)",
-     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * SIN(az) + yp * COS(az)))", "0.0",
+     SIM_POINT + "RETURN SWITCH(ty, \"depart\", 0, \"contour\", IF(NOT ISBLANK(h), xp * SIN(az) + yp * COS(az)))", "0.0",
      "Position du point du contour, en km vers l'est depuis le départ."),
     (F8, "Sim point nord (km)",
-     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * COS(az) - yp * SIN(az)))",
+     SIM_POINT + "RETURN SWITCH(ty, \"depart\", 0, \"contour\", IF(NOT ISBLANK(h), xp * COS(az) - yp * SIN(az)))",
      "0.0", "Position du point du contour, en km vers le nord depuis le départ."),
     (F8, "Sim point latitude",
      "VAR n = [Sim point nord (km)]\nRETURN IF(NOT ISBLANK(n), [Sim latitude départ] + n / 111.32)",
@@ -782,11 +793,15 @@ MESURES += [
     (F8, "Sim lecture",
      "VAR u = [Sim vent (km/h)]\nVAR v = [Sim vitesse du front (km/h)]\nVAR manuel = SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\"\n"
      "VAR source = IF(manuel, \"réglage manuel\", \"météo du \" & FORMAT([Date de référence], \"dd/mm/yyyy\") & \", zone \" & [Sim zone météo])\n"
-     "RETURN IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
+     "VAR m = [Sim humidité du combustible (%)]\n"
+     "RETURN IF([Sim hors domaine], \"Pas de simulation : végétation trop humide pour la formule (\" & FORMAT(m, \"0.0\") & \" % d'eau estimée, limite 7,5 % ; Alexander et Cruz, 2019). \"\n"
+     "    & \"Conditions : \" & FORMAT([Sim humidité (%)], \"0\") & \" % d'humidité, \" & FORMAT([Sim température (°C)], \"0\") & \" °C, vent \" & FORMAT(u, \"0\") & \" km/h (\" & source & \"). Au-delà, la formule surestime le feu. La pluie n'est pas prise en compte.\",\n"
+     "  IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
      "    \"Départ : \" & [Sim lieu de départ] & \". Vent de \" & FORMAT(u, \"0\") & \" km/h venant \" & " + VENANT.format(d="[Sim direction du vent (°)]")
      + " & \", humidité \" & FORMAT([Sim humidité (%)], \"0\") & \" %, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). Le feu avance \" & "
-     + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité])",
-     None, "Phrase de lecture du simulateur."),
+     + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité]"
+     + f" & IF(u < {VENT_SURESTIME}, \" Vent inférieur à {VENT_SURESTIME} km/h : surestimation probable.\", \"\") & \" La pluie n'est pas prise en compte.\"))",
+     None, "Phrase de lecture du simulateur, ou message quand la formule n'est pas valable."),
     ("1. Danger", "Latitude de la zone", "AVERAGE(Zones[latitude_meteo])", "0.00", "Latitude du point de prévision de la zone."),
     ("1. Danger", "Longitude de la zone", "AVERAGE(Zones[longitude_meteo])", "0.00", "Longitude du point de prévision de la zone."),
     ("1. Danger", "Couleur carte (réf.)",
@@ -1661,9 +1676,9 @@ def page_simulateur():
                 "large", "Front.point_id", serie="Front.contour", x_mes="[Sim point longitude]", y_mes="[Sim point latitude]",
                 legende=True, bulle=-24, noms={"Front.point_id": "Point", "Front.contour": "Délai"},
                 objets={"dataPoint": couleurs_contours()})
-    p.carte("k_vit", "[Sim vitesse du front (km/h)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20)
-    p.carte("k_dist", "[Sim distance en 6 h (km)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
-    p.carte("k_surf", "[Sim surface en 6 h (ha)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
+    p.carte("k_vit", "[Sim vitesse (texte)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20)
+    p.carte("k_dist", "[Sim distance en 6 h (texte)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
+    p.carte("k_surf", "[Sim surface en 6 h (texte)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
     axe = {"show": lit(False), "showAxisTitle": lit(False), "gridlineShow": lit(False)}
     vco = conteneur("Forme du front", fond="#2B2B2B", sous_titre="Nord en haut · point blanc : départ du feu")
     vco["title"][0]["properties"]["text"] = {"expr": champ("[Sim titre du plan]")}
