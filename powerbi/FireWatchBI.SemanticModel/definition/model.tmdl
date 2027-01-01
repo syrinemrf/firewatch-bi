@@ -15,6 +15,8 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_QueryOrder = ["Serveur", "Base", "Dates", "Zones", "Detections", "Heures", "JourZone", "FiabiliteEcheance", "FiabiliteClasse", "GardeFou", "Satellites", "Continuite", "Seuil", "Reference", "Localites", "Departs", "Front", "SourceMeteo", "Vent", "DirectionVent", "Humidite", "Temperature", "Simulations", "SimulationPas", "SimulationShap", "Fraicheur", "Lots", "Rejets", "Controles", "QualiteDetections", "Mesures"]
 
+annotation PBI_ProTooling = ["DevMode"]
+
 ref table Dates
 ref table Zones
 ref table Detections
@@ -44,3 +46,6 @@ ref table Rejets
 ref table Controles
 ref table QualiteDetections
 ref table Mesures
+
+ref cultureInfo fr-FR
+

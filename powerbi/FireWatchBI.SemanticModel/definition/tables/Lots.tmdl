@@ -3,8 +3,8 @@ table Lots
 
 	column lot_id
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: a0eee7c4-3c60-50b6-9783-fe04f293f469
 		summarizeBy: none
 		sourceColumn: lot_id
@@ -93,3 +93,4 @@ table Lots
 				    Types
 
 	annotation PBI_ResultType = Table
+

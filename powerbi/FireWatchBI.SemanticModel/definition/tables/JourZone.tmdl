@@ -198,8 +198,8 @@ table JourZone
 
 	column ordre_classe
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: ec497ef4-cea9-531d-be0f-b4e353cdd44f
 		summarizeBy: none
 		sourceColumn: ordre_classe
@@ -208,8 +208,8 @@ table JourZone
 
 	column ordre_decision
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: e328f770-b254-5b4b-be9e-c3995d6a2673
 		summarizeBy: none
 		sourceColumn: ordre_decision
@@ -231,3 +231,4 @@ table JourZone
 				    Ajout1
 
 	annotation PBI_ResultType = Table
+

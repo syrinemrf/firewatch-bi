@@ -19,3 +19,4 @@ table Humidite
 				    Source
 
 	annotation PBI_ResultType = Table
+

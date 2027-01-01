@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "0ab6829eee8a59bac12e",
   "position": {
     "x": 16,
@@ -28,8 +28,8 @@
               },
               "queryRef": "Detections.detection_key",
               "nativeQueryRef": "detection_key",
-              "displayName": "Détection",
-              "active": true
+              "active": true,
+              "displayName": "Détection"
             }
           ]
         },
@@ -48,6 +48,7 @@
               },
               "queryRef": "Mesures.Longitude (point)",
               "nativeQueryRef": "Longitude (point)",
+              "active": true,
               "displayName": "Longitude"
             }
           ]
@@ -93,19 +94,19 @@
                     }
                   }
                 },
-                "scaling": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'Fit'"
-                    }
-                  }
-                },
                 "url": {
                   "expr": {
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
                       "ItemName": "carte_haut.jpg"
+                    }
+                  }
+                },
+                "scaling": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'Fit'"
                     }
                   }
                 }
@@ -245,15 +246,7 @@
       ],
       "fillPoint": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ],
       "dataPoint": [

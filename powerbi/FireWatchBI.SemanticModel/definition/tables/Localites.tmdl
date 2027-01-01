@@ -76,3 +76,4 @@ table Localites
 				    Source
 
 	annotation PBI_ResultType = Table
+

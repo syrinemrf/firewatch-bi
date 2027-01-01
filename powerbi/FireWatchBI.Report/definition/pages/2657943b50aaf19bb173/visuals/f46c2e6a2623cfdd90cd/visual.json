@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "f46c2e6a2623cfdd90cd",
   "position": {
     "x": 668,
@@ -28,26 +28,8 @@
               },
               "queryRef": "Detections.confiance_niveau",
               "nativeQueryRef": "confiance_niveau",
-              "displayName": "Confiance",
-              "active": true
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Détections de feu"
-                }
-              },
-              "queryRef": "Mesures.Détections de feu",
-              "nativeQueryRef": "Détections de feu"
+              "active": true,
+              "displayName": "Confiance"
             }
           ]
         },
@@ -69,6 +51,24 @@
               "displayName": "Moment"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Détections de feu"
+                }
+              },
+              "queryRef": "Mesures.Détections de feu",
+              "nativeQueryRef": "Détections de feu"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -86,8 +86,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

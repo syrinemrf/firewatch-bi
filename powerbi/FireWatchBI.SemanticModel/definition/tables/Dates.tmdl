@@ -88,8 +88,8 @@ table Dates
 
 	column cle_mois
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 10f24f98-8394-55e5-9875-f6f124af854b
 		summarizeBy: none
 		sourceColumn: cle_mois
@@ -114,3 +114,4 @@ table Dates
 				    Ajout3
 
 	annotation PBI_ResultType = Table
+

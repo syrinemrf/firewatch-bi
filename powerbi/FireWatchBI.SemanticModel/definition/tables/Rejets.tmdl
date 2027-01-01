@@ -3,8 +3,8 @@ table Rejets
 
 	column rejet_id
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: cd9d443e-0491-574a-9b96-e60321597dfd
 		summarizeBy: none
 		sourceColumn: rejet_id
@@ -13,8 +13,8 @@ table Rejets
 
 	column lot_id
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: f0b2d3a5-24a6-5e83-bac1-17cc7555b793
 		summarizeBy: none
 		sourceColumn: lot_id
@@ -67,3 +67,4 @@ table Rejets
 				    Types
 
 	annotation PBI_ResultType = Table
+

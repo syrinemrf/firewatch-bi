@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "a5f4d7fcf553221dd91a",
   "position": {
     "x": 16,
@@ -13,26 +13,6 @@
     "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Rows": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Zones"
-                    }
-                  },
-                  "Property": "zone"
-                }
-              },
-              "queryRef": "Zones.zone",
-              "nativeQueryRef": "zone",
-              "displayName": "Zone",
-              "active": true
-            }
-          ]
-        },
         "Columns": {
           "projections": [
             {
@@ -48,8 +28,28 @@
               },
               "queryRef": "Dates.jour_court",
               "nativeQueryRef": "jour_court",
-              "displayName": "Jour",
-              "active": true
+              "active": true,
+              "displayName": "Jour"
+            }
+          ]
+        },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Zones"
+                    }
+                  },
+                  "Property": "zone"
+                }
+              },
+              "queryRef": "Zones.zone",
+              "nativeQueryRef": "zone",
+              "active": true,
+              "displayName": "Zone"
             }
           ]
         },
@@ -166,13 +166,6 @@
                 }
               }
             },
-            "outline": {
-              "expr": {
-                "Literal": {
-                  "Value": "'None'"
-                }
-              }
-            },
             "alignment": {
               "expr": {
                 "Literal": {
@@ -192,15 +185,7 @@
       ],
       "total": [
         {
-          "properties": {
-            "totals": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ],
       "values": [

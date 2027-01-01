@@ -55,3 +55,4 @@ table QualiteDetections
 				    Types
 
 	annotation PBI_ResultType = Table
+

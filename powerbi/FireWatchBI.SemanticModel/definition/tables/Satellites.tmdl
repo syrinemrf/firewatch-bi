@@ -83,3 +83,4 @@ table Satellites
 				    Types
 
 	annotation PBI_ResultType = Table
+

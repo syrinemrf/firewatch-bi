@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "788e4e49c339f615aa5c",
   "position": {
     "x": 16,
@@ -28,8 +28,8 @@
               },
               "queryRef": "SimulationShap.libelle",
               "nativeQueryRef": "libelle",
-              "displayName": "Variable",
-              "active": true
+              "active": true,
+              "displayName": "Variable"
             }
           ]
         },
@@ -68,8 +68,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

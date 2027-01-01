@@ -19,3 +19,4 @@ table Temperature
 				    Source
 
 	annotation PBI_ResultType = Table
+

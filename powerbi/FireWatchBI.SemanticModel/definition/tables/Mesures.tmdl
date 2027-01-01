@@ -8,10 +8,9 @@ table Mesures
 		lineageTag: 9c55402b-368a-5fa1-89b4-d9a41b892752
 
 	/// Date du jour à Tunis.
-	measure 'Aujourd''hui (Tunis)' = ```
+	measure 'Aujourd''hui (Tunis)' =
 			VAR n = UTCNOW() + 1 / 24
 			RETURN DATE(YEAR(n), MONTH(n), DAY(n))
-			```
 		formatString: dd/mm/yyyy
 		displayFolder: 0. Repères
 		lineageTag: 1e508f0a-4bd3-5db9-9613-6fa8f33a04a2
@@ -23,29 +22,26 @@ table Mesures
 		lineageTag: b4e00990-4162-5988-8f79-7680052d788b
 
 	/// Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence ».
-	measure 'Date de référence' = ```
+	measure 'Date de référence' =
 			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
 			VAR choisi = MAX(Reference[date_ref])
 			RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))
-			```
 		formatString: dd/mm/yyyy
 		displayFolder: 0. Repères
 		lineageTag: c60da151-0c6a-5b64-a3d0-84010fdbfbdb
 
 	/// Avertissement affiché quand un jour passé est rejoué.
-	measure 'Jour rejoué' = ```
+	measure 'Jour rejoué' =
 			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
 			VAR d = [Date de référence]
 			RETURN IF(d < courant, "Jour rejoué : " & FORMAT(d, "dd/mm/yyyy") & ". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.")
-			```
 		displayFolder: 0. Repères
 		lineageTag: 954eb7cf-6d8e-5712-a08f-4ce6170aa54b
 
 	/// Bandeau du haut de page : état des données, ou avertissement de jour rejoué.
-	measure Bandeau = ```
+	measure Bandeau =
 			VAR r = [Jour rejoué]
 			RETURN IF(ISBLANK(r), [Message état des données], r)
-			```
 		displayFolder: 0. Repères
 		lineageTag: cac01f17-431b-5c79-8794-e41788e5a5e3
 
@@ -55,11 +51,10 @@ table Mesures
 		lineageTag: 060cb44b-21bd-5130-b517-160e797c352d
 
 	/// Accueil : fraîcheur des données ou jour rejoué, en quelques mots.
-	measure 'État court (accueil)' = ```
+	measure 'État court (accueil)' =
 			VAR m = MAX(Fraicheur[derniere_maj_reussie])
 			RETURN IF(NOT ISBLANK([Jour rejoué]), "Jour rejoué · " & FORMAT([Date de référence], "dd/mm/yyyy"),
 			    IF(ISBLANK(m), "Données à actualiser", "Données " & LOWER([État des données]) & " · " & FORMAT(m, "dd/mm hh:nn")))
-			```
 		displayFolder: 0. Repères
 		lineageTag: b2d5a422-326a-57e9-84d6-0b2a5f5110db
 
@@ -69,40 +64,36 @@ table Mesures
 		lineageTag: f2bcedf2-204b-54fe-b48b-7212d4d26cb5
 
 	/// Probabilité de feu le jour de référence (maximum des zones filtrées).
-	measure 'Probabilité de feu (réf.)' = ```
+	measure 'Probabilité de feu (réf.)' =
 			VAR d = [Date de référence]
 			RETURN CALCULATE(MAX(JourZone[probabilite_decision]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)
-			```
 		formatString: 0%
 		displayFolder: 1. Danger
 		lineageTag: 344474a9-3b7d-5fb3-aaf0-128a389c46e4
 
 	/// Classe IDF correspondant à la probabilité du jour de référence.
-	measure 'Classe de danger (réf.)' = ```
+	measure 'Classe de danger (réf.)' =
 			VAR p = [Probabilité de feu (réf.)]
 			RETURN IF(ISBLANK(p), BLANK(), SWITCH(TRUE(), p >= 0.5, "très élevé", p >= 0.3, "élevé", p >= 0.15, "modéré", p >= 0.05, "faible", "très faible"))
-			```
 		displayFolder: 1. Danger
 		lineageTag: f58df45c-48cf-5c50-9fae-50bd5217e811
 
 	/// Facteur météo qui pèse le plus sur le danger du jour.
-	measure 'Facteur principal (réf.)' = ```
+	measure 'Facteur principal (réf.)' =
 			VAR d = [Date de référence]
 			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] = d)
 			RETURN MAXX(TOPN(1, t, JourZone[probabilite_decision], DESC), JourZone[facteur_principal])
-			```
 		displayFolder: 1. Danger
 		lineageTag: 260bbe3e-b68d-58fd-b83b-6c0fa002f1c9
 
 	/// Conditions météo du jour de référence.
-	measure 'Météo (réf.)' = ```
+	measure 'Météo (réf.)' =
 			VAR d = [Date de référence]
 			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] = d)
 			VAR r = TOPN(1, t, JourZone[probabilite_decision], DESC)
 			RETURN IF(COUNTROWS(t) = 0, BLANK(),
 			    FORMAT(MAXX(r, JourZone[tmax_c]), "0") & " °C · humidité " & FORMAT(MAXX(r, JourZone[humidite_min_pct]), "0") & " % · vent "
 			    & FORMAT(MAXX(r, JourZone[vent_max_kmh]), "0") & " km/h " & MAXX(r, JourZone[vent_secteur]))
-			```
 		displayFolder: 1. Danger
 		lineageTag: a4680b39-23c7-5cb0-a8af-cb56cb80c6e6
 
@@ -134,30 +125,27 @@ table Mesures
 		lineageTag: 9b0a06b6-ef55-5a59-b1a7-e8d676008b04
 
 	/// Probabilité de feu sur la semaine écoulée et les jours de prévision.
-	measure 'Probabilité (J-7 à J+7)' = ```
+	measure 'Probabilité (J-7 à J+7)' =
 			VAR d = MAX(Dates[date_jour])
 			VAR r = [Date de référence]
 			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r - 7 && d <= r + 7, MAX(JourZone[probabilite_decision]))
-			```
 		formatString: 0%
 		displayFolder: 1. Danger
 		lineageTag: 13ab19b0-a4e4-5141-af31-5c12244f4892
 
 	/// Probabilité de feu à partir du jour de référence.
-	measure 'Probabilité (prévision)' = ```
+	measure 'Probabilité (prévision)' =
 			VAR d = MAX(Dates[date_jour])
 			VAR r = [Date de référence]
 			RETURN IF(HASONEVALUE(Dates[date_jour]) && d >= r && d <= r + 7, MAX(JourZone[probabilite_decision]))
-			```
 		formatString: 0%
 		displayFolder: 1. Danger
 		lineageTag: 75d2c902-7fca-54f7-afd1-7405a1c40db6
 
 	/// Couleur de la cellule dans la grille de prévision.
-	measure 'Couleur probabilité (prévision)' = ```
+	measure 'Couleur probabilité (prévision)' =
 			VAR p = [Probabilité (prévision)]
 			RETURN IF(ISBLANK(p), BLANK(), SWITCH(SWITCH(TRUE(), p >= 0.5, "très élevé", p >= 0.3, "élevé", p >= 0.15, "modéré", p >= 0.05, "faible", "très faible"), "très faible", "#F1EEE8", "faible", "#F0D3B4", "modéré", "#DFA066", "élevé", "#B4441B", "très élevé", "#7A2414"))
-			```
 		displayFolder: 1. Danger
 		lineageTag: 56591a1c-faae-53db-b15c-8f1d53d47702
 
@@ -197,28 +185,25 @@ table Mesures
 		lineageTag: 3eb18339-4d6f-5a35-81ec-1f1e15c31722
 
 	/// Maintenant, ou la fin du jour de référence quand un jour passé est rejoué.
-	measure 'Instant de référence' = ```
+	measure 'Instant de référence' =
 			VAR d = [Date de référence]
 			RETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])
-			```
 		formatString: dd/mm/yyyy hh:nn
 		displayFolder: 0. Repères
 		lineageTag: 9f79620c-1f38-512d-b64a-679f5b570ea6
 
 	/// Détections des dernières 24 heures (ou du jour rejoué).
-	measure 'Détections (24 h)' = ```
+	measure 'Détections (24 h)' =
 			VAR n = [Instant de référence]
 			RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0
-			```
 		formatString: 0
 		displayFolder: 2. Feux
 		lineageTag: c4bd8224-4f6c-5454-af26-bf63cf0001dc
 
 	/// Détections des 7 derniers jours (ou des 7 jours finissant le jour rejoué).
-	measure 'Détections (7 j)' = ```
+	measure 'Détections (7 j)' =
 			VAR n = [Instant de référence]
 			RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 7, Detections[observation_utc] < n) + 0
-			```
 		formatString: 0
 		displayFolder: 2. Feux
 		lineageTag: 72850989-e4b4-5cc9-8ebd-447a3ee02a88
@@ -230,19 +215,17 @@ table Mesures
 		lineageTag: de9eb9f4-fa71-57b9-9ad2-62b78f493ea4
 
 	/// Détections de l'année en cours jusqu'à aujourd'hui.
-	measure 'Détections depuis le 1er janvier' = ```
+	measure 'Détections depuis le 1er janvier' =
 			VAR d = [Aujourd'hui (Tunis)]
 			RETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
-			```
 		formatString: #,0
 		displayFolder: 2. Feux
 		lineageTag: 53c68725-1b8a-5255-a33a-402618bc2ad9
 
 	/// Détections de l'année précédente, du 1er janvier à la même date.
-	measure 'Détections même période N-1' = ```
+	measure 'Détections même période N-1' =
 			VAR d = EDATE([Aujourd'hui (Tunis)], -12)
 			RETURN CALCULATE([Détections de feu], REMOVEFILTERS(Dates), Dates[date_jour] >= DATE(YEAR(d), 1, 1), Dates[date_jour] <= d) + 0
-			```
 		formatString: #,0
 		displayFolder: 2. Feux
 		lineageTag: 2756e781-4469-5cde-8b1a-09c342480c36
@@ -254,30 +237,27 @@ table Mesures
 		lineageTag: 91e93088-0e67-5cc7-be06-0857ae0a8343
 
 	/// Phrase de comparaison avec l'année précédente.
-	measure 'Comparaison N-1 (texte)' = ```
+	measure 'Comparaison N-1 (texte)' =
 			VAR a = YEAR([Aujourd'hui (Tunis)]) - 1
 			VAR e = [Évolution vs N-1]
 			RETURN IF(ISBLANK(e), "Pas de comparaison possible avec " & a,
 			    FORMAT(e, "+0%;-0%;0%") & " par rapport à " & a & " (" & FORMAT([Détections même période N-1], "#,0") & " à la même date)")
-			```
 		displayFolder: 2. Feux
 		lineageTag: 82851a90-5dc3-50bd-a43e-b76b3d90fcc3
 
 	/// Heures écoulées depuis le dernier chargement réussi.
-	measure 'Heures depuis la mise à jour' = ```
+	measure 'Heures depuis la mise à jour' =
 			VAR m = MAX(Fraicheur[derniere_maj_reussie])
 			RETURN IF(ISBLANK(m), BLANK(), DATEDIFF(m, [Maintenant (Tunis)], MINUTE) / 60)
-			```
 		formatString: 0.0
 		displayFolder: 3. Décision
 		lineageTag: 6d1a4b84-06dd-5bfa-841d-51e631ddbace
 
 	/// À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées.
-	measure 'État des données' = ```
+	measure 'État des données' =
 			VAR h = [Heures depuis la mise à jour]
 			VAR couvre = [Dernière date disponible] >= [Aujourd'hui (Tunis)]
 			RETURN SWITCH(TRUE(), ISBLANK(h), "Inconnu", h <= 6 && couvre, "À jour", h <= 48, "En retard", "Périmées")
-			```
 		displayFolder: 3. Décision
 		lineageTag: 5fb925c9-4cfc-5ce9-9fc4-49f1ff41e3b6
 
@@ -287,7 +267,7 @@ table Mesures
 		lineageTag: 73d169a8-87de-5503-ae5e-831af1bd6994
 
 	/// Bandeau d'état affiché en haut des pages.
-	measure 'Message état des données' = ```
+	measure 'Message état des données' =
 			VAR m = MAX(Fraicheur[derniere_maj_reussie])
 			VAR h = [Heures depuis la mise à jour]
 			VAR e = [État des données]
@@ -297,7 +277,6 @@ table Mesures
 			    "En retard", "Données en retard : dernière mise à jour le " & quand & ". Le danger affiché est celui du " & FORMAT([Date de référence], "dd/mm/yyyy") & ".",
 			    "Périmées", "Données périmées : dernière mise à jour le " & quand & ". Ne pas décider sur cette base sans vérifier la chaîne de collecte.",
 			    "État des données inconnu : actualiser le modèle.")
-			```
 		displayFolder: 3. Décision
 		lineageTag: 92f4dc9a-f391-583f-a9f8-afcecf305012
 
@@ -308,19 +287,17 @@ table Mesures
 		lineageTag: 0cee15b2-3d1f-5c31-8ef1-4d5e444f0af5
 
 	/// Nombre de zones dont la probabilité atteint le seuil d'alerte le jour de référence.
-	measure 'Zones à mobiliser' = ```
+	measure 'Zones à mobiliser' =
 			VAR s = [Seuil d'alerte]
 			RETURN COUNTROWS(FILTER(VALUES(Zones[zone_code]), [Probabilité de feu (réf.)] >= s)) + 0
-			```
 		formatString: 0
 		displayFolder: 3. Décision
 		lineageTag: b0a813bc-3331-5e90-8d0a-c8de34108957
 
 	/// Codes des zones au-dessus du seuil d'alerte le jour de référence.
-	measure 'Liste des zones à mobiliser' = ```
+	measure 'Liste des zones à mobiliser' =
 			VAR s = [Seuil d'alerte]
 			RETURN CONCATENATEX(FILTER(VALUES(Zones[zone_code]), [Probabilité de feu (réf.)] >= s), Zones[zone_code], ", ", Zones[zone_code], ASC)
-			```
 		displayFolder: 3. Décision
 		lineageTag: 58e1c469-7ae2-5227-9dec-40f219f420f5
 
@@ -330,14 +307,13 @@ table Mesures
 		lineageTag: 4be3be1d-a40b-5695-b760-b5c8feb7043f
 
 	/// Recommandation du jour pour le décideur.
-	measure 'Décision du jour' = ```
+	measure 'Décision du jour' =
 			VAR d = [Date de référence]
 			VAR n = [Zones à mobiliser]
 			VAR s = FORMAT([Seuil d'alerte], "0%")
 			RETURN IF(n > 0,
 			    "MOBILISATION RECOMMANDÉE le " & FORMAT(d, "dd/mm") & " : " & n & IF(n > 1, " zones atteignent", " zone atteint") & " le seuil d'alerte de " & s & " (" & [Liste des zones à mobiliser] & ").",
 			    "Pas d'alerte le " & FORMAT(d, "dd/mm") & " : aucune zone n'atteint le seuil d'alerte de " & s & ". Probabilité la plus forte : " & FORMAT([Probabilité max (réf.)], "0%") & " (" & [Zone la plus exposée] & ").")
-			```
 		displayFolder: 3. Décision
 		lineageTag: 7f2a9a7c-80be-5496-9bb2-2d8972d829eb
 
@@ -347,10 +323,9 @@ table Mesures
 		lineageTag: b3adb37c-0963-550d-bd43-3b9a909260b1
 
 	/// Légende du grand chiffre de l'accueil.
-	measure 'Zone du risque maximal (texte)' = ```
+	measure 'Zone du risque maximal (texte)' =
 			VAR c = [Zone la plus exposée]
 			RETURN "Risque de feu maximal · " & CALCULATE(MAX(Zones[nom]), ALL(Zones), Zones[zone] = c)
-			```
 		displayFolder: 3. Décision
 		lineageTag: e317ecd4-06f9-5095-9a2d-939da5615d0f
 
@@ -360,18 +335,16 @@ table Mesures
 		lineageTag: 54999a51-f4ea-5ef1-a573-63a110b96310
 
 	/// Explication du seuil d'alerte (règle coût / perte).
-	measure 'Lecture du seuil' = ```
+	measure 'Lecture du seuil' =
 			VAR s = FORMAT([Seuil d'alerte], "0%")
 			RETURN "Mobiliser dès " & s & " de probabilité : adapté si mobiliser coûte " & s & " de la perte d'un feu non anticipé."
-			```
 		displayFolder: 3. Décision
 		lineageTag: d49e89f3-a62f-58e1-91b7-6dba0cdeb270
 
 	/// Fréquence habituelle de feu dans la zone ce mois-ci (2024-2025).
-	measure 'Normale saisonnière (réf.)' = ```
+	measure 'Normale saisonnière (réf.)' =
 			VAR d = [Date de référence]
 			RETURN CALCULATE(MAX(JourZone[probabilite_climatologie]), REMOVEFILTERS(Dates), JourZone[date_jour] = d)
-			```
 		formatString: 0%
 		displayFolder: 3. Décision
 		lineageTag: 387ff2bf-162b-5c52-ba24-5557f92825e8
@@ -383,10 +356,9 @@ table Mesures
 		lineageTag: fd9f6e9f-0038-5ae6-aa9f-7b49eab9f248
 
 	/// Action recommandée pour la zone et le jour, selon le seuil d'alerte.
-	measure 'Action (prévision)' = ```
+	measure 'Action (prévision)' =
 			VAR p = [Probabilité (prévision)]
 			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Pas d'alerte"))
-			```
 		displayFolder: 3. Décision
 		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
 
@@ -401,11 +373,10 @@ table Mesures
 		lineageTag: 7a5cc688-88ca-5120-a0ac-0971b83bc7db
 
 	/// Nombre de couples zone x jour au-dessus du seuil, du jour de référence à J+7.
-	measure 'Jours-zone à mobiliser (7 j)' = ```
+	measure 'Jours-zone à mobiliser (7 j)' =
 			VAR d = [Date de référence]
 			VAR s = [Seuil d'alerte]
 			RETURN COUNTROWS(FILTER(CALCULATETABLE(JourZone, REMOVEFILTERS(Dates)), JourZone[date_jour] >= d && JourZone[date_jour] <= d + 7 && JourZone[probabilite_decision] >= s)) + 0
-			```
 		formatString: 0
 		displayFolder: 3. Décision
 		lineageTag: 2eaa7746-464d-5ec7-bed1-4a1007c4bea4
@@ -482,11 +453,10 @@ table Mesures
 		lineageTag: 8b3bc54a-1f99-56fc-a95a-254db3ec2b34
 
 	/// Dernier verdict du garde-fou de recalibrage.
-	measure 'État du garde-fou' = ```
+	measure 'État du garde-fou' =
 			VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)
 			RETURN IF(COUNTROWS(GardeFou) = 0, "Garde-fou non encore calculé",
 			    MAXX(t, GardeFou[etat]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
-			```
 		displayFolder: 6. Fiabilité
 		lineageTag: f1773c82-17d5-5079-8fae-431f5918f824
 
@@ -536,10 +506,9 @@ table Mesures
 		lineageTag: a3d72623-a208-5d4d-8d11-df079b26f488
 
 	/// Détections des trente derniers jours.
-	measure 'Détections (30 j)' = ```
+	measure 'Détections (30 j)' =
 			VAR n = [Maintenant (Tunis)]
 			RETURN CALCULATE(COUNTROWS(Detections), Detections[observation_utc] >= n - 30)
-			```
 		formatString: #,0
 		displayFolder: 7. Collecte
 		lineageTag: 4f958467-880b-5523-9750-f76f0d1237ea
@@ -566,19 +535,17 @@ table Mesures
 		lineageTag: b2a2a165-c3ce-50fc-aeb1-6bd482877126
 
 	/// Passages réussis de la chaîne sur les sept derniers jours.
-	measure 'Passages sur 7 jours' = ```
+	measure 'Passages sur 7 jours' =
 			VAR d = [Aujourd'hui (Tunis)]
 			RETURN CALCULATE(SUM(Continuite[nb_passages]), Continuite[jour] >= d - 6) + 0
-			```
 		formatString: #,0
 		displayFolder: 7. Collecte
 		lineageTag: dad91474-50f4-5785-a8bc-58434372c200
 
 	/// Plus long intervalle entre deux passages réussis sur les sept derniers jours.
-	measure 'Intervalle max sur 7 jours (h)' = ```
+	measure 'Intervalle max sur 7 jours (h)' =
 			VAR d = [Aujourd'hui (Tunis)]
 			RETURN CALCULATE(MAX(Continuite[intervalle_max_h]), Continuite[jour] >= d - 6)
-			```
 		formatString: 0.0
 		displayFolder: 7. Collecte
 		lineageTag: c3d5f90b-8079-5b55-8a82-e98b6c2717ac
@@ -620,19 +587,17 @@ table Mesures
 		lineageTag: ffdab780-e4ad-5fb8-9915-e6c8713b06c7
 
 	/// Scénario donnant la plus grande surface.
-	measure 'Scénario le plus défavorable' = ```
+	measure 'Scénario le plus défavorable' =
 			VAR t = TOPN(1, Simulations, Simulations[surface_finale_ha], DESC)
 			RETURN IF(COUNTROWS(Simulations) = 0, BLANK(), MAXX(t, Simulations[scenario_libelle]) & " : " & FORMAT(MAXX(t, Simulations[surface_finale_ha]), "#,0") & " ha")
-			```
 		displayFolder: 4. Scénarios
 		lineageTag: c79c3efb-b78a-5429-bfc0-5f9f70249287
 
 	/// Rapport entre le scénario le plus et le moins défavorable.
-	measure 'Écart entre scénarios' = ```
+	measure 'Écart entre scénarios' =
 			VAR mx = MAX(Simulations[surface_finale_ha])
 			VAR mn = MIN(Simulations[surface_finale_ha])
 			RETURN DIVIDE(mx, mn)
-			```
 		formatString: 0.0"×"
 		displayFolder: 4. Scénarios
 		lineageTag: 3832e944-d978-50ea-8b22-c5931e46b989
@@ -728,136 +693,123 @@ table Mesures
 		lineageTag: 67b2e1f0-d6f5-5014-8fd7-f66b64509628
 
 	/// Latitude du départ de feu simulé.
-	measure 'Sim latitude départ' = ```
+	measure 'Sim latitude départ' =
 			VAR v = SELECTEDVALUE(Departs[latitude])
 			RETURN IF(ISBLANK(v), 36.779, v)
-			```
 		formatString: 0.000
 		displayFolder: 8. Simulateur
 		lineageTag: d9a39a2b-0571-5996-828c-c4cab60c9bb6
 
 	/// Longitude du départ de feu simulé.
-	measure 'Sim longitude départ' = ```
+	measure 'Sim longitude départ' =
 			VAR v = SELECTEDVALUE(Departs[longitude])
 			RETURN IF(ISBLANK(v), 8.687, v)
-			```
 		formatString: 0.000
 		displayFolder: 8. Simulateur
 		lineageTag: 951e9742-3a4e-5711-b1c7-dc9ae59363d3
 
 	/// Zone dont le point de prévision météo est le plus proche du départ.
-	measure 'Sim zone météo' = ```
+	measure 'Sim zone météo' =
 			VAR la = [Sim latitude départ]
 			VAR lo = [Sim longitude départ]
 			RETURN MAXX(TOPN(1, ALL(Zones), (Zones[latitude_meteo] - la) ^ 2 + ((Zones[longitude_meteo] - lo) * 0.8) ^ 2, ASC), Zones[zone_code])
-			```
 		displayFolder: 8. Simulateur
 		lineageTag: 333ad603-0201-5c48-a490-902fb9cceaee
 
 	/// Vent à 10 m utilisé : vent maximal du jour dans la zone, ou réglage manuel.
-	measure 'Sim vent (km/h)' = ```
+	measure 'Sim vent (km/h)' =
 			VAR z = [Sim zone météo]
 			VAR d = [Date de référence]
 			VAR jour = CALCULATE(MAX(JourZone[vent_max_kmh]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)
 			RETURN IF(SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel", SELECTEDVALUE(Vent[vent_kmh], 30), jour)
-			```
 		formatString: 0
 		displayFolder: 8. Simulateur
 		lineageTag: 2472ab7a-a553-5f06-98ba-84eedd19657d
 
 	/// Humidité de l'air utilisée : minimum du jour dans la zone, ou réglage manuel.
-	measure 'Sim humidité (%)' = ```
+	measure 'Sim humidité (%)' =
 			VAR z = [Sim zone météo]
 			VAR d = [Date de référence]
 			VAR jour = CALCULATE(MAX(JourZone[humidite_min_pct]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)
 			RETURN IF(SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel", SELECTEDVALUE(Humidite[humidite_pct], 30), jour)
-			```
 		formatString: 0
 		displayFolder: 8. Simulateur
 		lineageTag: a3cc73dc-084b-50d1-9855-ea82c0dde91e
 
 	/// Température utilisée : maximum du jour dans la zone, ou réglage manuel.
-	measure 'Sim température (°C)' = ```
+	measure 'Sim température (°C)' =
 			VAR z = [Sim zone météo]
 			VAR d = [Date de référence]
 			VAR jour = CALCULATE(MAX(JourZone[tmax_c]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)
 			RETURN IF(SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel", SELECTEDVALUE(Temperature[temperature_c], 30), jour)
-			```
 		formatString: 0
 		displayFolder: 8. Simulateur
 		lineageTag: f44757bf-bee4-5955-9f22-2062746cb6b1
 
 	/// Direction d'où vient le vent, en degrés (0 = nord).
-	measure 'Sim direction du vent (°)' = ```
+	measure 'Sim direction du vent (°)' =
 			VAR z = [Sim zone météo]
 			VAR d = [Date de référence]
 			VAR s = CALCULATE(MAX(JourZone[vent_secteur]), REMOVEFILTERS(Dates), REMOVEFILTERS(Zones), JourZone[date_jour] = d, JourZone[zone_code] = z)
 			VAR jour = SWITCH(s, "N", 0, "NE", 45, "E", 90, "SE", 135, "S", 180, "SO", 225, "O", 270, "NO", 315)
 			RETURN IF(SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel", SELECTEDVALUE(DirectionVent[degres], 315), jour)
-			```
 		formatString: 0
 		displayFolder: 8. Simulateur
 		lineageTag: b94933d9-6039-50e9-9bfe-e2eb34609d49
 
 	/// Direction vers laquelle le feu avance : à l'opposé de celle d'où vient le vent.
-	measure 'Sim cap (°)' = ```
+	measure 'Sim cap (°)' =
 			VAR d = [Sim direction du vent (°)]
 			RETURN IF(NOT ISBLANK(d), MOD(d + 180, 360))
-			```
 		formatString: 0
 		displayFolder: 8. Simulateur
 		lineageTag: c459d192-81c6-5148-a8e6-4a6912349067
 
 	/// Teneur en eau du combustible mort fin, estimée à partir de l'humidité de l'air et de la température (Gould et al., 2007).
-	measure 'Sim humidité du combustible (%)' = ```
+	measure 'Sim humidité du combustible (%)' =
 			VAR hr = [Sim humidité (%)]
 			VAR t = [Sim température (°C)]
 			RETURN IF(NOT ISBLANK(hr) && NOT ISBLANK(t), 2.76 + 0.124 * hr - 0.0187 * t)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: 6468ed10-9e34-5dad-aacf-f8bd9b354381
 
 	/// Coefficient entre 0 et 1 : 1 par temps sec (combustible à 7 % d'eau ou moins), plus petit quand l'air est humide.
-	measure 'Sim frein de l''humidité' = ```
+	measure 'Sim frein de l''humidité' =
 			VAR m = [Sim humidité du combustible (%)]
 			RETURN IF(NOT ISBLANK(m), MIN(1, 18.35 * POWER(m, -1.495)))
-			```
 		formatString: 0.00
 		displayFolder: 8. Simulateur
 		lineageTag: 55681d0f-5b31-5e13-99fc-481e4c9adae0
 
 	/// Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité.
-	measure 'Sim vitesse du front (km/h)' = ```
+	measure 'Sim vitesse du front (km/h)' =
 			VAR u = [Sim vent (km/h)]
 			VAR f = [Sim frein de l'humidité]
 			RETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: c185be83-7c99-5a20-a116-c2d16e42fd89
 
 	/// Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP).
-	measure 'Sim allongement' = ```
+	measure 'Sim allongement' =
 			VAR u = [Sim vent (km/h)]
 			RETURN IF(NOT ISBLANK(u), 1 + 8.729 * POWER(1 - EXP(-0.03 * u), 2.155))
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: e8916069-284d-5b4c-b69c-f490ba20865f
 
 	/// Vitesse du feu contre le vent, déduite de la forme de l'ellipse.
-	measure 'Sim vitesse arrière (km/h)' = ```
+	measure 'Sim vitesse arrière (km/h)' =
 			VAR lb = [Sim allongement]
 			VAR e = SQRT(1 - DIVIDE(1, lb * lb))
 			RETURN IF(NOT ISBLANK(lb), [Sim vitesse du front (km/h)] * DIVIDE(1 - e, 1 + e))
-			```
 		formatString: 0.00
 		displayFolder: 8. Simulateur
 		lineageTag: c89f3224-0a25-522a-973d-522fc40fda16
 
 	/// Position du point du contour, en km vers l'est depuis le départ.
-	measure 'Sim point est (km)' = ```
+	measure 'Sim point est (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -871,13 +823,12 @@ table Mesures
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
 			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * SIN(az) + yp * COS(az)))
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: fd6a9b84-7a74-5a98-9efb-07c044c97027
 
 	/// Position du point du contour, en km vers le nord depuis le départ.
-	measure 'Sim point nord (km)' = ```
+	measure 'Sim point nord (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -891,62 +842,56 @@ table Mesures
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
 			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * COS(az) - yp * SIN(az)))
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: 553521df-0d9d-542a-aeb5-ac0dd56d4200
 
 	/// Latitude du point du contour.
-	measure 'Sim point latitude' = ```
+	measure 'Sim point latitude' =
 			VAR n = [Sim point nord (km)]
 			RETURN IF(NOT ISBLANK(n), [Sim latitude départ] + n / 111.32)
-			```
 		formatString: 0.0000
 		displayFolder: 8. Simulateur
 		lineageTag: 57dc4fa9-cfa5-5389-a69a-1ce918aeac30
 
 	/// Longitude du point du contour.
-	measure 'Sim point longitude' = ```
+	measure 'Sim point longitude' =
 			VAR e = [Sim point est (km)]
 			VAR la0 = [Sim latitude départ]
 			RETURN IF(NOT ISBLANK(e), [Sim longitude départ] + e / (111.32 * COS(RADIANS(la0))))
-			```
 		formatString: 0.0000
 		displayFolder: 8. Simulateur
 		lineageTag: b0cab907-6503-56c0-8e8a-af781495ca27
 
 	/// Abscisse du point dans le plan du front : distance vers l'est rapportée à l'avancée en 12 h, centrée sur l'ellipse de 12 h.
-	measure 'Sim plan est' = ```
+	measure 'Sim plan est' =
 			VAR e = [Sim point est (km)]
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR c1 = (h - [Sim vitesse arrière (km/h)]) / 2
 			RETURN IF(NOT ISBLANK(e), DIVIDE(e - 12 * c1 * SIN(RADIANS([Sim cap (°)])), 12 * h))
-			```
 		formatString: 0.00
 		displayFolder: 8. Simulateur
 		lineageTag: a827a882-3392-5c7d-a806-aeea4f3ab410
 
 	/// Ordonnée du point dans le plan du front.
-	measure 'Sim plan nord' = ```
+	measure 'Sim plan nord' =
 			VAR n = [Sim point nord (km)]
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR c1 = (h - [Sim vitesse arrière (km/h)]) / 2
 			RETURN IF(NOT ISBLANK(n), DIVIDE(n - 12 * c1 * COS(RADIANS([Sim cap (°)])), 12 * h))
-			```
 		formatString: 0.00
 		displayFolder: 8. Simulateur
 		lineageTag: efa7f95e-2dbd-51e2-8201-1ecc0a7af1ec
 
 	/// Titre du plan du front, avec l'échelle.
-	measure 'Sim titre du plan' = ```
+	measure 'Sim titre du plan' =
 			VAR h = [Sim vitesse du front (km/h)]
 			RETURN IF(ISBLANK(h), "Forme du front", "Forme du front (" & FORMAT(h * 12, "0") & " km en 12 h)")
-			```
 		displayFolder: 8. Simulateur
 		lineageTag: ae2d5b15-47e3-5f65-a431-93993af56022
 
 	/// Distance parcourue par la tête du feu à l'échéance.
-	measure 'Sim distance parcourue (km)' = ```
+	measure 'Sim distance parcourue (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -956,13 +901,12 @@ table Mesures
 			VAR t = SELECTEDVALUE(Front[echeance_h])
 			VAR ok = SELECTEDVALUE(Front[type]) = "contour" && NOT ISBLANK(h)
 			RETURN IF(ok, h * t)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: ec926f21-7210-57d6-85a6-6d0ec2b2fd68
 
 	/// Plus grande largeur de la zone brûlée à l'échéance.
-	measure 'Sim largeur (km)' = ```
+	measure 'Sim largeur (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -972,13 +916,12 @@ table Mesures
 			VAR t = SELECTEDVALUE(Front[echeance_h])
 			VAR ok = SELECTEDVALUE(Front[type]) = "contour" && NOT ISBLANK(h)
 			RETURN IF(ok, 2 * b1 * t)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: 3296dd51-a6dd-5be2-b6b8-95d76c92f102
 
 	/// Surface de l'ellipse à l'échéance.
-	measure 'Sim surface (ha)' = ```
+	measure 'Sim surface (ha)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -988,13 +931,12 @@ table Mesures
 			VAR t = SELECTEDVALUE(Front[echeance_h])
 			VAR ok = SELECTEDVALUE(Front[type]) = "contour" && NOT ISBLANK(h)
 			RETURN IF(ok, PI() * a1 * b1 * t * t * 100)
-			```
 		formatString: #,0
 		displayFolder: 8. Simulateur
 		lineageTag: bd5334a3-d5dd-5644-9c42-35fef3d3a4f1
 
 	/// Longueur du contour du feu à l'échéance (formule de Ramanujan).
-	measure 'Sim périmètre (km)' = ```
+	measure 'Sim périmètre (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -1006,7 +948,6 @@ table Mesures
 			VAR a = a1 * t
 			VAR b = b1 * t
 			RETURN IF(ok, PI() * (3 * (a + b) - SQRT((3 * a + b) * (a + 3 * b))))
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: 29b6ee62-4df3-5044-aa7b-d649a4181de8
@@ -1018,7 +959,7 @@ table Mesures
 		lineageTag: ed9b2689-28fe-53f6-9cac-0bd43c5068a5
 
 	/// Surface brûlée en six heures.
-	measure 'Sim surface en 6 h (ha)' = ```
+	measure 'Sim surface en 6 h (ha)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -1026,13 +967,12 @@ table Mesures
 			VAR b1 = DIVIDE(a1, lb)
 			VAR c1 = (h - bk) / 2
 			RETURN IF(NOT ISBLANK(h), PI() * a1 * b1 * 36 * 100)
-			```
 		formatString: #,0
 		displayFolder: 8. Simulateur
 		lineageTag: a0a257b8-a6d0-5515-8bba-245d6c9cc0ef
 
 	/// Heures avant que le feu atteigne la localité, si elle est atteinte en moins de 24 h.
-	measure 'Sim arrivée (h)' = ```
+	measure 'Sim arrivée (h)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -1055,22 +995,20 @@ table Mesures
 			VAR dist = SQRT(est * est + nord * nord)
 			VAR atteint = NOT ISBLANK(la) && h > 0 && dist >= 1 && t <= 24
 			RETURN IF(atteint, t)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: b1574bcf-dd73-569b-a772-00f1bccf852e
 
 	/// Délai d'arrivée du feu, en heures et minutes.
-	measure 'Sim arrivée' = ```
+	measure 'Sim arrivée' =
 			VAR t = [Sim arrivée (h)]
 			VAR m = ROUND(t * 60, 0)
 			RETURN IF(NOT ISBLANK(t), INT(m / 60) & " h " & FORMAT(MOD(m, 60), "00"))
-			```
 		displayFolder: 8. Simulateur
 		lineageTag: 5d6e1ee5-31b5-59e6-aa77-c4fa40eaffed
 
 	/// Distance entre le départ et la localité.
-	measure 'Sim distance de la localité (km)' = ```
+	measure 'Sim distance de la localité (km)' =
 			VAR h = [Sim vitesse du front (km/h)]
 			VAR bk = [Sim vitesse arrière (km/h)]
 			VAR lb = [Sim allongement]
@@ -1093,19 +1031,17 @@ table Mesures
 			VAR dist = SQRT(est * est + nord * nord)
 			VAR atteint = NOT ISBLANK(la) && h > 0 && dist >= 1 && t <= 24
 			RETURN IF(atteint, dist)
-			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: 0ca06c48-c46a-5666-920d-7d395cc8f3c4
 
 	/// Première localité de la liste atteinte par le feu.
-	measure 'Sim première localité' = ```
+	measure 'Sim première localité' =
 			VAR t = FILTER(ADDCOLUMNS(Localites, "@t", [Sim arrivée (h)]), NOT ISBLANK([@t]))
 			VAR p = TOPN(1, t, [@t], ASC)
 			VAR m = ROUND(MINX(p, [@t]) * 60, 0)
 			RETURN IF(COUNTROWS(t) = 0, "Aucune localité suivie n'est atteinte en 24 h.",
 			    "Première localité atteinte : " & MINX(p, Localites[nom]) & ", en " & INT(m / 60) & " h " & FORMAT(MOD(m, 60), "00") & ".")
-			```
 		displayFolder: 8. Simulateur
 		lineageTag: 19148f27-150d-5b48-ba72-8229a9414b0d
 
@@ -1116,14 +1052,13 @@ table Mesures
 		lineageTag: e87928f5-f855-5926-8bfd-de97aba2ba3a
 
 	/// Phrase de lecture du simulateur.
-	measure 'Sim lecture' = ```
+	measure 'Sim lecture' =
 			VAR u = [Sim vent (km/h)]
 			VAR v = [Sim vitesse du front (km/h)]
 			VAR manuel = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
 			VAR source = IF(manuel, "réglage manuel", "météo du " & FORMAT([Date de référence], "dd/mm/yyyy") & ", zone " & [Sim zone météo])
 			RETURN IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
 			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité])
-			```
 		displayFolder: 8. Simulateur
 		lineageTag: cd086670-fec7-5f5e-89f7-044627cd7f14
 
@@ -1145,10 +1080,9 @@ table Mesures
 		lineageTag: 92b606d7-cd50-54fc-87f0-6284b925163e
 
 	/// Vrai si la dernière collecte a plus de 24 h : un faible nombre de détections ne prouve alors rien.
-	measure 'Collecte trop ancienne' = ```
+	measure 'Collecte trop ancienne' =
 			VAR h = [Heures depuis la mise à jour]
 			RETURN ISBLANK([Jour rejoué]) && (ISBLANK(h) || h > 24)
-			```
 		displayFolder: 9. Code couleur
 		lineageTag: 7c0e1ae7-79bd-5524-a816-c8579ec501b8
 
@@ -1158,53 +1092,49 @@ table Mesures
 		lineageTag: 214cedf3-d076-5022-83b1-ee35d9ad3c1a
 
 	/// Médiane du nombre de détections par jour depuis 2024.
-	measure 'Repère habituel (24 h)' = ```
+	measure 'Repère habituel (24 h)' =
 			VAR fin = [Aujourd'hui (Tunis)] - 1
 			VAR historique = CALCULATETABLE(
 			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
 			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 1, Dates[date_jour] <= d) + 0),
 			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
 			RETURN MEDIANX(historique, [@n])
-			```
 		formatString: #,0
 		displayFolder: 9. Code couleur
 		lineageTag: 8ea17e49-0dad-5f94-b9ea-012c16fcc4af
 
 	/// Nombre de détections que 9 jours sur 10 ne dépassent pas depuis 2024.
-	measure 'Repère élevé (24 h)' = ```
+	measure 'Repère élevé (24 h)' =
 			VAR fin = [Aujourd'hui (Tunis)] - 1
 			VAR historique = CALCULATETABLE(
 			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
 			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 1, Dates[date_jour] <= d) + 0),
 			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
 			RETURN PERCENTILEX.INC(historique, [@n], 0.9)
-			```
 		formatString: #,0
 		displayFolder: 9. Code couleur
 		lineageTag: 89418a2b-8c2b-554e-85d1-0a3702f99c72
 
 	/// Médiane du nombre de détections sur sept jours glissants depuis 2024.
-	measure 'Repère habituel (7 j)' = ```
+	measure 'Repère habituel (7 j)' =
 			VAR fin = [Aujourd'hui (Tunis)] - 1
 			VAR historique = CALCULATETABLE(
 			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
 			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 7, Dates[date_jour] <= d) + 0),
 			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
 			RETURN MEDIANX(historique, [@n])
-			```
 		formatString: #,0
 		displayFolder: 9. Code couleur
 		lineageTag: d80fe95c-d5f6-5037-a917-42c3a62db681
 
 	/// Nombre de détections sur sept jours que 9 semaines glissantes sur 10 ne dépassent pas.
-	measure 'Repère élevé (7 j)' = ```
+	measure 'Repère élevé (7 j)' =
 			VAR fin = [Aujourd'hui (Tunis)] - 1
 			VAR historique = CALCULATETABLE(
 			    ADDCOLUMNS(FILTER(VALUES(Dates[date_jour]), Dates[date_jour] >= DATE(2024, 1, 1) && Dates[date_jour] <= fin),
 			        "@n", VAR d = Dates[date_jour] RETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] > d - 7, Dates[date_jour] <= d) + 0),
 			    REMOVEFILTERS(Dates), REMOVEFILTERS(Detections[detection_key], Detections[observation_utc], Detections[frp_mw], Detections[confiance_niveau]))
 			RETURN PERCENTILEX.INC(historique, [@n], 0.9)
-			```
 		formatString: #,0
 		displayFolder: 9. Code couleur
 		lineageTag: 5b61d0c4-35bf-5c49-99e3-87576590e5b4
@@ -1215,10 +1145,9 @@ table Mesures
 		lineageTag: d27e4785-9ad6-5ecb-83a8-50387d43d3a7
 
 	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à la médiane des jours depuis 2024, ambre jusqu'au 9e décile, rouge au-delà. Gris si la dernière collecte date de plus de 24 h.
-	measure 'Niveau détections (24 h)' = ```
+	measure 'Niveau détections (24 h)' =
 			VAR n = [Détections (24 h)]
 			RETURN SWITCH(TRUE(), n > [Repère élevé (24 h)], 3, [Collecte trop ancienne], 0, n > [Repère habituel (24 h)], 2, 1)
-			```
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: 30df1fcc-8345-568d-a7a0-0a11464f5a02
@@ -1234,10 +1163,9 @@ table Mesures
 		lineageTag: 1efc1fbb-bd47-5997-86d3-0985f4dde47d
 
 	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Même règle que sur 24 h, appliquée aux semaines glissantes depuis 2024.
-	measure 'Niveau détections (7 j)' = ```
+	measure 'Niveau détections (7 j)' =
 			VAR n = [Détections (7 j)]
 			RETURN SWITCH(TRUE(), n > [Repère élevé (7 j)], 3, [Collecte trop ancienne], 0, n > [Repère habituel (7 j)], 2, 1)
-			```
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: fb01e1f2-6802-5855-a60a-d873fd750413
@@ -1458,3 +1386,4 @@ table Mesures
 				    Source
 
 	annotation PBI_ResultType = Table
+

@@ -66,8 +66,8 @@ table FiabiliteClasse
 
 	column ordre_classe
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 46959a3b-ae30-57ef-baca-66155abddccb
 		summarizeBy: none
 		sourceColumn: ordre_classe
@@ -88,3 +88,4 @@ table FiabiliteClasse
 				    Ajout0
 
 	annotation PBI_ResultType = Table
+

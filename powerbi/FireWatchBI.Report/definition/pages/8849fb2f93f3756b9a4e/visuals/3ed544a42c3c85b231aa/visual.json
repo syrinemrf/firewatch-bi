@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "3ed544a42c3c85b231aa",
   "position": {
     "x": 16,
@@ -28,8 +28,27 @@
               },
               "queryRef": "Front.point_id",
               "nativeQueryRef": "point_id",
-              "displayName": "Point",
-              "active": true
+              "active": true,
+              "displayName": "Point"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Front"
+                    }
+                  },
+                  "Property": "contour"
+                }
+              },
+              "queryRef": "Front.contour",
+              "nativeQueryRef": "contour",
+              "displayName": "Délai"
             }
           ]
         },
@@ -48,6 +67,7 @@
               },
               "queryRef": "Mesures.Sim point longitude",
               "nativeQueryRef": "Sim point longitude",
+              "active": true,
               "displayName": "Longitude"
             }
           ]
@@ -68,25 +88,6 @@
               "queryRef": "Mesures.Sim point latitude",
               "nativeQueryRef": "Sim point latitude",
               "displayName": "Latitude"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Front"
-                    }
-                  },
-                  "Property": "contour"
-                }
-              },
-              "queryRef": "Front.contour",
-              "nativeQueryRef": "contour",
-              "displayName": "Délai"
             }
           ]
         }
@@ -112,19 +113,19 @@
                     }
                   }
                 },
-                "scaling": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'Fit'"
-                    }
-                  }
-                },
                 "url": {
                   "expr": {
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
                       "ItemName": "carte_large.jpg"
+                    }
+                  }
+                },
+                "scaling": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'Fit'"
                     }
                   }
                 }
@@ -264,15 +265,7 @@
       ],
       "fillPoint": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ],
       "dataPoint": [

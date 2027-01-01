@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "a25827bfcb3edd370795",
   "position": {
     "x": 16,
@@ -28,8 +28,27 @@
               },
               "queryRef": "Detections.detection_key",
               "nativeQueryRef": "detection_key",
-              "displayName": "Détection",
-              "active": true
+              "active": true,
+              "displayName": "Détection"
+            }
+          ]
+        },
+        "Size": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "FRP (30 j)"
+                }
+              },
+              "queryRef": "Mesures.FRP (30 j)",
+              "nativeQueryRef": "FRP (30 j)",
+              "displayName": "Puissance (MW)"
             }
           ]
         },
@@ -48,6 +67,7 @@
               },
               "queryRef": "Mesures.Longitude (30 j)",
               "nativeQueryRef": "Longitude (30 j)",
+              "active": true,
               "displayName": "Longitude"
             }
           ]
@@ -68,25 +88,6 @@
               "queryRef": "Mesures.Latitude (30 j)",
               "nativeQueryRef": "Latitude (30 j)",
               "displayName": "Latitude"
-            }
-          ]
-        },
-        "Size": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "FRP (30 j)"
-                }
-              },
-              "queryRef": "Mesures.FRP (30 j)",
-              "nativeQueryRef": "FRP (30 j)",
-              "displayName": "Puissance (MW)"
             }
           ]
         }
@@ -112,19 +113,19 @@
                     }
                   }
                 },
-                "scaling": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'Fit'"
-                    }
-                  }
-                },
                 "url": {
                   "expr": {
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
                       "ItemName": "carte_haut.jpg"
+                    }
+                  }
+                },
+                "scaling": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'Fit'"
                     }
                   }
                 }
@@ -264,15 +265,7 @@
       ],
       "fillPoint": [
         {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
+          "properties": {}
         }
       ],
       "dataPoint": [
