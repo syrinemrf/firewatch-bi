@@ -1778,11 +1778,11 @@ def page_simulateur():
             "plotArea": [{"properties": {"transparency": lit(0)}}],
             "dataPoint": couleurs_contours(),
         }}, vco=vco)
-    p.tableau("echeances", 978, 308, 286, 216, "Étendue du feu selon le délai",
+    p.tableau("echeances", 978, 308, 286, 232, "Étendue du feu selon le délai",
               ["Front.contour", "[Sim distance parcourue (km)]", "[Sim largeur (km)]", "[Sim surface (ha)]"],
               noms={"Front.contour": "Délai", "[Sim distance parcourue (km)]": "Avancée", "[Sim largeur (km)]": "Largeur",
                     "[Sim surface (ha)]": "Surface"}, marge=3, sous_titre="Avancée et largeur en km, surface en ha")
-    p.tableau("localites", 668, 532, 596, 172, "Localités atteintes en moins de 24 h si la météo se maintient",
+    p.tableau("localites", 668, 548, 596, 156, "Localités atteintes en moins de 24 h si la météo se maintient",
               ["Localites.nom", "[Sim arrivée]", "[Sim distance de la localité (km)]", "[Sim arrivée (h)]"],
               noms={"Localites.nom": "Localité", "[Sim arrivée]": "Atteinte en", "[Sim distance de la localité (km)]": "Distance (km)",
                     "[Sim arrivée (h)]": "Délai (h)"},
