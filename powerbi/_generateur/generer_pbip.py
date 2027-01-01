@@ -1551,21 +1551,21 @@ def page_prevision():
     p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Alertes sur 7 jours", 1084, 64, 180, 76, taille=16, etat="jours-zone à mobiliser")
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
-    p.tableau("grille", 16, 150, 1248, 256, "Probabilité de feu par zone et par jour",
+    p.tableau("grille", 16, 150, 1248, 278, "Probabilité de feu par zone et par jour",
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Probabilité (prévision)]": "Prob."},
               formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent",
-              largeur_col=136)
+              largeur_col=132)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
-    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 416, 850, 288, taille=14, retour=True,
+    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 438, 850, 266, taille=14, retour=True,
             note="Une case « Mobiliser » quand la probabilité prévue atteint le seuil")
-    p.tableau("plan", 18, 466, 846, 236, None,
+    p.tableau("plan", 18, 486, 846, 216, None,
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": " ", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
               formats=fond2, largeur_col=86)
     # Sans alerte, le tableau est vide et transparent : la phrase placée dessous se lit
     p.visuels[-1]["visual"]["visualContainerObjects"].update(background=[{"properties": {"show": lit(False)}}], border=[{"properties": {"show": lit(False)}}])
-    p.graphique("normale", "clusteredBarChart", 878, 416, 386, 288, "Indice du jour et normale du mois",
+    p.graphique("normale", "clusteredBarChart", 878, 438, 386, 266, "Indice du jour et normale du mois",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],
                 noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Indice du jour", "[Normale saisonnière (réf.)]": "Normale du mois"},
                 legende=True,
@@ -1844,7 +1844,7 @@ def page_methode():
     bloc(16, 286, 618, 262, "3. Résultats", [
         ("Nature", "prévisions de 2026 reconstituées a posteriori avec la météo prévue à l'époque et le tri des détections du temps réel. Ce ne sont pas des prévisions publiées à l'avance."),
         ("Calibration", "légère sous-estimation, surtout dans la classe « modéré » : 21 % annoncés, 25 % observés à J+1. Le modèle n'a pas été recalibré."),
-        ("Simulateur", "formule publiée, comparée à 30 feux réels choisis par une règle fixée d'avance, tous par vent faible : surface surestimée d'environ 50 fois, direction pas meilleure que le hasard. Il ne répond donc plus sous 20 km/h. Au-dessus, il n'a été comparé à aucun feu tunisien."),
+        ("Simulateur", "formule publiée, comparée à 30 feux réels choisis par une règle fixée d'avance, tous par vent faible : surface surestimée d'environ 50 fois, direction pas meilleure que le hasard. Il ne répond donc plus sous 20 km/h. Au-dessus, il n'a été comparé à aucun feu tunisien. De juin à octobre 2026, seules 13 journées-zone sur 918 étaient dans ce domaine."),
     ])
     bloc(646, 286, 618, 262, "4. Limites", [
         ("En direct", "trop peu de prévisions arrivées à échéance pour conclure (compte à jour ci-dessous)."),
