@@ -168,13 +168,13 @@ def fabriquer_icones():
             ligne(d, [(86, y), (106, y + 20), (142, y - 20)], 18); ligne(d, [(184, y), (296, y)])
 
     for dessin, c in ((synthese, ardoise), (prevision, ardoise), (temps_reel, ardoise), (simulateur, ardoise),
-                      (activite, eau), (fiabilite, eau), (scenarios, eau), (qualite, mauve)):
+                      (activite, eau), (fiabilite, eau), (scenarios, eau), (qualite, mauve), (methode, mauve)):
         img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         d.rounded_rectangle([0, 0, n - 1, n - 1], 88, fill=c + (255,))
         dessin(d)
         img.resize((128, 128), Image.LANCZOS).save(FONDS / f"icone_{dessin.__name__}.png", optimize=True)
-    print("icônes : 8")
+    print("icônes : 9")
 
 
 if __name__ == "__main__":

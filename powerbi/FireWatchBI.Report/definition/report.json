@@ -67,6 +67,11 @@
           "type": "Image"
         },
         {
+          "name": "icone_methode.png",
+          "path": "icone_methode.png",
+          "type": "Image"
+        },
+        {
           "name": "icone_prevision.png",
           "path": "icone_prevision.png",
           "type": "Image"

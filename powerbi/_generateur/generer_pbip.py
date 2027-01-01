@@ -1839,7 +1839,7 @@ def page_methode():
     bloc(646, 64, 618, 212, "2. Modèle", [
         ("Indice", "régression logistique qui donne la probabilité qu'un satellite détecte au moins un feu dans la zone ce jour-là."),
         ("Variables", "saison de la zone, température maximale, humidité minimale, feu la veille, jours avec feu sur sept jours. Ni le vent ni la pluie n'entrent dans l'indice."),
-        ("Coefficients", "appris sur 2024-2025, non modifiés au vu des résultats de 2026."),
+        ("Coefficients", "appris sur 2024-2025, non modifiés au vu de 2026. Le choix des variables avait tenu compte de 2026 ; refait sur 2024-2025 seul, il est le même."),
     ])
     bloc(16, 286, 618, 262, "3. Résultats", [
         ("Nature", "prévisions de 2026 reconstituées a posteriori avec la météo prévue à l'époque et le tri des détections du temps réel. Ce ne sont pas des prévisions publiées à l'avance."),
