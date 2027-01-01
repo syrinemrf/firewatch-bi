@@ -37,20 +37,22 @@ L'IDF annonce, pour chaque zone et chaque jour jusqu'à **sept jours à l'avance
 
 Ce qui le distingue : **chaque prévision est archivée, puis confrontée à ce que les satellites ont observé**. Des vues SQL mesurent son erreur à chaque échéance, et un garde-fou (`dwh.fn_boucle_verification`) ne le recalibre que si un biais significatif apparaît.
 
-| Sur 2026, année jamais vue à l'apprentissage | Valeur |
+| Prévisions de 2026 reconstituées a posteriori, coefficients appris sur 2024-2025 | Valeur |
 |---|---|
-| AUC de l'indice | **0,889** (climatologie par zone et par mois : 0,859 ; FWI calibré : 0,838) |
-| Erreur de Brier en moins que la climatologie | **15,8 %** le jour même, encore **10,8 %** à J+7 |
-| Jours-zone avec feu couverts en surveillant le tiers le plus dangereux | 74,7 % (climatologie : 68,3 %) |
+| AUC de l'indice | **0,883** à J+1, 0,873 à J+7 (climatologie par zone et par mois : 0,858) |
+| Erreur de Brier en moins que la climatologie | **14,6 %** à J+1 (IC 95 % : 9,6 à 19,4), encore **10,3 %** à J+7 |
+| Jours-zone avec feu couverts en surveillant le tiers le plus dangereux | 74,5 % (climatologie : 71,1 %) |
 | Jours-zone avec feu qu'un seul satellite aurait manqués | 42,8 % |
 
-Étude complète et reproductible : `recherche/etude_idf.py`, résultats dans `recherche/resultats_etude.json` et `data/verification/`.
+**Limites à connaître.** Ces prévisions n'ont pas été publiées à l'avance : elles sont recalculées avec la météo prévue à l'époque. Celles émises en direct sont encore trop peu nombreuses pour conclure (90 au 01/01/2027). L'indice sous-estime légèrement, surtout dans la classe « modéré » (21 % annoncés, 25 % observés). Le simulateur de propagation n'est pas validé : comparé à 30 feux réels, il a surestimé la surface d'un facteur médian de 52, et il ne répond plus sous 20 km/h de vent.
+
+Étude reproductible : `recherche/etude_idf.py` (choix de la formule, météo observée), puis `recalculer_previsions.py` et `mesurer_previsions.py` (chiffres ci-dessus), `comparer_simulateur.py` (simulateur). Résultats dans `recherche/*.json` et `data/verification/`.
 Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/ARGUMENTAIRE.md).
 
 ## Architecture
 
 ```
-NASA FIRMS (3 satellites)      GitHub Actions, planifié toutes les heures
+NASA FIRMS (3 satellites)      GitHub Actions, environ toutes les 6 h
 Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafka ──▶ J0_kafka_fichiers
                                (mode direct de secours si Kafka est injoignable)
                                         │
@@ -61,12 +63,12 @@ Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafk
                                Neon (PostgreSQL) : stg ─▶ dwh (constellation) ─▶ ops (lots, rejets, contrôles)
                                         │
                                         ▼
-                               Power BI : accueil et 8 pages, cartes satellite, simulateur de propagation, seuil d'alerte réglable
+                               Power BI : accueil et 8 pages, cartes satellite, simulateur théorique, seuil d'alerte réglable
 ```
 
 ## Tableaux de bord Power BI
 
-Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, scénarios de propagation, qualité et chaîne de collecte. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
+Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, qualité et chaîne de collecte, méthode et limites. La page des scénarios est masquée, car ses résultats n'ont pas pu être recalculés. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
 
 Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBLIER_POWER_BI.md).
 
@@ -93,7 +95,7 @@ Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBL
 
 1. Secrets du dépôt (*Settings > Secrets and variables > Actions*) : `NEON_URL` et `NASA_FIRMS_KEY`.
 2. Appliquer les scripts `sql/` à la base Neon (ils sont rejouables).
-3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique (planifié toutes les heures, GitHub espace en pratique les passages de quelques heures). Kafka est démarré comme service du flux de travail.
+3. *Actions > Chaîne temps réel (Talend) > Run workflow* : ensuite automatique (proposé toutes les heures, GitHub en exécute environ un toutes les 6 h). Kafka est démarré comme service du flux de travail.
 
 ### En local
 

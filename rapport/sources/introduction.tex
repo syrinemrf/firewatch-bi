@@ -4,6 +4,24 @@ Face à ce risque, les décideurs disposent de nombreuses données ouvertes : le
 
 C'est dans ce cadre que s'inscrit FireWatch BI, un projet académique d'intégration de données et d'informatique décisionnelle réalisé avec Talend Open Studio. Le projet construit un entrepôt de données en constellation qui réunit les détections de feux de trois satellites, la météorologie quotidienne observée et prévue de six zones du nord tunisien et des simulations de propagation. Il restitue ces données dans un rapport Power BI conçu pour la décision : où surveiller aujourd'hui, et quand mobiliser dans les sept jours à venir.
 
-Le projet propose aussi une contribution originale : l'Indice de Danger FireWatch, une probabilité de feu calculée dans la chaîne Talend, qui se vérifie elle-même. Chaque prévision est archivée puis confrontée à ce que les satellites ont observé, si bien que le décideur connaît la fiabilité de l'indice à chaque échéance au lieu de devoir lui faire confiance. L'ensemble fonctionne sans intervention : une chaîne planifiée toutes les heures, dont les flux passent par Apache Kafka, alimente un entrepôt en ligne.
+Le projet propose aussi une contribution originale : l'Indice de Danger FireWatch, une probabilité de feu calculée dans la chaîne Talend, qui se vérifie elle-même. Chaque prévision est archivée puis confrontée à ce que les satellites ont observé, si bien que le décideur connaît la fiabilité de l'indice à chaque échéance au lieu de devoir lui faire confiance. L'ensemble fonctionne sans intervention : une chaîne relancée environ toutes les six heures, dont les flux passent par Apache Kafka, alimente un entrepôt en ligne.
+
+Le tableau de bord est en ligne et le code est public : la figure~\ref{fig:qr} y donne accès.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \href{https://app.powerbi.com/view?r=eyJrIjoiYTQ1OTFjODctY2ZiMi00N2I0LWEwNDctZDFlMzAyMjUyYjA4IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9}{\includegraphics[width=4.2cm]{qr_tableau_de_bord.png}}\\[2pt]
+        \textbf{Tableau de bord Power BI}
+    \end{minipage}\hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \href{https://github.com/syrinemrf/firewatch-bi}{\includegraphics[width=4.2cm]{qr_github.png}}\\[2pt]
+        \textbf{Code source sur GitHub}
+    \end{minipage}
+    \caption{Accès en ligne au tableau de bord et au code du projet (à scanner, ou à cliquer dans le PDF).}
+    \label{fig:qr}
+\end{figure}
 
 Ce rapport est organisé en quatre chapitres. Le premier chapitre présente le contexte du projet, l'étude de l'existant, la problématique, les méthodologies retenues (Kanban, GIMSI et CRISP-DM), les outils et la planification. Le deuxième chapitre dresse l'état de l'art de l'informatique décisionnelle appliquée aux feux de forêt et spécifie les besoins. Le troisième chapitre détaille la conception et la réalisation du projet BI : sources, qualité des données, modèle en constellation, processus ETL sous Talend, indicateurs et tableaux de bord Power BI. Le quatrième chapitre présente les innovations : l'indice de danger auto-vérifié et son évaluation, la collecte multi-satellite, l'intégration de Kafka dans Talend, le déploiement automatisé et la simulation de propagation. Une conclusion générale résume les apports et ouvre des perspectives.

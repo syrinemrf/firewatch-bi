@@ -150,7 +150,7 @@ La solution se lit de gauche à droite :
     \item \textbf{la restitution} est un rapport Power BI de neuf pages (un accueil et huit pages d'analyse), alimenté par les vues de l'entrepôt.
 \end{itemize}
 
-L'ensemble s'exécute sans intervention : un workflow GitHub Actions, planifié toutes les heures, relance la chaîne.
+L'ensemble s'exécute sans intervention : un workflow GitHub Actions relance la chaîne, environ toutes les six heures dans les faits.
 
 \subsubsection*{Apport original du projet}
 
@@ -187,7 +187,7 @@ Les objectifs sont répartis en objectifs métier et en objectifs techniques, pr
         Technique & Intégrer l'historique depuis le 1\textsuperscript{er} janvier 2024 et les données récentes par API, pour trois satellites. \\
                   & Réaliser l'extraction, le nettoyage et le calcul des mesures dans Talend. \\
                   & Tracer chaque lot, chaque rejet et chaque contrôle de qualité. \\
-                  & Déployer gratuitement une chaîne autonome, planifiée toutes les heures. \\
+                  & Déployer gratuitement une chaîne autonome, avec un passage environ toutes les six heures. \\
                   & Restituer les indicateurs dans un rapport Power BI alimenté par l'entrepôt. \\
         \bottomrule
     \end{tabularx}
@@ -373,7 +373,7 @@ CRISP-DM a été retenue. KDD et SEMMA sont écartées, car elles ignorent la co
     \item \textbf{La démarche reste légère pour un binôme.} CRISP-ML(Q) demande de formaliser des critères de qualité et des risques à chaque phase, ce qui dépasse le besoin.
 \end{itemize}
 
-Deux pratiques de CRISP-ML(Q) ont toutefois été reprises, parce qu'elles servent directement l'apport du projet : une validation temporelle stricte (le modèle est évalué sur une année qu'il n'a jamais vue) et une surveillance après déploiement (chaque prévision archivée est comparée aux feux observés). La figure~\ref{fig:crisp} présente les six phases et leur contenu dans le projet.
+Deux pratiques de CRISP-ML(Q) ont toutefois été reprises, parce qu'elles servent directement l'apport du projet : une validation temporelle stricte (les coefficients sont appris sur 2024 et 2025, l'évaluation porte sur 2026) et une surveillance après déploiement (chaque prévision archivée est comparée aux feux observés). La figure~\ref{fig:crisp} présente les six phases et leur contenu dans le projet.
 
 \begin{figure}[!htbp]
     \centering
@@ -562,7 +562,7 @@ L'alternative la plus simple, tout exécuter sur un poste personnel, a été éc
 
 L'automatisation répond à deux besoins distincts : déclencher la chaîne à intervalle régulier, et faire circuler les données collectées entre l'extraction et le chargement.
 
-\textbf{Planification : GitHub Actions.} Le tableau~\ref{tab:automatisation} compare les trois solutions envisagées. GitHub Actions exécute des workflows planifiés dans des machines virtuelles éphémères~\cite{githubactions}. Le job Talend exporté y est planifié toutes les heures (expression cron \texttt{23 * * * *}). GitHub n'exécute les planifications qu'au mieux de ses ressources : du 26 au 28 décembre 2026, l'écart réel entre deux passages a varié de 3~h~30 à 9~h. Aucune donnée n'est perdue pour autant, car chaque passage relit les quatorze derniers jours. Cette fréquence est adaptée à la source : avec trois satellites, la zone est survolée jusqu'à six fois par jour, à des heures différentes.
+\textbf{Planification : GitHub Actions.} Le tableau~\ref{tab:automatisation} compare les trois solutions envisagées. GitHub Actions exécute des workflows planifiés dans des machines virtuelles éphémères~\cite{githubactions}. Le job Talend exporté est proposé toutes les heures (expression cron \texttt{23 * * * *}), mais GitHub n'exécute les planifications qu'au mieux de ses ressources : dans les faits, un passage a lieu environ toutes les six heures, et l'écart le plus long relevé sur la dernière semaine de décembre 2026 est de 11~h~18. C'est cette fréquence réelle que le tableau de bord annonce, et il signale un retard au-delà de douze heures. Aucune donnée n'est perdue pour autant, car chaque passage relit les quatorze derniers jours. Cette fréquence est adaptée à la source : avec trois satellites, la zone est survolée jusqu'à six fois par jour, à des heures différentes.
 
 \begin{table}[H]
     \centering

@@ -9,7 +9,7 @@
 
 Ce chapitre décrit la mise en œuvre du projet décisionnel, depuis l'analyse des sources jusqu'aux tableaux de bord. Il suit les étapes de GIMSI consacrées aux indicateurs, à la collecte et au système de tableau de bord : identification et analyse des données, conception du modèle décisionnel, préparation et qualité des données, conception des data marts, architecture de l'entrepôt, réalisation du processus ETL sous Talend, définition des indicateurs par famille et restitution dans Power BI.
 
-Tous les chiffres cités dans ce chapitre sont lus dans l'entrepôt au 26 décembre 2026. Ils évoluent à chaque passage de la chaîne de collecte, planifiée toutes les heures. L'indice de danger auto-vérifié, qui constitue l'innovation du projet, est développé au chapitre~\ref{chap:innovation} : ce chapitre décrit seulement les tables, les vues et les jobs qui le portent.
+Tous les chiffres cités dans ce chapitre sont lus dans l'entrepôt au 26 décembre 2026. Ils évoluent à chaque passage de la chaîne de collecte, environ toutes les six heures. L'indice de danger auto-vérifié, qui constitue l'innovation du projet, est développé au chapitre~\ref{chap:innovation} : ce chapitre décrit seulement les tables, les vues et les jobs qui le portent.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Analyse des besoins décisionnels et identification des sources de données}
@@ -626,7 +626,7 @@ Les indicateurs techniques fondent la confiance dans les chiffres : ils mesurent
         \textbf{Indicateur} & \textbf{Calcul} & \textbf{Source} & \textbf{Valeur} \\
         \midrule
         Fraîcheur des données & Heures écoulées depuis le dernier lot réussi & v\ub{}fraicheur & Moins d'une heure \\
-        Continuité de la collecte & Passages réussis par jour et plus long intervalle entre deux passages & v\ub{}continuite\ub{}collecte & Un passage par heure planifié \\
+        Continuité de la collecte & Passages réussis par jour et plus long intervalle entre deux passages & v\ub{}continuite\ub{}collecte & Un passage environ toutes les 6~h, retard au-delà de 12~h \\
         Lots en échec & Nombre de lots dont le statut est ECHEC & v\ub{}kpi\ub{}technique & 0 \\
         Taux de rejet & Lignes rejetées / lignes lues & v\ub{}kpi\ub{}technique & 0,18 \% \\
         Contrôles conformes & Contrôles sans écart / contrôles exécutés & v\ub{}controle\ub{}qualite & 3 sur 3 \\
@@ -691,7 +691,7 @@ Le projet est enregistré au format PBIP : le modèle est décrit en TMDL et le 
 
 \subsection{Visualisation et analyse des tableaux de bord}
 
-Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'analyse. Quatre pages servent la décision, trois l'analyse et une le contrôle. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire. Les figures~\ref{fig:dash-synthese}, \ref{fig:dash-prevision} et \ref{fig:dash-simulateur} rejouent la journée du 29 août 2026, en pleine saison des feux ; les autres captures ont été prises les 30 et 31 décembre 2026.
+Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'analyse. Quatre pages servent la décision, deux l'analyse et deux le contrôle et la méthode. Chaque page est décrite par ce que le décideur y lit et par la décision qu'il en tire. Les figures~\ref{fig:dash-synthese} et \ref{fig:dash-prevision} rejouent la journée du 29 août 2026, en pleine saison des feux, et la figure~\ref{fig:dash-simulateur} utilise un réglage manuel ; les autres captures ont été prises le 1er janvier 2027. Pour un jour rejoué, les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.
 
 \textbf{Code couleur.} Chaque chiffre à surveiller change de couleur selon la situation, et non selon la page : vert si elle est normale, ambre si elle est à surveiller, rouge s'il faut agir et gris si la donnée est trop ancienne pour conclure, avec un mot ou un chiffre qui double toujours la couleur pour rester lisible par les personnes daltoniennes, et des seuils tirés de l'historique pour les détections (médiane et neuvième décile depuis 2024).
 
@@ -700,11 +700,11 @@ Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'anal
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_accueil.png}
-    \caption{Page « Accueil » le 31 décembre 2026 : risque des six zones sur la carte satellite, chiffres clés et accès aux huit pages.}
+    \caption{Page « Accueil » le 1er janvier 2027 : risque des six zones sur la carte satellite, chiffres clés et accès aux huit pages.}
     \label{fig:dash-accueil}
 \end{figure}
 
-\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 30 décembre, la même page indique « Pas d'alerte », avec 14~\% au plus. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, détections de feu en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
+\textbf{Synthèse décisionnelle.} La page de la figure~\ref{fig:dash-synthese} répond à la question « que faut-il faire aujourd'hui ? ». La recommandation est formulée en une phrase. Le 29 août 2026, elle demande la mobilisation : cinq zones sur six atteignent le seuil d'alerte de 30~\%, la probabilité la plus forte étant de 93~\% à Bizerte. Le 1er janvier 2027, la même page indique « Pas d'alerte », avec 11~\% au plus. La valeur du jour même (J+0) est signalée comme non évaluée, car la fiabilité n'est mesurée que de J+1 à J+7. Six cartes résument la situation : zones au-dessus du seuil, probabilité maximale, détections de feu en 24 heures et en sept jours, satellites en service, gain de l'indice sur la climatologie. La carte satellite place chaque zone, avec un point d'autant plus gros et foncé que le danger est fort. Le tableau classe les zones et compare chaque probabilité à la normale du mois ; la courbe montre l'évolution de J-7 à J+7. La décision est immédiate : mobiliser ou non, et dans quelles zones.
 
 \begin{figure}[H]
     \centering
@@ -713,7 +713,7 @@ Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'anal
     \label{fig:dash-synthese}
 \end{figure}
 
-\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique « Mobiliser » si le seuil est atteint et « Pas d'alerte » sinon. Sur la semaine du 29 août 2026, 42 jours-zone sur 48 dépassent le seuil, et seule la zone du Cap Bon reste le plus souvent sans alerte. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
+\textbf{Prévision à sept jours.} La page de la figure~\ref{fig:dash-prevision} répond à la question « où et quand mobiliser ? ». La grille donne la probabilité de feu par zone et par jour, de J à J+7 ; plus la cellule est foncée, plus le danger est élevé. La seconde grille traduit ces probabilités en plan de mobilisation selon le seuil choisi : chaque cellule indique « Mobiliser » si le seuil est atteint et « Pas d'alerte » sinon. Si aucune zone n'atteint le seuil, une seule phrase remplace la grille. Sur la semaine du 29 août 2026, 42 jours-zone sur 48 dépassent le seuil, et seule la zone du Cap Bon reste le plus souvent sans alerte. Le décideur peut déplacer le seuil pour mesurer l'effet d'une politique plus prudente, et planifier ses équipes une semaine à l'avance.
 
 \begin{figure}[H]
     \centering
@@ -731,12 +731,12 @@ Le tableau de bord comporte neuf pages : une page d'accueil et huit pages d'anal
     \label{fig:dash-temps-reel}
 \end{figure}
 
-\textbf{Simulateur de propagation.} La page de la figure~\ref{fig:dash-simulateur} répond à la question « si un feu se déclenche ici, où peut-il aller ? ». Le décideur choisit un lieu de départ parmi quarante localités et les huit dernières détections des satellites. Par défaut, le calcul utilise la météo du jour dans la zone : vent maximal, humidité minimale et température maximale, c'est-à-dire les conditions les plus défavorables de la journée. Il peut aussi régler lui-même le vent, sa direction, l'humidité et la température. La carte satellite trace les contours atteints par le feu au bout de 1, 2, 3, 6 et 12 heures. Les cartes donnent la vitesse du front, la distance parcourue et la surface à six heures ; un tableau liste les localités atteintes en moins de 24 heures, avec le délai. Pour un départ à Aïn Draham le 29 août 2026 (vent de 18~km/h venant du sud, humidité de 25~\%, 39~°C), le front avance vers le nord à 1,8~km/h, parcourt 10,8~km et couvre environ 4\,350~ha en six heures, et atteint Tabarka en 16~h~34 si rien ne l'arrête. Le décideur sait ainsi dans quelle direction envoyer les moyens et quelles localités prévenir.
+\textbf{Simulateur de propagation.} La page de la figure~\ref{fig:dash-simulateur} répond à la question « si un feu se déclenche ici, où peut-il aller ? ». Le décideur choisit un lieu de départ parmi quarante localités et les huit dernières détections des satellites. Par défaut, le calcul utilise la météo du jour dans la zone : vent maximal, humidité minimale et température maximale, c'est-à-dire les conditions les plus défavorables de la journée ; les réglages manuels sont alors grisés et marqués « inutilisé ». Il peut aussi régler lui-même le vent, sa direction, l'humidité et la température. La carte satellite trace les contours atteints par le feu au bout de 1, 2, 3, 6 et 12 heures. Les cartes donnent la vitesse du front, la distance parcourue et la surface à six heures ; un tableau liste les localités atteintes en moins de 24 heures, avec le délai. L'exemple de la figure utilise un réglage manuel (vent de 40~km/h, humidité de 20~\%, 35~°C). Hors du domaine de la formule, la page n'affiche ni surface ni contour mais un message qui dit pourquoi.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_simulateur.png}
-    \caption{Page « Simulateur de propagation » : contours atteints par le feu, forme du front et localités menacées (départ à Aïn Draham, météo du 29 août 2026).}
+    \caption{Page « Simulateur de propagation » : contours atteints par le feu, forme du front et localités menacées (départ à Aïn Draham, réglage manuel, calcul théorique non validé).}
     \label{fig:dash-simulateur}
 \end{figure}
 
@@ -747,9 +747,11 @@ Le calcul est écrit en DAX et se refait à chaque changement de sélection, san
     \item \textbf{la forme} : le feu occupe une ellipse dont le point de départ est un des foyers, et dont le rapport entre la longueur et la largeur croît avec le vent, $1 + 8{,}729\,(1 - e^{-0{,}030\,U})^{2{,}155}$~\cite{fbp1992}.
 \end{itemize}
 
-Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une météo constante, ignore le relief, la végétation et les moyens de lutte, et ses relations ont été établies sur des feux australiens et nord-américains, sans calage sur des feux tunisiens. Il complète la page des scénarios, dont les résultats viennent du modèle d'apprentissage profond, sans la remplacer : le simulateur répond tout de suite à une question posée par le décideur, les scénarios détaillent des départs de feu réels.
+\textbf{Domaine de validité.} Les auteurs de la règle des 10~\% précisent qu'elle surestime fortement la vitesse par vent inférieur à 20~km/h ou quand le combustible fin contient plus de 7 à 7,5~\% d'eau~\cite{alexander2019slides, cruz2020evaluating}. Le simulateur ne répond donc que pour un vent d'au moins 20~km/h et une teneur en eau inférieure à 7,5~\%. La pluie n'est pas prise en compte. De juin à octobre 2026, seules 13 journées-zone sur 918 remplissaient ces deux conditions : avec la météo du jour, la page répond rarement, et c'est voulu.
 
-\textbf{Activité des feux.} La page de la figure~\ref{fig:dash-activite} sert le bilan de saison. Trois segments filtrent par année, par zone et par satellite. On y lit les 11\,254 détections retenues depuis 2024 à l'heure de la capture, réparties sur 662 jours avec feu, leur position sur l'image satellite, la saison des feux de juin à octobre avec son maximum de juillet 2026, le classement des zones, la part des détections nocturnes (28~\%) et le nombre de jours-zone avec feu vus par chaque satellite. Cette page appuie les décisions de prévention : zones à équiper en priorité et période de vigilance renforcée.
+\textbf{Comparaison à des feux réels.} Une règle de choix des feux a été fixée et enregistrée avant le calcul. Elle a retenu 34 feux, dont 30 comparables, tous par vent inférieur à 20~km/h. Le résultat est mauvais : la surface simulée dépasse la surface vue par les satellites dans les 30 cas, d'un facteur médian de 52, et la direction, mesurable pour 14 feux, s'écarte en moyenne de 80°, soit pas mieux que le hasard (90°). C'est ce résultat, conforme à l'avertissement des auteurs, qui a conduit à bloquer le calcul sous 20~km/h. Au-dessus de ce vent, le simulateur n'a été comparé à aucun feu tunisien. Il reste donc un calcul théorique, non validé : il suppose une météo constante et ignore le relief, la végétation et les moyens de lutte. La comparaison a aussi ses limites : l'heure du départ est inconnue et un feu n'est vu qu'au passage des satellites.
+
+\textbf{Activité des feux.} La page de la figure~\ref{fig:dash-activite} sert le bilan de saison. Trois segments filtrent par année, par zone et par satellite. On y lit les 11\,256 détections retenues depuis 2024 à l'heure de la capture, réparties sur 664 jours avec feu, leur position sur l'image satellite, la saison des feux de juin à octobre avec son maximum de juillet 2026, le classement des zones, la part des détections nocturnes (28~\%) et le nombre de jours-zone avec feu vus par chaque satellite. Cette page appuie les décisions de prévention : zones à équiper en priorité et période de vigilance renforcée.
 
 \begin{figure}[H]
     \centering
@@ -758,7 +760,7 @@ Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une
     \label{fig:dash-activite}
 \end{figure}
 
-\textbf{Fiabilité de l'indice.} La page de la figure~\ref{fig:dash-fiabilite} répond à la question « peut-on se fier à l'indice ? ». Elle lit les tables de vérification : erreur de prévision selon l'échéance comparée à celle de la climatologie, pouvoir de discrimination, comparaison entre la probabilité annoncée et la fréquence de feu observée par classe, et verdict du garde-fou. Le 30 décembre, le verdict est « indice fiable, aucune correction ». Le décideur sait ainsi quel crédit accorder à une alerte. L'analyse détaillée de ces résultats fait l'objet du chapitre~\ref{chap:innovation}.
+\textbf{Fiabilité de l'indice.} La page de la figure~\ref{fig:dash-fiabilite} répond à la question « peut-on se fier à l'indice ? ». Elle lit les tables de vérification : erreur de prévision selon l'échéance comparée à celle de la climatologie, pouvoir de discrimination, comparaison entre la probabilité annoncée et la fréquence de feu observée par classe, et verdict du garde-fou. Le 1er janvier 2027, le verdict est « biais non significatif, aucune correction ». Les prévisions reconstituées et les prévisions émises en direct sont comptées à part : ces dernières ne sont que 90, sur 5 jours dont 9 jours-zone avec feu, trop peu pour conclure, et la page le dit. L'analyse détaillée de ces résultats fait l'objet du chapitre~\ref{chap:innovation}.
 
 \begin{figure}[H]
     \centering
@@ -767,14 +769,7 @@ Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une
     \label{fig:dash-fiabilite}
 \end{figure}
 
-\textbf{Scénarios de propagation.} La page de la figure~\ref{fig:dash-simulation} part d'un départ de feu réel, choisi dans un segment, et compare cinq scénarios météorologiques. Pour le départ du 2 juillet 2024 dans la zone de Béja, le scénario de vent très fort conduit à 3\,300~ha, soit 8,3 fois la surface initiale. Le graphique du bas donne l'effet moyen de chaque variable sur la surface simulée, et celui d'un seul scénario quand on clique sur sa ligne dans le tableau : le vent domine largement. Le décideur en tire le dimensionnement des moyens lorsqu'un renforcement du vent est annoncé.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{powerbi/pbi_scenarios.png}
-    \caption{Page « Scénarios de propagation » : surface simulée par scénario et facteurs d'influence.}
-    \label{fig:dash-simulation}
-\end{figure}
+\textbf{Scénarios de propagation (page masquée).} Une page compare cinq scénarios météorologiques pour cinq départs de feu réels, à partir du modèle d'apprentissage profond décrit au chapitre~\ref{chap:innovation}. Elle existe dans le projet mais elle est masquée dans le rapport publié : les poids du modèle n'étaient pas disponibles au moment de la contre-vérification, ses résultats n'ont donc pu être ni recalculés ni vérifiés. Ils sont à considérer comme expérimentaux.
 
 \textbf{Qualité des données et chaîne de collecte.} La page de la figure~\ref{fig:dash-qualite} s'adresse à l'administrateur de la chaîne. Elle affiche la dernière mise à jour, le nombre de passages réussis, les lots en échec, le taux de rejet, la part de détections retenues et les contrôles croisés, tous conformes. Le tableau de filtrage détaille ce que deviennent les détections brutes par type, par confiance et selon l'appartenance au pays. En cas d'anomalie, cette page indique où chercher : collecte interrompue, lot en échec ou règle en écart.
 
@@ -783,6 +778,15 @@ Ce simulateur donne un ordre de grandeur, et la page le rappelle. Il suppose une
     \includegraphics[width=\textwidth]{powerbi/pbi_qualite.png}
     \caption{Page « Qualité des données et chaîne de collecte » : fraîcheur, continuité, rejets et contrôles croisés.}
     \label{fig:dash-qualite}
+\end{figure}
+
+\textbf{Méthode et limites.} La page de la figure~\ref{fig:dash-methode} rassemble ce qu'un lecteur extérieur doit savoir avant de se fier aux chiffres : les sources et la chaîne, le modèle, les résultats, y compris la comparaison défavorable du simulateur, et ce que l'outil ne sait pas faire.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{powerbi/pbi_methode.png}
+    \caption{Page « Méthode et limites » : sources, modèle, résultats et limites.}
+    \label{fig:dash-methode}
 \end{figure}
 
 \subsection{Publication des tableaux de bord}

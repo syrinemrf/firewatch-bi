@@ -1,6 +1,6 @@
 # Ouvrir, actualiser et publier le rapport Power BI
 
-Le rapport est le projet `powerbi/FireWatchBI.pbip` (9 pages, 29 tables, 189 mesures). Il est généré par
+Le rapport est le projet `powerbi/FireWatchBI.pbip` (9 pages visibles et une masquée, 30 tables, 208 mesures). Il est généré par
 `powerbi/_generateur/generer_pbip.py` : pour le modifier, changer le générateur puis relancer
 `python powerbi/_generateur/generer_pbip.py`. Ne pas retoucher les fichiers générés à la main.
 
@@ -25,14 +25,15 @@ Il faut un compte professionnel ou scolaire (le compte ITBS).
 3. Dans le service (app.powerbi.com) : ouvrir les **paramètres du modèle sémantique** FireWatchBI.
    - **Informations d'identification de la source de données** : modifier, méthode **De base**, utilisateur et mot de passe Neon, niveau de confidentialité « Organisationnel ».
      Neon est une base en ligne : aucune passerelle n'est nécessaire.
-   - **Actualisation planifiée** : activer, fuseau « (UTC+01:00) Afrique centrale de l'Ouest », jusqu'à 8 horaires par jour avec une licence Pro
-     (par exemple 06:00, 08:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00).
+   - **Actualisation planifiée** : activer, fuseau « (UTC+01:00) Afrique centrale de l'Ouest », jusqu'à 8 horaires par jour
+     (par exemple 00:30, 03:30, 06:30, 09:30, 12:30, 15:30, 18:30, 21:30). La collecte passe environ toutes les 6 h à des heures variables :
+     une actualisation toutes les 3 h suit chaque passage avec 3 h de décalage au plus. Sans ce réglage, le rapport en ligne reste figé et affiche un retard après 12 h.
 
 ## 3. Rendre le rapport public (« Publier sur le web »)
 
 1. Ouvrir le rapport dans le service : **Fichier > Incorporer le rapport > Publier sur le web (public)**.
 2. Copier le lien obtenu. Toute personne qui a le lien voit le rapport, sans compte.
-3. Cette option demande une licence Pro (un essai gratuit de 60 jours existe) et doit être autorisée par l'administrateur du compte.
+3. Cette option doit être autorisée par l'administrateur du compte. Depuis « Mon espace de travail », une licence gratuite suffit ; depuis un espace partagé, il faut une licence Pro.
    Si elle est grisée, le compte de l'établissement ne l'autorise pas : utiliser alors le partage par lien interne ou présenter depuis Power BI Desktop.
 
 Les données sont publiques (NASA, Open-Meteo) : la publication sur le web ne pose pas de problème de confidentialité.
