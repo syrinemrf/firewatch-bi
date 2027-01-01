@@ -166,7 +166,7 @@ TABLES = {
         ("nb_previsions", "int", dict(fmt="#,0")), ("probabilite_moy", "num", dict(fmt="0.0%")),
         ("frequence_obs", "num", dict(fmt="0.0%")), ("biais", "num", dict(fmt="+0.0%;-0.0%;0.0%")),
         ("z_biais", "num", dict(fmt="0.0")), ("correction_logit", "num", dict(fmt="0.00")), ("etat", "txt", {}),
-    ]),
+    ], ajouts=[("decision", "txt", 'each if Text.StartsWith([etat], "indice fiable") then "biais non significatif, aucune correction" else [etat]', {})]),
     "Satellites": dict(schema="dwh", vue="v_couverture_satellite", cols=[
         ("satellite_code", "txt", {}), ("satellite", "txt", {}), ("nb_detections", "int", dict(fmt="#,0")),
         ("nb_retenues", "int", dict(fmt="#,0")), ("premiere_observation", "dt", {}), ("derniere_observation", "dt", {}),
@@ -556,10 +556,18 @@ MESURES = [
     ("3. Décision", "Rapport à la normale (réf.)",
      "DIVIDE([Probabilité de feu (réf.)], [Normale saisonnière (réf.)])", "0.0\" ×\"",
      "Probabilité du jour rapportée à la normale du mois."),
+    ("3. Décision", "Alerte sur la période", "CALCULATE([Jours-zone à mobiliser (7 j)], REMOVEFILTERS(Zones), REMOVEFILTERS(Dates)) > 0", None,
+     "Vrai si au moins une zone atteint le seuil entre le jour de référence et J+7."),
+    ("3. Décision", "Plan sans alerte (texte)",
+     "VAR d = [Date de référence]\nVAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] >= d, JourZone[date_jour] <= d + 7)\n"
+     "VAR m = TOPN(1, t, JourZone[probabilite_decision], DESC)\n"
+     "RETURN IF([Alerte sur la période], \"\", \"Aucune mobilisation : aucune zone n'atteint le seuil de \" & FORMAT([Seuil d'alerte], \"0%\") & \" du \" & FORMAT(d, \"dd/mm\") & \" au \" & FORMAT(d + 7, \"dd/mm\")\n"
+     "    & \". Probabilité la plus forte : \" & FORMAT(MAXX(m, JourZone[probabilite_decision]), \"0%\") & \" (\" & MAXX(m, JourZone[zone_code]) & \", le \" & FORMAT(MAXX(m, JourZone[date_jour]), \"dd/mm\") & \").\")",
+     None, "Phrase unique affichée à la place du plan quand aucune zone n'est en alerte."),
     ("3. Décision", "Action (prévision)",
-     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], \"Mobiliser\", \"Pas d'alerte\"))",
+     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF([Alerte sur la période], IF(p >= [Seuil d'alerte], \"Mobiliser\", \"–\")))",
      None, "Action recommandée pour la zone et le jour, selon le seuil d'alerte."),
-    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")', None, "Fond de la cellule du plan."),
+    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#FFFFFF")', None, "Fond de la cellule du plan."),
     ("3. Décision", "Couleur texte action", 'IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")', None, "Texte de la cellule du plan."),
     ("3. Décision", "Jours-zone à mobiliser (7 j)",
      "VAR d = [Date de référence]\nVAR s = [Seuil d'alerte]\n"
@@ -597,10 +605,10 @@ MESURES = [
     ("6. Fiabilité", "État du garde-fou",
      "VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)\n"
      "RETURN IF(COUNTROWS(GardeFou) = 0, \"Garde-fou non encore calculé\",\n"
-     "    MAXX(t, GardeFou[etat]) & \" : biais de \" & FORMAT(MAXX(t, GardeFou[biais]), \"+0.0%;-0.0%;0.0%\") & \" sur \" & FORMAT(MAXX(t, GardeFou[nb_previsions]), \"#,0\") & \" prévisions (\" & FORMAT(MAXX(t, GardeFou[date_calcul]), \"dd/mm/yyyy\") & \")\")",
+     "    MAXX(t, GardeFou[decision]) & \" : biais de \" & FORMAT(MAXX(t, GardeFou[biais]), \"+0.0%;-0.0%;0.0%\") & \" sur \" & FORMAT(MAXX(t, GardeFou[nb_previsions]), \"#,0\") & \" prévisions (\" & FORMAT(MAXX(t, GardeFou[date_calcul]), \"dd/mm/yyyy\") & \")\")",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Garde-fou (verdict)",
-     "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))",
+     "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[decision]))",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Fiabilité (texte)",
      "\"Indice vérifié a posteriori sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions reconstituées de 2026 (coefficients appris sur 2024-2025) : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0.0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0.0%\") & \" à J+7). La valeur du jour (J+0) n'est pas évaluée.\"",
@@ -686,6 +694,11 @@ MESURES = [
 
     ("2. Feux", "Feux par mois (saisonnalité)", "COUNTROWS(Detections) + 0", "#,0",
      "Comptage par mois pour l'analyse saisonnière."),
+    ("2. Feux", "Mois les plus touchés (texte)",
+     "VAR t = ADDCOLUMNS(SUMMARIZE(Detections, Dates[annee]), \"@m\",\n"
+     "    MAXX(TOPN(1, ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(Dates, Dates[mois], Dates[nom_mois])), \"@n\", [Détections de feu]), [@n], DESC), Dates[nom_mois]))\n"
+     "RETURN \"Saison de juin à octobre · mois le plus touché : \" & CONCATENATEX(FILTER(t, CALCULATE(COUNTROWS(Detections)) >= 100), [@m] & \" en \" & Dates[annee], \", \", Dates[annee], ASC)",
+     None, "Mois ayant le plus de détections, année par année, calculé sur les données affichées (années d'au moins 100 détections)."),
     ("2. Feux", "FRP médiane (MW)", "MEDIAN(Detections[frp_mw])", "0.0",
      "Puissance radiative médiane par détection."),
     ("2. Feux", "Part détections nuit",
@@ -885,8 +898,8 @@ ETATS = [
     ("gain à J+7", "IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
     ("AUC", "SWITCH(TRUE(), ISBLANK([AUC à J+1]), 0, [AUC à J+1] >= 0.8, 1, [AUC à J+1] >= 0.7, 2, 3)", ("Inconnu", "Très bon", "Acceptable", "Faible"),
      "Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous."),
-    ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = \"indice fiable\", 1, 2)",
-     ("Non calculé", "Fiable", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
+    ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 22) = \"biais non significatif\", 1, 2)",
+     ("Non calculé", "Rien à corriger", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
     ("mise à jour", "SWITCH([État des données], \"À jour\", 1, \"En retard\", 2, \"Périmées\", 3, 0)",
      ("Inconnu", "À jour", "En retard", "Périmées"), "Reprend l'état des données du bandeau."),
     ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 8, 1, [Intervalle max sur 7 jours (h)] <= 12, 2, 3)",
@@ -1541,11 +1554,14 @@ def page_prevision():
               formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent",
               largeur_col=136)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
-    p.tableau("plan", 16, 432, 850, 272, "Plan de mobilisation selon le seuil choisi",
+    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 432, 850, 272, taille=14, retour=True,
+            note="Une case « Mobiliser » quand la probabilité prévue atteint le seuil")
+    p.tableau("plan", 18, 482, 846, 220, None,
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
-              formats=fond2, sous_titre="Mobiliser : la probabilité prévue atteint le seuil · Pas d'alerte : elle reste en dessous",
-              largeur_col=86)
+              formats=fond2, largeur_col=86)
+    # Sans alerte, le tableau est vide et transparent : la phrase placée dessous se lit
+    p.visuels[-1]["visual"]["visualContainerObjects"].update(background=[{"properties": {"show": lit(False)}}], border=[{"properties": {"show": lit(False)}}])
     p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Le jour de référence face à la normale",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],
                 noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Indice du jour", "[Normale saisonnière (réf.)]": "Normale du mois"},
@@ -1601,9 +1617,10 @@ def page_activite():
     p.graphique("mois", "clusteredColumnChart", 668, 150, 596, 180, "Détections de feu par mois",
                 "Dates.mois_court", ["[Détections de feu]"], serie="Dates.annee",
                 noms={"Dates.mois_court": "Mois", "Dates.annee": "Année"},
-                sous_titre="La saison des feux va de juin à octobre, avec un maximum en juillet et août",
+                sous_titre="mois",
                 objets={"labels": [{"properties": {"show": lit(False)}}]},
                 axes=("Mois", "Détections"))
+    p.visuels[-1]["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Mois les plus touchés (texte)]")}
     marge = {"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
                                               "showAxisTitle": lit(False), "maxMarginFactor": lit(45)}}]}
     sans_axe = {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}}]}
@@ -1658,9 +1675,9 @@ def page_fiabilite():
                 sous_titre="Légère sous-estimation : le feu est un peu plus fréquent qu'annoncé, surtout dans la classe « modéré »", legende=True,
                 axes=("Classe de danger annoncée", "Probabilité / fréquence"))
     p.tableau("gf", 648, 402, 616, 134, "Garde-fou : biais à J+1 sur les 180 derniers jours seulement",
-              ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.etat"],
+              ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.decision"],
               noms={"GardeFou.date_calcul": "Calcul du", "GardeFou.nb_previsions": "Prévisions", "GardeFou.biais": "Biais",
-                    "GardeFou.z_biais": "Écart réduit", "GardeFou.etat": "Décision"},
+                    "GardeFou.z_biais": "Écart réduit", "GardeFou.decision": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
               sous_titre="Autre période que le biais annuel ci-dessus, donc autre valeur · correction si l'écart réduit dépasse 3")
     p.tableau("sat", 648, 544, 616, 160, "Apport de chaque satellite, du 01/01/2024 au 02/11/2026",

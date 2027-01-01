@@ -384,16 +384,32 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: fd9f6e9f-0038-5ae6-aa9f-7b49eab9f248
 
+	/// Vrai si au moins une zone atteint le seuil entre le jour de référence et J+7.
+	measure 'Alerte sur la période' = CALCULATE([Jours-zone à mobiliser (7 j)], REMOVEFILTERS(Zones), REMOVEFILTERS(Dates)) > 0
+		displayFolder: 3. Décision
+		lineageTag: ff579492-32cf-5bd9-aaec-254986173f96
+
+	/// Phrase unique affichée à la place du plan quand aucune zone n'est en alerte.
+	measure 'Plan sans alerte (texte)' = ```
+			VAR d = [Date de référence]
+			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] >= d, JourZone[date_jour] <= d + 7)
+			VAR m = TOPN(1, t, JourZone[probabilite_decision], DESC)
+			RETURN IF([Alerte sur la période], "", "Aucune mobilisation : aucune zone n'atteint le seuil de " & FORMAT([Seuil d'alerte], "0%") & " du " & FORMAT(d, "dd/mm") & " au " & FORMAT(d + 7, "dd/mm")
+			    & ". Probabilité la plus forte : " & FORMAT(MAXX(m, JourZone[probabilite_decision]), "0%") & " (" & MAXX(m, JourZone[zone_code]) & ", le " & FORMAT(MAXX(m, JourZone[date_jour]), "dd/mm") & ").")
+			```
+		displayFolder: 3. Décision
+		lineageTag: c1b16399-70ad-538b-a43e-b49e16ca387e
+
 	/// Action recommandée pour la zone et le jour, selon le seuil d'alerte.
 	measure 'Action (prévision)' = ```
 			VAR p = [Probabilité (prévision)]
-			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Pas d'alerte"))
+			RETURN IF(ISBLANK(p), BLANK(), IF([Alerte sur la période], IF(p >= [Seuil d'alerte], "Mobiliser", "–")))
 			```
 		displayFolder: 3. Décision
 		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
 
 	/// Fond de la cellule du plan.
-	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")
+	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#FFFFFF")
 		displayFolder: 3. Décision
 		lineageTag: 5b5d729a-ced4-5399-a717-e005ca5ad6b9
 
@@ -487,13 +503,13 @@ table Mesures
 	measure 'État du garde-fou' = ```
 			VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)
 			RETURN IF(COUNTROWS(GardeFou) = 0, "Garde-fou non encore calculé",
-			    MAXX(t, GardeFou[etat]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
+			    MAXX(t, GardeFou[decision]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
 			```
 		displayFolder: 6. Fiabilité
 		lineageTag: f1773c82-17d5-5079-8fae-431f5918f824
 
 	/// Dernier verdict du garde-fou de recalibrage.
-	measure 'Garde-fou (verdict)' = IF(COUNTROWS(GardeFou) = 0, "non encore calculé", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))
+	measure 'Garde-fou (verdict)' = IF(COUNTROWS(GardeFou) = 0, "non encore calculé", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[decision]))
 		displayFolder: 6. Fiabilité
 		lineageTag: e49d6160-91aa-5b9f-b124-a72bc7f02a2a
 
@@ -730,6 +746,15 @@ table Mesures
 		formatString: #,0
 		displayFolder: 2. Feux
 		lineageTag: f5bf188b-754d-5fe9-a4d4-8af5163ac83c
+
+	/// Mois ayant le plus de détections, année par année, calculé sur les données affichées (années d'au moins 100 détections).
+	measure 'Mois les plus touchés (texte)' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE(Detections, Dates[annee]), "@m",
+			    MAXX(TOPN(1, ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(Dates, Dates[mois], Dates[nom_mois])), "@n", [Détections de feu]), [@n], DESC), Dates[nom_mois]))
+			RETURN "Saison de juin à octobre · mois le plus touché : " & CONCATENATEX(FILTER(t, CALCULATE(COUNTROWS(Detections)) >= 100), [@m] & " en " & Dates[annee], ", ", Dates[annee], ASC)
+			```
+		displayFolder: 2. Feux
+		lineageTag: 11499c55-bb6a-5ef3-8168-3475ffc9f1b9
 
 	/// Puissance radiative médiane par détection.
 	measure 'FRP médiane (MW)' = MEDIAN(Detections[frp_mw])
@@ -1450,7 +1475,7 @@ table Mesures
 		lineageTag: fc947dd9-5368-5dab-8b4f-4313ca49a9d4
 
 	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant.
-	measure 'Niveau garde-fou' = SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = "indice fiable", 1, 2)
+	measure 'Niveau garde-fou' = SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 22) = "biais non significatif", 1, 2)
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: c49447a3-f335-5b6a-965d-d59a146a6632
@@ -1461,7 +1486,7 @@ table Mesures
 		lineageTag: ee39060b-a031-55d0-b215-3e60df4452b7
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État garde-fou' = SWITCH([Niveau garde-fou], 0, "Non calculé", 1, "Fiable", 2, "Recalibrage")
+	measure 'État garde-fou' = SWITCH([Niveau garde-fou], 0, "Non calculé", 1, "Rien à corriger", 2, "Recalibrage")
 		displayFolder: 9. Code couleur
 		lineageTag: 258cdb72-6eba-5bab-ab99-3ef62b01d818
 

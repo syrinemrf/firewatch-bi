@@ -96,6 +96,14 @@ table GardeFou
 
 		annotation SummarizationSetBy = Automatic
 
+	column decision
+		dataType: string
+		lineageTag: dfb29962-7cbb-5ed0-a710-ff362bcad2b1
+		summarizeBy: none
+		sourceColumn: decision
+
+		annotation SummarizationSetBy = Automatic
+
 	partition GardeFou = m
 		mode: import
 		source =
@@ -104,8 +112,9 @@ table GardeFou
 				    Vue = Source{[Schema="dwh", Item="v_garde_fou"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"date_calcul", "fenetre_debut", "fenetre_fin", "nb_previsions", "probabilite_moy", "frequence_obs", "biais", "z_biais", "correction_logit", "etat"}),
 				    TypesDates = Table.TransformColumns(Colonnes, {{"date_calcul", each if _ = null then null else Date.From(_), type date}, {"fenetre_debut", each if _ = null then null else Date.From(_), type date}, {"fenetre_fin", each if _ = null then null else Date.From(_), type date}}),
-				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_previsions", Int64.Type}, {"probabilite_moy", type number}, {"frequence_obs", type number}, {"biais", type number}, {"z_biais", type number}, {"correction_logit", type number}, {"etat", type text}})
+				    Types = Table.TransformColumnTypes(TypesDates, {{"nb_previsions", Int64.Type}, {"probabilite_moy", type number}, {"frequence_obs", type number}, {"biais", type number}, {"z_biais", type number}, {"correction_logit", type number}, {"etat", type text}}),
+				    Ajout0 = Table.AddColumn(Types, "decision", each if Text.StartsWith([etat], "indice fiable") then "biais non significatif, aucune correction" else [etat], type text)
 				in
-				    Types
+				    Ajout0
 
 	annotation PBI_ResultType = Table

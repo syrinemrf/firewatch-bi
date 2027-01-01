@@ -83,11 +83,11 @@
                       "Entity": "GardeFou"
                     }
                   },
-                  "Property": "etat"
+                  "Property": "decision"
                 }
               },
-              "queryRef": "GardeFou.etat",
-              "nativeQueryRef": "etat",
+              "queryRef": "GardeFou.decision",
+              "nativeQueryRef": "decision",
               "displayName": "Décision"
             }
           ]

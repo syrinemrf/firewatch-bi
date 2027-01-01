@@ -348,8 +348,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'La saison des feux va de juin à octobre, avec un maximum en juillet et août'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Mois les plus touchés (texte)"
                 }
               }
             },
