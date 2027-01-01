@@ -3,9 +3,9 @@
   "name": "ec1daf6eedcf792b80fc",
   "position": {
     "x": 878,
-    "y": 432,
+    "y": 416,
     "z": 18000,
-    "height": 272,
+    "height": 288,
     "width": 386,
     "tabOrder": 18000
   },
@@ -319,7 +319,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Le jour de référence face à la normale'"
+                  "Value": "'Indice du jour et normale du mois'"
                 }
               }
             },
@@ -352,51 +352,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Segoe UI Semibold'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "subTitle": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Indice du jour et fréquence habituelle de feu ce mois-ci'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#6B6B6B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontFamily": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Segoe UI'"
                 }
               }
             }

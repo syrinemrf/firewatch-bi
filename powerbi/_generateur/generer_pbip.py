@@ -611,7 +611,7 @@ MESURES = [
      "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[decision]))",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Fiabilité (texte)",
-     "\"Indice vérifié a posteriori sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions reconstituées de 2026 (coefficients appris sur 2024-2025) : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0.0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0.0%\") & \" à J+7). La valeur du jour (J+0) n'est pas évaluée.\"",
+     "\"Vérifié sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions de 2026 reconstituées a posteriori : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0.0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0.0%\") & \" à J+7). Le jour même (J+0) n'est pas évalué.\"",
      None, "Phrase de synthèse sur la fiabilité de l'indice."),
     ("6. Fiabilité", "Résultats en direct (texte)",
      "VAR n = SUM(FiabiliteDirect[nb_previsions])\nVAR f = SUM(FiabiliteDirect[nb_jours_feu])\n"
@@ -1512,7 +1512,7 @@ def page_synthese():
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 1056, 108, 208, 86, unique=True, defaut=0.3, groupe="seuil")
     y = 204
     p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=22, etat="zones à mobiliser")
-    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="valeur du jour (J+0), non évaluée")
+    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="jour même (J+0), non évalué")
     p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 436, y, 198, 86, taille=22, etat="détections (24 h)")
     p.carte("k_7j", "[Détections (7 j)]", "Détections de feu (7 j)", 646, y, 198, 86, taille=22, etat="détections (7 j)")
     p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=22, etat="satellites")
@@ -1532,7 +1532,7 @@ def page_synthese():
                "[Facteur principal (réf.)]"],
               noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Probabilité de feu (réf.)]": "Prob.",
                     "[Rapport à la normale (réf.)]": "× normale", "[Facteur principal (réf.)]": "Facteur dominant"},
-              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond, taille=11, marge=9,
+              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond, taille=11, marge=7,
               sous_titre="Danger élevé à partir de 30 % · × normale : rapport à la fréquence habituelle du mois")
     p.graphique("tendance", "lineChart", 930, 300, 334, 336, "Probabilité de feu de J-7 à J+7",
                 "Dates.date_jour", ["[Probabilité (J-7 à J+7)]"], serie="Zones.zone_code",
@@ -1551,24 +1551,24 @@ def page_prevision():
     p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Alertes sur 7 jours", 1084, 64, 180, 76, taille=16, etat="jours-zone à mobiliser")
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
-    p.tableau("grille", 16, 150, 1248, 272, "Probabilité de feu par zone et par jour",
+    p.tableau("grille", 16, 150, 1248, 256, "Probabilité de feu par zone et par jour",
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Probabilité (prévision)]": "Prob."},
               formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent",
               largeur_col=136)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
-    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 432, 850, 272, taille=14, retour=True,
+    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 416, 850, 288, taille=14, retour=True,
             note="Une case « Mobiliser » quand la probabilité prévue atteint le seuil")
-    p.tableau("plan", 18, 482, 846, 220, None,
+    p.tableau("plan", 18, 466, 846, 236, None,
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
-              noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
+              noms={"Zones.zone": " ", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
               formats=fond2, largeur_col=86)
     # Sans alerte, le tableau est vide et transparent : la phrase placée dessous se lit
     p.visuels[-1]["visual"]["visualContainerObjects"].update(background=[{"properties": {"show": lit(False)}}], border=[{"properties": {"show": lit(False)}}])
-    p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Le jour de référence face à la normale",
+    p.graphique("normale", "clusteredBarChart", 878, 416, 386, 288, "Indice du jour et normale du mois",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],
                 noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Indice du jour", "[Normale saisonnière (réf.)]": "Normale du mois"},
-                sous_titre="Indice du jour et fréquence habituelle de feu ce mois-ci", legende=True,
+                legende=True,
                 axes=("Zone", "Probabilité de feu"))
     return p
 
@@ -1622,14 +1622,15 @@ def page_activite():
                 noms={"Dates.mois_court": "Mois", "Dates.annee": "Année"},
                 sous_titre="mois",
                 objets={"labels": [{"properties": {"show": lit(False)}}]},
-                axes=("Mois", "Détections"))
+                axes=("Mois", "Nombre"))
     p.visuels[-1]["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Mois les plus touchés (texte)]")}
     marge = {"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
                                               "showAxisTitle": lit(False), "maxMarginFactor": lit(45)}}]}
     sans_axe = {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}}]}
-    p.graphique("zones", "clusteredBarChart", 668, 340, 292, 190, "Détections de feu par zone", "Zones.zone",
-                ["[Détections de feu]"], tri=("[Détections de feu]", "Descending"), noms={"Zones.zone": "Zone"}, objets=dict(marge, **sans_axe))
-    p.graphique("sat", "clusteredBarChart", 972, 340, 292, 190, "Jours-zone avec feu par satellite",
+    p.graphique("zones", "clusteredBarChart", 668, 340, 322, 190, "Détections de feu par zone", "Zones.zone",
+                ["[Détections de feu]"], tri=("[Détections de feu]", "Descending"), noms={"Zones.zone": "Zone"},
+                objets=dict(marge, **dict(sans_axe, valueAxis=[{"properties": dict(sans_axe["valueAxis"][0]["properties"], end=lit(5000))}])))
+    p.graphique("sat", "clusteredBarChart", 1002, 340, 262, 190, "Jours-zone avec feu par satellite",
                 "Detections.satellite", ["[Jours-zone avec feu (détections)]"],
                 noms={"Detections.satellite": "Satellite", "[Jours-zone avec feu (détections)]": "Jours-zone"},
                 sous_titre="Toute la période, jusqu'à aujourd'hui", objets=dict(marge, **sans_axe))
@@ -1677,17 +1678,16 @@ def page_fiabilite():
                       "[Fréquence observée (J+1)]": "Fréquence de feu observée"},
                 sous_titre="Légère sous-estimation : le feu est un peu plus fréquent qu'annoncé, surtout dans la classe « modéré »", legende=True,
                 axes=("Classe de danger annoncée", "Probabilité / fréquence"))
-    p.tableau("gf", 648, 402, 616, 134, "Garde-fou : biais à J+1 sur les 180 derniers jours seulement",
+    p.tableau("gf", 648, 402, 616, 126, "Garde-fou : biais à J+1 sur les 180 derniers jours seulement",
               ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.decision"],
               noms={"GardeFou.date_calcul": "Calcul du", "GardeFou.nb_previsions": "Prévisions", "GardeFou.biais": "Biais",
                     "GardeFou.z_biais": "Écart réduit", "GardeFou.decision": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
               sous_titre="Autre période que le biais annuel ci-dessus, donc autre valeur · correction si l'écart réduit dépasse 3")
-    p.tableau("sat", 648, 544, 616, 160, "Apport de chaque satellite, du 01/01/2024 au 02/11/2026",
+    p.tableau("sat", 648, 536, 616, 168, "Apport de chaque satellite (01/01/2024 au 02/11/2026, période commune)",
               ["Satellites.satellite", "Satellites.etat", "[Détections (satellite)]", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
               noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État actuel", "[Détections (satellite)]": "Détections",
-                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"},
-              sous_titre="Période où les trois satellites publiaient · aucun ne voit seul tous les jours-zone avec feu")
+                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"}, marge=3)
     return p
 
 

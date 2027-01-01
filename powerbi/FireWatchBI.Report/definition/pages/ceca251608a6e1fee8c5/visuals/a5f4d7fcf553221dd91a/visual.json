@@ -3,9 +3,9 @@
   "name": "a5f4d7fcf553221dd91a",
   "position": {
     "x": 18,
-    "y": 482,
+    "y": 466,
     "z": 17000,
-    "height": 220,
+    "height": 236,
     "width": 846,
     "tabOrder": 17000
   },
@@ -28,7 +28,7 @@
               },
               "queryRef": "Zones.zone",
               "nativeQueryRef": "zone",
-              "displayName": "Zone",
+              "displayName": " ",
               "active": true
             }
           ]

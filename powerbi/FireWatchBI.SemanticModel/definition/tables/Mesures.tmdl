@@ -514,7 +514,7 @@ table Mesures
 		lineageTag: e49d6160-91aa-5b9f-b124-a72bc7f02a2a
 
 	/// Phrase de synthèse sur la fiabilité de l'indice.
-	measure 'Fiabilité (texte)' = "Indice vérifié a posteriori sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions reconstituées de 2026 (coefficients appris sur 2024-2025) : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0.0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0.0%") & " à J+7). La valeur du jour (J+0) n'est pas évaluée."
+	measure 'Fiabilité (texte)' = "Vérifié sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions de 2026 reconstituées a posteriori : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0.0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0.0%") & " à J+7). Le jour même (J+0) n'est pas évalué."
 		displayFolder: 6. Fiabilité
 		lineageTag: 94153801-0071-5457-b816-263f36c1c2c7
 

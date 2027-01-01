@@ -165,7 +165,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'valeur du jour (J+0), non évaluée'"
+                  "Value": "'jour même (J+0), non évalué'"
                 }
               }
             },
