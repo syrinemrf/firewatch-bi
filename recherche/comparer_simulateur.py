@@ -14,6 +14,12 @@ Mesures
                (deux pixels VIIRS) ; sinon la direction n'est pas mesurable. Une direction tirée au hasard donne 90° en moyenne.
   Surface    : surface simulée / surface observée ; observée = mailles de 375 m touchées par une détection de t0 à t1.
 
+RÉSULTAT (01/01/2027, ajouté après le calcul) : 34 feux, 4 hors domaine, 30 comparés, tous par vent inférieur à 20 km/h. Surface surestimée dans
+  30 cas sur 30, facteur médian 52 ; écart de direction moyen 80° sur 14 feux mesurables (51 à 109°), soit pas mieux que le hasard.
+  Conséquence : le rapport ne dessine plus de contours sous 20 km/h. La version comparée ici est celle d'avant ce blocage.
+Limites de la comparaison : heure réelle du départ inconnue, feux visibles seulement au passage des satellites (environ toutes les 12 h) et sans
+  nuages, mailles de 375 m, vent maximal du jour pris comme constant, extinction et moyens de lutte non connus.
+
 Usage : python recherche/comparer_simulateur.py <url_base>      Sortie : data/verification/comparaison_simulateur.csv
 """
 import math
