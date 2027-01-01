@@ -118,7 +118,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Jours-zone à mobiliser'"
+                  "Value": "'Alertes sur 7 jours'"
                 }
               }
             },

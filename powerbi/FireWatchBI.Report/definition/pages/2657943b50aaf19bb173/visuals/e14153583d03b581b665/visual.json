@@ -23,11 +23,11 @@
                       "Entity": "Zones"
                     }
                   },
-                  "Property": "zone_code"
+                  "Property": "zone"
                 }
               },
-              "queryRef": "Zones.zone_code",
-              "nativeQueryRef": "zone_code",
+              "queryRef": "Zones.zone",
+              "nativeQueryRef": "zone",
               "displayName": "Zone",
               "active": true
             }
@@ -144,6 +144,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45D"
+                }
+              }
             }
           }
         }
@@ -228,7 +235,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Par zone'"
+                  "Value": "'Détections de feu par zone'"
                 }
               }
             },

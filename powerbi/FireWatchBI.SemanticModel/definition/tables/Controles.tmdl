@@ -44,6 +44,22 @@ table Controles
 
 		annotation SummarizationSetBy = Automatic
 
+	column regle
+		dataType: string
+		lineageTag: c61879c3-d81f-5e71-8966-48c404f00668
+		summarizeBy: none
+		sourceColumn: regle
+
+		annotation SummarizationSetBy = Automatic
+
+	column resultat
+		dataType: string
+		lineageTag: 06ce2018-78e4-57dc-bd2c-3e6642020ebd
+		summarizeBy: none
+		sourceColumn: resultat
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Controles = m
 		mode: import
 		source =
@@ -52,8 +68,10 @@ table Controles
 				    Vue = Source{[Schema="dwh", Item="v_controle_qualite"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"controle", "execute_le", "ecarts", "total", "statut"}),
 				    Heures = Table.TransformColumns(Colonnes, {{"execute_le", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
-				    Types = Table.TransformColumnTypes(Heures, {{"controle", type text}, {"ecarts", Int64.Type}, {"total", Int64.Type}, {"statut", type text}})
+				    Types = Table.TransformColumnTypes(Heures, {{"controle", type text}, {"ecarts", Int64.Type}, {"total", Int64.Type}, {"statut", type text}}),
+				    Ajout0 = Table.AddColumn(Types, "regle", each if Text.StartsWith([controle], "R9") then "Exclusion des sources fixes" else if Text.StartsWith([controle], "R12") then "Limite du territoire tunisien" else if Text.StartsWith([controle], "Mesure est_retenue") then "Détection retenue ou non" else [controle], type text),
+				    Ajout1 = Table.AddColumn(Ajout0, "resultat", each if [statut] = "CONFORME" then "Conforme" else "Écart", type text)
 				in
-				    Types
+				    Ajout1
 
 	annotation PBI_ResultType = Table

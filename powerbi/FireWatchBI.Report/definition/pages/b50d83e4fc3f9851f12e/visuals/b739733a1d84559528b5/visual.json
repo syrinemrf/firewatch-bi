@@ -118,7 +118,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lots en échec'"
+                  "Value": "'Chargements en échec'"
                 }
               }
             },

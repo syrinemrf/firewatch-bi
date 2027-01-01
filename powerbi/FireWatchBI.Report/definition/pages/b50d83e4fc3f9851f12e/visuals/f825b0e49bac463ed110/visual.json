@@ -23,12 +23,12 @@
                       "Entity": "Controles"
                     }
                   },
-                  "Property": "controle"
+                  "Property": "regle"
                 }
               },
-              "queryRef": "Controles.controle",
-              "nativeQueryRef": "controle",
-              "displayName": "Contrôle"
+              "queryRef": "Controles.regle",
+              "nativeQueryRef": "regle",
+              "displayName": "Règle vérifiée"
             },
             {
               "field": {
@@ -38,12 +38,12 @@
                       "Entity": "Controles"
                     }
                   },
-                  "Property": "statut"
+                  "Property": "resultat"
                 }
               },
-              "queryRef": "Controles.statut",
-              "nativeQueryRef": "statut",
-              "displayName": "Statut"
+              "queryRef": "Controles.resultat",
+              "nativeQueryRef": "resultat",
+              "displayName": "Résultat"
             },
             {
               "field": {
@@ -88,7 +88,7 @@
               },
               "queryRef": "Controles.execute_le",
               "nativeQueryRef": "execute_le",
-              "displayName": "Exécuté le"
+              "displayName": "Vérifié le"
             }
           ]
         }
@@ -224,7 +224,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Contrôles croisés : chaque règle Java est recalculée en SQL'"
+                  "Value": "'Trois règles de la chaîne recalculées une seconde fois dans la base'"
                 }
               }
             },
