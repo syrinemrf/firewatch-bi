@@ -12,8 +12,8 @@ table Zones
 	column latitude_meteo
 		dataType: double
 		formatString: 0.00
-		lineageTag: b16bc526-81ae-5063-842a-c877c2509914
 		dataCategory: Latitude
+		lineageTag: b16bc526-81ae-5063-842a-c877c2509914
 		summarizeBy: none
 		sourceColumn: latitude_meteo
 
@@ -22,8 +22,8 @@ table Zones
 	column longitude_meteo
 		dataType: double
 		formatString: 0.00
-		lineageTag: 70baaa41-68fd-5a0a-8773-6ec1ec90e9e9
 		dataCategory: Longitude
+		lineageTag: 70baaa41-68fd-5a0a-8773-6ec1ec90e9e9
 		summarizeBy: none
 		sourceColumn: longitude_meteo
 
@@ -60,4 +60,3 @@ table Zones
 				    Ajout1
 
 	annotation PBI_ResultType = Table
-

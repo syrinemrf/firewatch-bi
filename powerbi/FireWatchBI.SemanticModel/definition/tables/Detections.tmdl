@@ -3,8 +3,8 @@ table Detections
 
 	column detection_key
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: a0f91816-d260-57c1-aa7c-5f074e412420
 		summarizeBy: none
 		sourceColumn: detection_key
@@ -42,8 +42,8 @@ table Detections
 	column latitude
 		dataType: double
 		formatString: 0.000
-		lineageTag: 79ed8d76-fd9f-57ae-b88e-4a4d40501e86
 		dataCategory: Latitude
+		lineageTag: 79ed8d76-fd9f-57ae-b88e-4a4d40501e86
 		summarizeBy: none
 		sourceColumn: latitude
 
@@ -52,8 +52,8 @@ table Detections
 	column longitude
 		dataType: double
 		formatString: 0.000
-		lineageTag: b72f7e28-b069-5176-880d-54c2afbc67be
 		dataCategory: Longitude
+		lineageTag: b72f7e28-b069-5176-880d-54c2afbc67be
 		summarizeBy: none
 		sourceColumn: longitude
 
@@ -128,8 +128,8 @@ table Detections
 
 	column heure_key
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: 0a312619-a3eb-5b7e-bfdc-693cae028975
 		summarizeBy: none
 		sourceColumn: heure_key
@@ -159,4 +159,3 @@ table Detections
 				    Ajout0
 
 	annotation PBI_ResultType = Table
-

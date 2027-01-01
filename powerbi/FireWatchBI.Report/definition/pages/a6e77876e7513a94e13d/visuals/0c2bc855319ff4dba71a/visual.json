@@ -4,10 +4,10 @@
   "position": {
     "x": 16,
     "y": 150,
-    "z": 16000,
+    "z": 15000,
     "height": 236,
     "width": 760,
-    "tabOrder": 16000
+    "tabOrder": 15000
   },
   "visual": {
     "visualType": "lineChart",
@@ -43,11 +43,12 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Surface simulée (ha)"
+                  "Property": "Surface cumulée (ha)"
                 }
               },
-              "queryRef": "Mesures.Surface simulée (ha)",
-              "nativeQueryRef": "Surface simulée (ha)"
+              "queryRef": "Mesures.Surface cumulée (ha)",
+              "nativeQueryRef": "Surface cumulée (ha)",
+              "displayName": "Surface cumulée (ha)"
             }
           ]
         },
@@ -268,7 +269,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Surface brûlée simulée jour après jour'"
+                  "Value": "'Surface brûlée cumulée depuis le départ du feu'"
                 }
               }
             },

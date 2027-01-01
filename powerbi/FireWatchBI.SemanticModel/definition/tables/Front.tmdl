@@ -38,8 +38,8 @@ table Front
 
 	column ordre
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: d457d179-2c4c-5222-92f2-2a40731c2f39
 		summarizeBy: none
 		sourceColumn: ordre
@@ -71,4 +71,3 @@ table Front
 				    Index
 
 	annotation PBI_ResultType = Table
-

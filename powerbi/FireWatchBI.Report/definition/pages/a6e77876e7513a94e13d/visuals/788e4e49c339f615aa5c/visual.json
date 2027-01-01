@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "788e4e49c339f615aa5c",
   "position": {
     "x": 16,
     "y": 396,
-    "z": 18000,
+    "z": 17000,
     "height": 308,
     "width": 1248,
-    "tabOrder": 18000
+    "tabOrder": 17000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -28,8 +28,8 @@
               },
               "queryRef": "SimulationShap.libelle",
               "nativeQueryRef": "libelle",
-              "active": true,
-              "displayName": "Variable"
+              "displayName": "Variable",
+              "active": true
             }
           ]
         },
@@ -68,7 +68,8 @@
             },
             "direction": "Descending"
           }
-        ]
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {

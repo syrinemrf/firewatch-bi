@@ -9,4 +9,3 @@ expression Base = "neondb" meta [IsParameterQuery=true, Type="Text", IsParameter
 	queryGroup: Parametres
 
 	annotation PBI_ResultType = Text
-

@@ -38,8 +38,8 @@ table Departs
 
 	column ordre
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: b3597cd1-aa02-51f7-ae78-81e796dbd5a1
 		summarizeBy: none
 		sourceColumn: ordre
@@ -63,4 +63,3 @@ table Departs
 				    Index
 
 	annotation PBI_ResultType = Table
-

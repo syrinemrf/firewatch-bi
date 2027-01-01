@@ -12,8 +12,8 @@ table SourceMeteo
 
 	column ordre
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: a855c183-c8c4-5ffa-864c-d12581a84fa9
 		summarizeBy: none
 		sourceColumn: ordre
@@ -29,4 +29,3 @@ table SourceMeteo
 				    Source
 
 	annotation PBI_ResultType = Table
-

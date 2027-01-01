@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
   "themeCollection": {
     "baseTheme": {
       "name": "CY24SU10",
@@ -20,21 +20,6 @@
       "type": "RegisteredResources"
     }
   },
-  "objects": {
-    "outspacePane": [
-      {
-        "properties": {
-          "expanded": {
-            "expr": {
-              "Literal": {
-                "Value": "false"
-              }
-            }
-          }
-        }
-      }
-    ]
-  },
   "resourcePackages": [
     {
       "name": "SharedResources",
@@ -52,6 +37,11 @@
       "type": "RegisteredResources",
       "items": [
         {
+          "name": "FireWatch.json",
+          "path": "FireWatch.json",
+          "type": "CustomTheme"
+        },
+        {
           "name": "carte_accueil.jpg",
           "path": "carte_accueil.jpg",
           "type": "Image"
@@ -65,11 +55,6 @@
           "name": "carte_large.jpg",
           "path": "carte_large.jpg",
           "type": "Image"
-        },
-        {
-          "name": "FireWatch.json",
-          "path": "FireWatch.json",
-          "type": "CustomTheme"
         },
         {
           "name": "icone_activite.png",
@@ -121,6 +106,5 @@
     "allowChangeFilterTypes": true,
     "useEnhancedTooltips": true,
     "useDefaultAggregateDisplayName": true
-  },
-  "linguisticSchemaSyncVersion": 2
+  }
 }

@@ -1,38 +1,18 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "505ee95144b30dd2ee56",
   "position": {
     "x": 16,
     "y": 150,
-    "z": 16000,
+    "z": 15000,
     "height": 272,
     "width": 1248,
-    "tabOrder": 16000
+    "tabOrder": 15000
   },
   "visual": {
     "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Dates"
-                    }
-                  },
-                  "Property": "jour_court"
-                }
-              },
-              "queryRef": "Dates.jour_court",
-              "nativeQueryRef": "jour_court",
-              "active": true,
-              "displayName": "Jour"
-            }
-          ]
-        },
         "Rows": {
           "projections": [
             {
@@ -48,8 +28,28 @@
               },
               "queryRef": "Zones.zone",
               "nativeQueryRef": "zone",
-              "active": true,
-              "displayName": "Zone"
+              "displayName": "Zone",
+              "active": true
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dates"
+                    }
+                  },
+                  "Property": "jour_court"
+                }
+              },
+              "queryRef": "Dates.jour_court",
+              "nativeQueryRef": "jour_court",
+              "displayName": "Jour",
+              "active": true
             }
           ]
         },
@@ -166,6 +166,13 @@
                 }
               }
             },
+            "outline": {
+              "expr": {
+                "Literal": {
+                  "Value": "'None'"
+                }
+              }
+            },
             "alignment": {
               "expr": {
                 "Literal": {
@@ -185,7 +192,15 @@
       ],
       "total": [
         {
-          "properties": {}
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
         }
       ],
       "values": [

@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "7f7c831bf0d52fdbfd95",
   "position": {
     "x": 668,
     "y": 308,
-    "z": 24000,
+    "z": 23000,
     "height": 216,
     "width": 300,
-    "tabOrder": 24000
+    "tabOrder": 23000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -28,8 +28,8 @@
               },
               "queryRef": "Front.point_id",
               "nativeQueryRef": "point_id",
-              "active": true,
-              "displayName": "Point"
+              "displayName": "Point",
+              "active": true
             }
           ]
         },
@@ -67,7 +67,6 @@
               },
               "queryRef": "Mesures.Sim plan est",
               "nativeQueryRef": "Sim plan est",
-              "active": true,
               "displayName": "Est"
             }
           ]
@@ -204,7 +203,15 @@
       ],
       "fillPoint": [
         {
-          "properties": {}
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
         }
       ],
       "plotArea": [

@@ -3,8 +3,8 @@ table Heures
 
 	column heure_key
 		dataType: int64
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: dc6fac42-acc8-5684-ba31-fefcbbb5e770
 		summarizeBy: none
 		sourceColumn: heure_key
@@ -49,4 +49,3 @@ table Heures
 				    Types
 
 	annotation PBI_ResultType = Table
-

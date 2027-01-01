@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "8d12bf4a1bd7cdd4f9b9",
   "position": {
     "x": 16,
     "y": 300,
-    "z": 22000,
+    "z": 21000,
     "height": 336,
     "width": 380,
-    "tabOrder": 22000
+    "tabOrder": 21000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -28,27 +28,8 @@
               },
               "queryRef": "Zones.zone_code",
               "nativeQueryRef": "zone_code",
-              "active": true,
-              "displayName": "Zone"
-            }
-          ]
-        },
-        "Size": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Probabilité de feu (réf.)"
-                }
-              },
-              "queryRef": "Mesures.Probabilité de feu (réf.)",
-              "nativeQueryRef": "Probabilité de feu (réf.)",
-              "displayName": "Probabilité"
+              "displayName": "Zone",
+              "active": true
             }
           ]
         },
@@ -67,7 +48,6 @@
               },
               "queryRef": "Mesures.Longitude de la zone",
               "nativeQueryRef": "Longitude de la zone",
-              "active": true,
               "displayName": "Longitude"
             }
           ]
@@ -88,6 +68,25 @@
               "queryRef": "Mesures.Latitude de la zone",
               "nativeQueryRef": "Latitude de la zone",
               "displayName": "Latitude"
+            }
+          ]
+        },
+        "Size": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Probabilité de feu (réf.)"
+                }
+              },
+              "queryRef": "Mesures.Probabilité de feu (réf.)",
+              "nativeQueryRef": "Probabilité de feu (réf.)",
+              "displayName": "Probabilité"
             }
           ]
         }
@@ -113,19 +112,19 @@
                     }
                   }
                 },
+                "scaling": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'Fit'"
+                    }
+                  }
+                },
                 "url": {
                   "expr": {
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
                       "ItemName": "carte_haut.jpg"
-                    }
-                  }
-                },
-                "scaling": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'Fit'"
                     }
                   }
                 }
@@ -265,7 +264,15 @@
       ],
       "fillPoint": [
         {
-          "properties": {}
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
         }
       ],
       "dataPoint": [

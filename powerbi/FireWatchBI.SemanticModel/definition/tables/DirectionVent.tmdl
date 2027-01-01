@@ -12,8 +12,8 @@ table DirectionVent
 
 	column degres
 		dataType: double
-		isHidden
 		formatString: 0
+		isHidden
 		lineageTag: 0c69309c-2a65-5288-bce8-9c96311cc94b
 		summarizeBy: none
 		sourceColumn: degres
@@ -30,4 +30,3 @@ table DirectionVent
 				    Source
 
 	annotation PBI_ResultType = Table
-

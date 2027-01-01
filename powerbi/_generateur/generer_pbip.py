@@ -243,7 +243,7 @@ in
     ], ajouts=[("depart", "txt", 'each Date.ToText([date_ref], "dd/MM/yyyy") & " · " & [zone_depart]', {})]),
     "SimulationPas": dict(schema="dwh", vue="v_simulation_pas", cols=[
         ("execution_code", "txt", {}), ("indice_pas", "int", {}), ("date_pas", "date", {}),
-        ("surface_simulee_ha", "num", dict(fmt="#,0")), ("increment_ha", "num", dict(fmt="#,0")),
+        ("surface_depuis_depart_ha", "num", dict(fmt="#,0")), ("increment_ha", "num", dict(fmt="#,0")),
         ("vitesse_propagation_ha_j", "num", dict(fmt="#,0")), ("distance_max_km", "num", dict(fmt="0.0")),
         ("vent_kmh", "num", dict(fmt="0")), ("est_eteint", "int", {}),
     ]),
@@ -624,8 +624,8 @@ MESURES = [
     ("7. Collecte", "Dernier passage de la chaîne", "MAX(Continuite[dernier_passage])", "dd/mm/yyyy hh:nn",
      "Heure (Tunis) du dernier passage réussi."),
 
-    ("4. Scénarios", "Surface simulée (ha)", "AVERAGE(SimulationPas[surface_simulee_ha])", "#,0",
-     "Surface brûlée simulée à chaque pas (moyenne si plusieurs départs)."),
+    ("4. Scénarios", "Surface cumulée (ha)", "AVERAGE(SimulationPas[surface_depuis_depart_ha])", "#,0",
+     "Surface brûlée depuis le départ du feu : elle ne peut pas diminuer. Le dernier jour est la surface finale du tableau."),
     ("4. Scénarios", "Surface finale (ha)", "AVERAGE(Simulations[surface_finale_ha])", "#,0", "Surface en fin de simulation."),
     ("4. Scénarios", "Facteur de croissance", "AVERAGE(Simulations[facteur_croissance_final])", "0.0",
      "Surface finale / surface initiale."),
@@ -1025,7 +1025,7 @@ def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False)
 # Barre de navigation : (nom de la page, libellé du bouton, largeur du bouton)
 NAVIGATION = [("accueil", "Accueil", 60), ("synthese", "Synthèse", 68), ("prevision", "Prévision", 70),
               ("temps_reel", "Surveillance", 86), ("simulateur", "Simulateur", 80), ("activite", "Activité", 62),
-              ("fiabilite", "Fiabilité", 66), ("scenarios", "Scénarios", 74), ("qualite", "Qualité", 62)]
+              ("fiabilite", "Fiabilité", 66), ("qualite", "Qualité", 62)]
 
 
 OMBRE_DOUCE = [{"properties": {"show": lit(True), "preset": lit("Custom"), "position": lit("Outer"), "color": couleur("#1E2A36"),
@@ -1368,7 +1368,7 @@ def format_cellule(colonne, fond, texte):
 
 
 TUILES = [("synthese", "Synthèse"), ("prevision", "Prévision à 7 jours"), ("temps_reel", "Surveillance"), ("simulateur", "Simulateur"),
-          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("scenarios", "Scénarios"), ("qualite", "Qualité des données")]
+          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("qualite", "Qualité des données")]
 # zone -> point de prévision météo (latitude, longitude), voir sql/02_dimensions.sql
 POINTS_ZONES = {"N1": (36.55, 8.65), "N2": (36.45, 9.45), "N3": (36.60, 10.50), "N4": (36.85, 8.75), "N5": (37.05, 9.50), "N6": (36.85, 10.75)}
 
@@ -1608,14 +1608,17 @@ def page_fiabilite():
 
 
 def page_scenarios():
-    p = Page("scenarios", "Scénarios de propagation", "Surface brûlée simulée selon cinq scénarios météo · départs de feu réels")
+    # Page conservée mais masquée, sans lien : le modèle U-Net réagit mal à la météo (14 départs-scénarios sur 17 sans croissance)
+    # et ses poids ne sont pas disponibles pour le vérifier. Les valeurs SHAP expliquent ce même modèle : elles suivent la même décision.
+    p = Page("scenarios", "Scénarios de propagation", "Expérimental : sorties d'un modèle U-Net dont la réaction à la météo n'est pas validée")
+    p.masquee = True
     p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 64, 300, 76, unique=True, defaut=DEPART_DEFAUT)
     p.carte("k_pire", "[Scénario le plus défavorable]", "Scénario le plus défavorable", 328, 64, 400, 76, taille=14, retour=True)
     p.carte("k_ecart", "[Écart entre scénarios]", "Écart entre scénarios", 740, 64, 220, 76, taille=18)
     p.carte("k_dist", "[Distance max (km)]", "Portée du front (km)", 972, 64, 292, 76, taille=18)
-    p.graphique("courbe", "lineChart", 16, 150, 760, 236, "Surface brûlée simulée jour après jour",
-                "SimulationPas.indice_pas", ["[Surface simulée (ha)]"], serie="Simulations.scenario_libelle",
-                noms={"SimulationPas.indice_pas": "Jour", "Simulations.scenario_libelle": "Scénario"})
+    p.graphique("courbe", "lineChart", 16, 150, 760, 236, "Surface brûlée cumulée depuis le départ du feu",
+                "SimulationPas.indice_pas", ["[Surface cumulée (ha)]"], serie="Simulations.scenario_libelle",
+                noms={"SimulationPas.indice_pas": "Jour", "[Surface cumulée (ha)]": "Surface cumulée (ha)", "Simulations.scenario_libelle": "Scénario"})
     p.tableau("resume", 788, 150, 476, 236, "Résultats par scénario",
               ["Simulations.scenario_libelle", "[Surface finale (ha)]", "[Facteur de croissance]", "[Distance max (km)]"],
               noms={"Simulations.scenario_libelle": "Scénario", "[Surface finale (ha)]": "Surface (ha)",
@@ -1815,7 +1818,8 @@ def generer_rapport():
         dp = d / "pages" / p.id
         ecrire(dp / "page.json", {"$schema": f"{SCHEMA}/item/report/definition/page/2.0.0/schema.json",
                                   "name": p.id, "displayName": getattr(p, "onglet", p.titre), "displayOption": "FitToPage",
-                                  "height": 720, "width": 1280})
+                                  "height": 720, "width": 1280,
+                                  **({"visibility": "HiddenInViewMode"} if getattr(p, "masquee", False) else {})})
         for v in p.visuels:
             ecrire(dp / "visuals" / v["name"] / "visual.json", v)
     return pages

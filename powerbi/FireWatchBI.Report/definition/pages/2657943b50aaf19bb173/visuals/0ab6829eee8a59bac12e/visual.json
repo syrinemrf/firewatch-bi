@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "0ab6829eee8a59bac12e",
   "position": {
     "x": 16,
     "y": 150,
-    "z": 20000,
+    "z": 19000,
     "height": 554,
     "width": 640,
-    "tabOrder": 20000
+    "tabOrder": 19000
   },
   "visual": {
     "visualType": "scatterChart",
@@ -28,8 +28,8 @@
               },
               "queryRef": "Detections.detection_key",
               "nativeQueryRef": "detection_key",
-              "active": true,
-              "displayName": "Détection"
+              "displayName": "Détection",
+              "active": true
             }
           ]
         },
@@ -48,7 +48,6 @@
               },
               "queryRef": "Mesures.Longitude (point)",
               "nativeQueryRef": "Longitude (point)",
-              "active": true,
               "displayName": "Longitude"
             }
           ]
@@ -94,19 +93,19 @@
                     }
                   }
                 },
+                "scaling": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'Fit'"
+                    }
+                  }
+                },
                 "url": {
                   "expr": {
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
                       "ItemName": "carte_haut.jpg"
-                    }
-                  }
-                },
-                "scaling": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'Fit'"
                     }
                   }
                 }
@@ -246,7 +245,15 @@
       ],
       "fillPoint": [
         {
-          "properties": {}
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
         }
       ],
       "dataPoint": [

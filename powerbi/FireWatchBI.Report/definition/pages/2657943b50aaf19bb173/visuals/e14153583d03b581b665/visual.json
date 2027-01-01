@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "e14153583d03b581b665",
   "position": {
     "x": 668,
     "y": 340,
-    "z": 22000,
+    "z": 21000,
     "height": 190,
     "width": 292,
-    "tabOrder": 22000
+    "tabOrder": 21000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -28,8 +28,8 @@
               },
               "queryRef": "Zones.zone_code",
               "nativeQueryRef": "zone_code",
-              "active": true,
-              "displayName": "Zone"
+              "displayName": "Zone",
+              "active": true
             }
           ]
         },
@@ -67,7 +67,8 @@
             },
             "direction": "Descending"
           }
-        ]
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {
