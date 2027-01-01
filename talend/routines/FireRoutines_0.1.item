@@ -459,7 +459,14 @@ public class FireRoutines {
         if (c == null) return null;
         int best = -1; double m = 0.10;
         for (int i = 0; i < 4; i++) if (c[i] > m) { m = c[i]; best = i; }
+        if (best == 3) return libelleSaison(date);
         return best < 0 ? "aucun" : IDF_LIB[best];
+    }
+
+    /** Libellé du facteur saisonnier : « pleine saison des feux » est réservé à juin-octobre ; ailleurs, c'est le rythme propre à la zone. */
+    public static String libelleSaison(String date) {
+        int mois = java.time.LocalDate.parse(date.trim()).getMonthValue();
+        return mois >= 6 && mois <= 10 ? IDF_LIB[3] : "habitude de la zone à cette période";
     }
 
     public static Double contributionPrincipale(String zone, String date, Double tmax, Double hmin, int[] feux) {
