@@ -43,22 +43,22 @@
               },
               "queryRef": "Satellites.etat",
               "nativeQueryRef": "etat",
-              "displayName": "État"
+              "displayName": "État actuel"
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Satellites"
+                      "Entity": "Mesures"
                     }
                   },
-                  "Property": "nb_retenues"
+                  "Property": "Détections (satellite)"
                 }
               },
-              "queryRef": "Satellites.nb_retenues",
-              "nativeQueryRef": "nb_retenues",
-              "displayName": "Détections retenues"
+              "queryRef": "Mesures.Détections (satellite)",
+              "nativeQueryRef": "Détections (satellite)",
+              "displayName": "Détections"
             },
             {
               "field": {
@@ -224,7 +224,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Apport de chaque satellite : aucun ne voit tous les jours-zone avec feu'"
+                  "Value": "'Apport de chaque satellite, du 01/01/2024 au 02/11/2026'"
                 }
               }
             },
@@ -257,6 +257,51 @@
               "expr": {
                 "Literal": {
                   "Value": "'Segoe UI Semibold'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Période où les trois satellites publiaient · aucun ne voit seul tous les jours-zone avec feu'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
                 }
               }
             }

@@ -270,7 +270,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Jour-zone : un jour compté dans une zone'"
+                  "Value": "'Toute la période, jusqu''à aujourd''hui'"
                 }
               }
             },

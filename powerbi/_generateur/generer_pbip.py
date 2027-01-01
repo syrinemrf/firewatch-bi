@@ -607,6 +607,9 @@ MESURES = [
     ("7. Collecte", "Jours-zone avec feu (satellite)",
      "CALCULATE([Jours-zone avec feu (détections)], REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))", "#,0",
      "Jours-zone avec feu vus par le satellite jusqu'au 02/11/2026, période où les trois satellites publient."),
+    ("7. Collecte", "Détections (satellite)",
+     "CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))", "#,0",
+     "Détections retenues jusqu'au 02/11/2026, même période que les jours-zone comparés."),
     ("7. Collecte", "Part des jours-zone vus",
      "DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))",
      "0%", "Part des jours-zone avec feu que ce satellite seul aurait vus."),
@@ -1579,7 +1582,7 @@ def page_activite():
     p.graphique("sat", "clusteredBarChart", 972, 340, 292, 190, "Jours-zone avec feu par satellite",
                 "Detections.satellite", ["[Jours-zone avec feu (détections)]"],
                 noms={"Detections.satellite": "Satellite", "[Jours-zone avec feu (détections)]": "Jours-zone"},
-                sous_titre="Jour-zone : un jour compté dans une zone", objets=dict(marge, **sans_axe))
+                sous_titre="Toute la période, jusqu'à aujourd'hui", objets=dict(marge, **sans_axe))
     p.graphique("type", "clusteredBarChart", 668, 540, 596, 164, "Par niveau de confiance et moment de la journée",
                 "Detections.confiance_niveau", ["[Détections de feu]"], serie="Detections.moment",
                 noms={"Detections.confiance_niveau": "Confiance", "Detections.moment": "Moment"},
@@ -1625,10 +1628,11 @@ def page_fiabilite():
                     "GardeFou.z_biais": "Écart réduit", "GardeFou.etat": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
               sous_titre="Fenêtre de 180 jours · correction appliquée seulement si l'écart réduit dépasse 3")
-    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite : aucun ne voit tous les jours-zone avec feu",
-              ["Satellites.satellite", "Satellites.etat", "Satellites.nb_retenues", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
-              noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État", "Satellites.nb_retenues": "Détections retenues",
-                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"})
+    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite, du 01/01/2024 au 02/11/2026",
+              ["Satellites.satellite", "Satellites.etat", "[Détections (satellite)]", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
+              noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État actuel", "[Détections (satellite)]": "Détections",
+                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"},
+              sous_titre="Période où les trois satellites publiaient · aucun ne voit seul tous les jours-zone avec feu")
     return p
 
 

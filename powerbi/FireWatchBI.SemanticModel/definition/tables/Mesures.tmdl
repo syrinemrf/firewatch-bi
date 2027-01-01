@@ -531,6 +531,12 @@ table Mesures
 		displayFolder: 7. Collecte
 		lineageTag: 02e1efce-952e-5cc6-ae57-d522ff0d1d53
 
+	/// Détections retenues jusqu'au 02/11/2026, même période que les jours-zone comparés.
+	measure 'Détections (satellite)' = CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: 3446c430-262c-56f5-97f4-3807a3ea3b86
+
 	/// Part des jours-zone avec feu que ce satellite seul aurait vus.
 	measure 'Part des jours-zone vus' = DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))
 		formatString: 0%
