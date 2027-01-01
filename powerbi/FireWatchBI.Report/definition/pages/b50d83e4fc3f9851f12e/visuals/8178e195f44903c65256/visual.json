@@ -306,7 +306,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Un passage par heure est planifié sur GitHub Actions'"
+                  "Value": "'Environ un passage toutes les 6 h sur GitHub Actions · retard signalé au-delà de 12 h'"
                 }
               }
             },

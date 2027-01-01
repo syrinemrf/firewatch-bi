@@ -274,11 +274,11 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 6d1a4b84-06dd-5bfa-841d-51e631ddbace
 
-	/// À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées.
+	/// À jour (≤ 12 h, soit deux passages attendus, et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées.
 	measure 'État des données' = ```
 			VAR h = [Heures depuis la mise à jour]
 			VAR couvre = [Dernière date disponible] >= [Aujourd'hui (Tunis)]
-			RETURN SWITCH(TRUE(), ISBLANK(h), "Inconnu", h <= 6 && couvre, "À jour", h <= 48, "En retard", "Périmées")
+			RETURN SWITCH(TRUE(), ISBLANK(h), "Inconnu", h <= 12 && couvre, "À jour", h <= 48, "En retard", "Périmées")
 			```
 		displayFolder: 3. Décision
 		lineageTag: 5fb925c9-4cfc-5ce9-9fc4-49f1ff41e3b6
@@ -1462,19 +1462,19 @@ table Mesures
 		displayFolder: 9. Code couleur
 		lineageTag: 704a7e52-b700-52e7-8c73-774eb18e37b0
 
-	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
-	measure 'Niveau intervalle de collecte' = SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà.
+	measure 'Niveau intervalle de collecte' = SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 8, 1, [Intervalle max sur 7 jours (h)] <= 12, 2, 3)
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: d8a92c6d-c421-5ada-ba33-c4933b15f159
 
-	/// Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
+	/// Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà.
 	measure 'Couleur intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
 		displayFolder: 9. Code couleur
 		lineageTag: 9722a536-1bd4-5287-aad9-2b8ad3773657
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "Inconnu", 1, "Régulier", 2, "Espacé", 3, "Trop long")
+	measure 'État intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "Inconnu", 1, "Comme annoncé", 2, "Espacé", 3, "En retard")
 		displayFolder: 9. Code couleur
 		lineageTag: 82fa5b9b-923b-579b-b8a5-1bcb2be54094
 

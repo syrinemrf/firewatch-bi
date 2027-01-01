@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Détections de feu par satellite sur les trente derniers jours · état de la collecte",
+                    "value": "Détections de feu par satellite sur les trente derniers jours · collecte environ toutes les 6 h, retard signalé au-delà de 12 h",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#FFFFFFCC"

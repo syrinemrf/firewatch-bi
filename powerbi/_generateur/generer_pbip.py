@@ -497,8 +497,8 @@ MESURES = [
      "0.0", "Heures écoulées depuis le dernier chargement réussi."),
     ("3. Décision", "État des données",
      "VAR h = [Heures depuis la mise à jour]\nVAR couvre = [Dernière date disponible] >= [Aujourd'hui (Tunis)]\n"
-     "RETURN SWITCH(TRUE(), ISBLANK(h), \"Inconnu\", h <= 6 && couvre, \"À jour\", h <= 48, \"En retard\", \"Périmées\")",
-     None, "À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées."),
+     "RETURN SWITCH(TRUE(), ISBLANK(h), \"Inconnu\", h <= 12 && couvre, \"À jour\", h <= 48, \"En retard\", \"Périmées\")",
+     None, "À jour (≤ 12 h, soit deux passages attendus, et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées."),
     ("3. Décision", "Couleur état des données",
      'SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#9A6700", "#A62B1F")', None,
      "Couleur du bandeau d'état."),
@@ -866,8 +866,8 @@ ETATS = [
      ("Non calculé", "Fiable", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
     ("mise à jour", "SWITCH([État des données], \"À jour\", 1, \"En retard\", 2, \"Périmées\", 3, 0)",
      ("Inconnu", "À jour", "En retard", "Périmées"), "Reprend l'état des données du bandeau."),
-    ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)",
-     ("Inconnu", "Régulier", "Espacé", "Trop long"), "Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà."),
+    ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 8, 1, [Intervalle max sur 7 jours (h)] <= 12, 2, 3)",
+     ("Inconnu", "Comme annoncé", "Espacé", "En retard"), "Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà."),
     ("lots en échec", "IF(COUNTROWS(Fraicheur) = 0, 0, IF([Lots en échec] > 0, 3, 1))", ("Inconnu", "Aucun échec", "", "À corriger"), "Rouge dès qu'un lot est en échec."),
     ("contrôles", "IF(COUNTROWS(ALL(Controles)) = 0, 0, IF([Contrôles non conformes] > 0, 3, 1))", ("Inconnu", "Conforme", "", "À corriger"), "Rouge dès qu'un contrôle croisé est en écart."),
 ]
@@ -1524,7 +1524,7 @@ def page_prevision():
 
 
 def page_temps_reel():
-    p = Page("temps_reel", "Surveillance en temps quasi réel", "Détections de feu par satellite sur les trente derniers jours · état de la collecte")
+    p = Page("temps_reel", "Surveillance en temps quasi réel", "Détections de feu par satellite sur les trente derniers jours · collecte environ toutes les 6 h, retard signalé au-delà de 12 h")
     p.bandeau()
     y = 108
     p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 16, y, 186, 80, taille=18, etat="détections (24 h)")
@@ -1532,7 +1532,7 @@ def page_temps_reel():
     p.carte("k_dern", "[Dernière détection]", "Dernière détection", 408, y, 200, 80, taille=14)
     p.carte("k_sat", "[Satellites (texte)]", "Satellites en service", 618, y, 226, 80, taille=14, etat="satellites", retour=True)
     p.carte("k_pass", "[Dernier passage de la chaîne]", "Dernier passage", 854, y, 200, 80, taille=14, etat="mise à jour")
-    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Intervalle maximal (h)", 1064, y, 200, 80, taille=18, etat="intervalle de collecte")
+    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Plus long écart, 7 j (h)", 1064, y, 200, 80, taille=18, etat="intervalle de collecte")
     p.carte_sat("carte", 16, 198, 600, 506, "Position des détections des trente derniers jours",
                 "Image satellite · un point par détection · taille : puissance radiative", "haut",
                 "Detections.detection_key", taille="[FRP (30 j)]", x_mes="[Longitude (30 j)]", y_mes="[Latitude (30 j)]",
@@ -1742,7 +1742,7 @@ def page_qualite():
     p.carte("k_ctrl", "[Contrôles non conformes]", "Contrôles en écart", 1076, y, 188, 80, taille=18, etat="contrôles")
     p.graphique("continuite", "clusteredColumnChart", 16, 198, 620, 200, "Continuité de la collecte : passages réussis par jour",
                 "Continuite.jour", ["[Passages]"], noms={"Continuite.jour": "Jour", "[Passages]": "Passages"},
-                sous_titre="Un passage par heure est planifié sur GitHub Actions")
+                sous_titre="Environ un passage toutes les 6 h sur GitHub Actions · retard signalé au-delà de 12 h")
     p.tableau("controles", 648, 198, 616, 200, "Contrôles croisés : chaque règle Java est recalculée en SQL",
               ["Controles.controle", "Controles.statut", "Controles.ecarts", "Controles.total", "Controles.execute_le"],
               noms={"Controles.controle": "Contrôle", "Controles.statut": "Statut", "Controles.ecarts": "Écarts",
