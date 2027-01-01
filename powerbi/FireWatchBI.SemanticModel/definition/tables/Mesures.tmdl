@@ -883,10 +883,10 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: c185be83-7c99-5a20-a116-c2d16e42fd89
 
-	/// Vrai si le combustible fin dépasse 7,5 % d'eau : au-delà, les auteurs de la règle des 10 % annoncent une surestimation (Alexander et Cruz, 2019).
+	/// Vrai si le combustible fin atteint 7,5 % d'eau ou si le vent est sous 20 km/h : les auteurs de la règle des 10 % y annoncent une surestimation.
 	measure 'Sim hors domaine' = ```
 			VAR m = [Sim humidité du combustible (%)]
-			RETURN NOT ISBLANK(m) && m >= 7.5
+			RETURN NOT ISBLANK(m) && (m >= 7.5 || [Sim vent (km/h)] < 20)
 			```
 		displayFolder: 8. Simulateur
 		lineageTag: ae140e84-4de7-5b1b-a4f3-8325d657be5c
@@ -897,27 +897,27 @@ table Mesures
 		lineageTag: 65159f72-3f31-54e0-9891-e48994f246dc
 
 	/// Titre du réglage du vent.
-	measure 'Sim titre vent' = IF([Sim mode manuel], "Vent (km/h)", "Vent : non utilisé")
+	measure 'Sim titre vent' = IF([Sim mode manuel], "Vent (km/h)", "Vent inutilisé")
 		displayFolder: 8. Simulateur
 		lineageTag: bb64baed-5c6e-5b42-8b6c-b8b9f91a1d76
 
 	/// Titre du réglage de la direction.
-	measure 'Sim titre direction' = IF([Sim mode manuel], "Vent venant du", "Direction : non utilisée")
+	measure 'Sim titre direction' = IF([Sim mode manuel], "Vent venant du", "Direction inutilisée")
 		displayFolder: 8. Simulateur
 		lineageTag: 8dfc2c69-a8af-5dfb-bed0-af1b8e5ddef7
 
 	/// Titre du réglage de l'humidité.
-	measure 'Sim titre humidité' = IF([Sim mode manuel], "Humidité (%)", "Humid. : non utilisée")
+	measure 'Sim titre humidité' = IF([Sim mode manuel], "Humidité (%)", "Hum. inutilisée")
 		displayFolder: 8. Simulateur
 		lineageTag: da673a83-f7b1-5ab3-b8e0-181df094cf92
 
 	/// Titre du réglage de la température.
-	measure 'Sim titre température' = IF([Sim mode manuel], "Température (°C)", "Temp. : non utilisée")
+	measure 'Sim titre température' = IF([Sim mode manuel], "Température (°C)", "Temp. inutilisée")
 		displayFolder: 8. Simulateur
 		lineageTag: 97f47ed6-f4d6-5d3e-9459-1d9cc77c114b
 
 	/// Titre du choix du jour.
-	measure 'Sim titre jour' = IF([Sim mode manuel], "Jour : non utilisé", "Jour de référence")
+	measure 'Sim titre jour' = IF([Sim mode manuel], "Jour inutilisé", "Jour de référence")
 		displayFolder: 8. Simulateur
 		lineageTag: 2954d1de-f9f5-55cc-9f24-306a6c9d7ca7
 
@@ -1245,10 +1245,11 @@ table Mesures
 			VAR manuel = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
 			VAR source = IF(manuel, "réglage manuel", "météo du " & FORMAT([Date de référence], "dd/mm/yyyy") & ", zone " & [Sim zone météo])
 			VAR m = [Sim humidité du combustible (%)]
-			RETURN IF([Sim hors domaine], "Pas de simulation : végétation trop humide pour la formule (" & FORMAT(m, "0.0") & " % d'eau estimée, limite 7,5 % ; Alexander et Cruz, 2019). "
-			    & "Conditions : " & FORMAT([Sim humidité (%)], "0") & " % d'humidité, " & FORMAT([Sim température (°C)], "0") & " °C, vent " & FORMAT(u, "0") & " km/h (" & source & "). Au-delà, la formule surestime le feu. La pluie n'est pas prise en compte.",
+			VAR motif = IF(m >= 7.5, "végétation trop humide (" & FORMAT(m, "0.0") & " % d'eau estimée, limite 7,5 %)", "") & IF(m >= 7.5 && u < 20, " et ", "") & IF(u < 20, "vent trop faible (" & FORMAT(u, "0") & " km/h, limite 20 km/h)", "")
+			RETURN IF([Sim hors domaine], "Pas de simulation : " & motif & ". Hors de ces limites, les auteurs de la formule annoncent une forte surestimation (Alexander et Cruz, 2019 et 2020). "
+			    & "Conditions : " & FORMAT([Sim humidité (%)], "0") & " % d'humidité, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). La pluie n'est pas prise en compte.",
 			  IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
-			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité] & IF(u < 20, " Vent inférieur à 20 km/h : surestimation probable.", "") & " La pluie n'est pas prise en compte."))
+			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité] & " Calcul théorique, non validé sur des feux tunisiens. La pluie n'est pas prise en compte."))
 			```
 		displayFolder: 8. Simulateur
 		lineageTag: cd086670-fec7-5f5e-89f7-044627cd7f14

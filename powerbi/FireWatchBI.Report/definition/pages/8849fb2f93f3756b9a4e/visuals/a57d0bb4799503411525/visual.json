@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Si un feu se déclenche ici, où peut-il aller ? Contours atteints en 1, 2, 3, 6 et 12 h, sans intervention",
+                    "value": "Calcul théorique, non validé sur des feux réels · contours atteints en 1, 2, 3, 6 et 12 h sans intervention, par vent d'au moins 20 km/h",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#FFFFFFCC"

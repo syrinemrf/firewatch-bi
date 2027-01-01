@@ -734,6 +734,8 @@ VERS = ('SWITCH({d}, 0, "vers le nord", 45, "vers le nord-est", 90, "vers l\'est
 VENANT = ('SWITCH({d}, 0, "du nord", 45, "du nord-est", 90, "de l\'est", 135, "du sud-est", '
           '180, "du sud", 225, "du sud-ouest", 270, "de l\'ouest", 315, "du nord-ouest")')
 F8 = "8. Simulateur"
+# Sous 20 km/h ou au-dessus de 7,5 % d'eau, le simulateur ne dessine rien : voir aussi recherche/comparer_simulateur.py (30 feux réels par vent
+# faible, surface surestimée d'un facteur médian de 52).
 # Domaine de validité : « works best when fine dead fuel moisture content is low (less than 7.5%) ; its use under moister conditions
 # will result in an over-prediction bias » (Alexander et Cruz, Wildland Fire Canada 2019, diapositive 14). Comparaison aux feux réels faite
 # avec des vents de 30 à 100 km/h ; fortes surestimations signalées sous 20 km/h (Cruz et Alexander, Wildfire Magazine, évaluation de 2020).
@@ -772,14 +774,14 @@ MESURES += [
      "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f) && NOT [Sim hors domaine], 0.1 * u * f)", "0.0",
      "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité. Vide hors du domaine de validité."),
     (F8, "Sim hors domaine",
-     f"VAR m = [Sim humidité du combustible (%)]\nRETURN NOT ISBLANK(m) && m >= {HUMIDITE_COMBUSTIBLE_MAX}", None,
-     "Vrai si le combustible fin dépasse 7,5 % d'eau : au-delà, les auteurs de la règle des 10 % annoncent une surestimation (Alexander et Cruz, 2019)."),
+     f"VAR m = [Sim humidité du combustible (%)]\nRETURN NOT ISBLANK(m) && (m >= {HUMIDITE_COMBUSTIBLE_MAX} || [Sim vent (km/h)] < {VENT_SURESTIME})", None,
+     "Vrai si le combustible fin atteint 7,5 % d'eau ou si le vent est sous 20 km/h : les auteurs de la règle des 10 % y annoncent une surestimation."),
     (F8, "Sim mode manuel", 'SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"', None, "Vrai si les réglages manuels sont utilisés."),
-    (F8, "Sim titre vent", 'IF([Sim mode manuel], "Vent (km/h)", "Vent : non utilisé")', None, "Titre du réglage du vent."),
-    (F8, "Sim titre direction", 'IF([Sim mode manuel], "Vent venant du", "Direction : non utilisée")', None, "Titre du réglage de la direction."),
-    (F8, "Sim titre humidité", 'IF([Sim mode manuel], "Humidité (%)", "Humid. : non utilisée")', None, "Titre du réglage de l'humidité."),
-    (F8, "Sim titre température", 'IF([Sim mode manuel], "Température (°C)", "Temp. : non utilisée")', None, "Titre du réglage de la température."),
-    (F8, "Sim titre jour", 'IF([Sim mode manuel], "Jour : non utilisé", "Jour de référence")', None, "Titre du choix du jour."),
+    (F8, "Sim titre vent", 'IF([Sim mode manuel], "Vent (km/h)", "Vent inutilisé")', None, "Titre du réglage du vent."),
+    (F8, "Sim titre direction", 'IF([Sim mode manuel], "Vent venant du", "Direction inutilisée")', None, "Titre du réglage de la direction."),
+    (F8, "Sim titre humidité", 'IF([Sim mode manuel], "Humidité (%)", "Hum. inutilisée")', None, "Titre du réglage de l'humidité."),
+    (F8, "Sim titre température", 'IF([Sim mode manuel], "Température (°C)", "Temp. inutilisée")', None, "Titre du réglage de la température."),
+    (F8, "Sim titre jour", 'IF([Sim mode manuel], "Jour inutilisé", "Jour de référence")', None, "Titre du choix du jour."),
     (F8, "Sim fond réglages", 'IF([Sim mode manuel], "#FFFFFF", "#DDD8D1")', None, "Fond des réglages manuels : gris quand ils ne servent pas."),
     (F8, "Sim texte réglages", 'IF([Sim mode manuel], "#2B2B2B", "#5A5A5A")', None, "Couleur du titre des réglages manuels."),
     (F8, "Sim fond jour", 'IF([Sim mode manuel], "#DDD8D1", "#FFFFFF")', None, "Fond du choix du jour : gris en réglage manuel."),
@@ -840,13 +842,14 @@ MESURES += [
      "VAR u = [Sim vent (km/h)]\nVAR v = [Sim vitesse du front (km/h)]\nVAR manuel = SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\"\n"
      "VAR source = IF(manuel, \"réglage manuel\", \"météo du \" & FORMAT([Date de référence], \"dd/mm/yyyy\") & \", zone \" & [Sim zone météo])\n"
      "VAR m = [Sim humidité du combustible (%)]\n"
-     "RETURN IF([Sim hors domaine], \"Pas de simulation : végétation trop humide pour la formule (\" & FORMAT(m, \"0.0\") & \" % d'eau estimée, limite 7,5 % ; Alexander et Cruz, 2019). \"\n"
-     "    & \"Conditions : \" & FORMAT([Sim humidité (%)], \"0\") & \" % d'humidité, \" & FORMAT([Sim température (°C)], \"0\") & \" °C, vent \" & FORMAT(u, \"0\") & \" km/h (\" & source & \"). Au-delà, la formule surestime le feu. La pluie n'est pas prise en compte.\",\n"
+     "VAR motif = IF(m >= 7.5, \"végétation trop humide (\" & FORMAT(m, \"0.0\") & \" % d'eau estimée, limite 7,5 %)\", \"\") & IF(m >= 7.5 && u < 20, \" et \", \"\") & IF(u < 20, \"vent trop faible (\" & FORMAT(u, \"0\") & \" km/h, limite 20 km/h)\", \"\")\n"
+     "RETURN IF([Sim hors domaine], \"Pas de simulation : \" & motif & \". Hors de ces limites, les auteurs de la formule annoncent une forte surestimation (Alexander et Cruz, 2019 et 2020). \"\n"
+     "    & \"Conditions : \" & FORMAT([Sim humidité (%)], \"0\") & \" % d'humidité, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). La pluie n'est pas prise en compte.\",\n"
      "  IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
      "    \"Départ : \" & [Sim lieu de départ] & \". Vent de \" & FORMAT(u, \"0\") & \" km/h venant \" & " + VENANT.format(d="[Sim direction du vent (°)]")
      + " & \", humidité \" & FORMAT([Sim humidité (%)], \"0\") & \" %, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). Le feu avance \" & "
      + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité]"
-     + f" & IF(u < {VENT_SURESTIME}, \" Vent inférieur à {VENT_SURESTIME} km/h : surestimation probable.\", \"\") & \" La pluie n'est pas prise en compte.\"))",
+     + " & \" Calcul théorique, non validé sur des feux tunisiens. La pluie n'est pas prise en compte.\"))",
      None, "Phrase de lecture du simulateur, ou message quand la formule n'est pas valable."),
     ("1. Danger", "Latitude de la zone", "AVERAGE(Zones[latitude_meteo])", "0.00", "Latitude du point de prévision de la zone."),
     ("1. Danger", "Longitude de la zone", "AVERAGE(Zones[longitude_meteo])", "0.00", "Longitude du point de prévision de la zone."),
@@ -1729,7 +1732,7 @@ def couleurs_contours():
 
 def page_simulateur():
     p = Page("simulateur", "Simulateur de propagation",
-             "Si un feu se déclenche ici, où peut-il aller ? Contours atteints en 1, 2, 3, 6 et 12 h, sans intervention")
+             "Calcul théorique, non validé sur des feux réels · contours atteints en 1, 2, 3, 6 et 12 h sans intervention, par vent d'au moins 20 km/h")
     y = 64
     p.segment("s_depart", "Departs.libelle", "1. Lieu de départ du feu", 16, y, 236, 72, unique=True, defaut=DEPART_SIM_DEFAUT)
     p.segment("s_mode", "SourceMeteo.mode", "2. Météo utilisée", 262, y, 176, 72, unique=True, defaut=DEMO.get("mode", "Météo du jour"))
