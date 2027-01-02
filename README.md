@@ -16,6 +16,11 @@ Talend Open Studio · Apache Kafka · PostgreSQL (Neon) · Power BI · GitHub Ac
   <img src="https://github.com/syrinemrf/firewatch-bi/actions/workflows/temps_reel.yml/badge.svg" alt="Chaîne temps réel">
 </p>
 
+<p align="center">
+  <a href="https://app.powerbi.com/view?r=eyJrIjoiYTQ1OTFjODctY2ZiMi00N2I0LWEwNDctZDFlMzAyMjUyYjA4IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9"><img src="rapport/sources/img/powerbi/pbi_accueil.png" alt="Page d'accueil du tableau de bord : risque de feu des six zones sur une image satellite" width="900"></a>
+</p>
+<p align="center"><b><a href="https://app.powerbi.com/view?r=eyJrIjoiYTQ1OTFjODctY2ZiMi00N2I0LWEwNDctZDFlMzAyMjUyYjA4IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9">Ouvrir le tableau de bord en ligne</a></b> · <a href="#tableaux-de-bord-power-bi">Voir toutes les pages</a> · <a href="rapport/Rapport_FireWatch_BI.pdf">Lire le rapport (PDF)</a></p>
+
 ---
 
 ## En bref
@@ -86,6 +91,51 @@ Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafk
 ## Tableaux de bord Power BI
 
 Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, qualité et chaîne de collecte, méthode et limites. La page des scénarios est masquée, car le modèle n'est pas validé : ses résultats ont été recalculés à l'identique, mais 14 simulations sur 17 ne montrent aucune croissance et aucune n'a été comparée à un feu réel. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_synthese.png" alt="Page Synthèse décisionnelle"><br>
+      <b>Synthèse décisionnelle</b><br>La recommandation du jour et le danger par zone. <i>Journée du 29 août 2026 rejouée.</i>
+    </td>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_prevision.png" alt="Page Prévision à sept jours"><br>
+      <b>Prévision à sept jours</b><br>Où et quand mobiliser, selon le seuil choisi. <i>Semaine du 29 août 2026 rejouée.</i>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_temps_reel.png" alt="Page Surveillance en temps quasi réel"><br>
+      <b>Surveillance en temps quasi réel</b><br>Les détections des trente derniers jours et l'état de la collecte.
+    </td>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_activite.png" alt="Page Activité des feux"><br>
+      <b>Activité des feux</b><br>Toutes les détections depuis 2024, par mois, zone et satellite.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_fiabilite.png" alt="Page Fiabilité de l'indice"><br>
+      <b>Fiabilité de l'indice</b><br>Les prévisions confrontées aux observations, à chaque échéance.
+    </td>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_simulateur.png" alt="Page Simulateur de propagation"><br>
+      <b>Simulateur de propagation</b><br>Calcul théorique, non validé sur des feux réels. <i>Réglage manuel : vent de 40 km/h, humidité de 20 %.</i>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_qualite.png" alt="Page Qualité des données"><br>
+      <b>Qualité des données</b><br>Fraîcheur, continuité, rejets et contrôles croisés.
+    </td>
+    <td width="50%" valign="top">
+      <img src="rapport/sources/img/powerbi/pbi_methode.png" alt="Page Méthode et limites"><br>
+      <b>Méthode et limites</b><br>D'où viennent les chiffres et ce que l'outil ne sait pas faire.
+    </td>
+  </tr>
+</table>
+
+Captures du 2 janvier 2027 (simulateur : 1er janvier 2027).
 
 Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBLIER_POWER_BI.md).
 
