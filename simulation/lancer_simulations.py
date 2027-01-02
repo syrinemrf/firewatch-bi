@@ -6,14 +6,18 @@ Sorties (dossier sortie/) :
   simulation_modeles.csv     référentiel du modèle (-> dwh.d_modele)
   simulation_shap.csv        explication SHAP par exécution et par variable (-> dwh.f_simulation_shap)
   geojson/<execution>.geojson  contours brûlés et front actif, pas par pas (carte du tableau de bord)
+
+Variables : FIRESPREADNET_DEPOT (copie du dépôt FireSpreadNet, version 8ee1984), FIRESPREADNET_POIDS (best_model.pt du U-Net).
+Reproduit à l'identique le 02/01/2027 avec les fichiers data/nord de la version d08615c (Suomi NPP seul). Avec les fichiers
+actuels (trois satellites), les départs contiennent plus de détections et les surfaces initiales changent.
 """
 import hashlib, json, math, os, subprocess
 import numpy as np, pandas as pd, torch, shap
 from scipy.ndimage import binary_dilation
 from firespread_core import *
 
-UP = '/mnt/user-data/uploads/FireWatchBI/data'
-POIDS = '/mnt/user-data/uploads/FireSpreadNet_saved_models/unet/best_model.pt'
+UP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
+POIDS = os.environ.get('FIRESPREADNET_POIDS', 'best_model.pt')
 OUT = os.path.join(os.path.dirname(__file__), 'sortie')
 os.makedirs(OUT + '/geojson', exist_ok=True)
 NB_PAS = 7

@@ -1,14 +1,14 @@
 """Noyau de simulation FireWatch BI : U-Net + Attention (FireSpreadNet) appliqué au nord de la Tunisie.
 
-Tourne sur le serveur (pas sur le PC). Entrées : météo réelle de l'entrepôt (fichier Open-Meteo) et
+Calcul hors ligne. Entrées : météo réelle de l'entrepôt (fichier Open-Meteo) et
 détections VIIRS réelles du jour de départ. Grille 64 x 64 cellules de 1 km, pas de temps = 1 jour
 (le modèle a été entraîné sur le jeu « Next Day Wildfire Spread », Huot et al., 2022).
 """
-import math, sys
+import math, os, sys
 import numpy as np, pandas as pd, torch
 from global_land_mask import globe
 
-REPO = '/home/claude/FireSpreadNet'
+REPO = os.environ.get('FIRESPREADNET_DEPOT', 'FireSpreadNet')  # copie du dépôt syrinemrf/FireSpreadNet, version 8ee1984
 sys.path.insert(0, REPO)
 from src.models.unet import UNetFire  # noqa: E402
 
