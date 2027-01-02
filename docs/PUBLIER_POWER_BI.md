@@ -21,8 +21,9 @@ Le serveur et la base sont deux paramètres du modèle (`Serveur`, `Base`) : Acc
 Il faut un compte professionnel ou scolaire (le compte ITBS).
 
 1. Dans Power BI Desktop : **Fichier > Enregistrer sous** et choisir le format `.pbix` si le service refuse le projet, sinon publier directement.
-2. **Accueil > Publier**, se connecter, choisir l'espace de travail (« Mon espace de travail » convient).
-3. Dans le service (app.powerbi.com) : ouvrir les **paramètres du modèle sémantique** FireWatchBI.
+2. Après l'enregistrement, lancer `python powerbi/_generateur/generer_pbip.py --controler`. Power BI Desktop enregistre la dernière sélection faite à l'écran ; un filtre oublié s'afficherait donc en ligne. En cas d'écart : fermer Desktop, relancer le générateur sans option, rouvrir et actualiser.
+3. **Accueil > Publier**, se connecter, choisir l'espace de travail (« Mon espace de travail » convient).
+4. Dans le service (app.powerbi.com) : ouvrir les **paramètres du modèle sémantique** FireWatchBI.
    - **Informations d'identification de la source de données** : modifier, méthode **De base**, utilisateur et mot de passe Neon, niveau de confidentialité « Organisationnel ».
      Neon est une base en ligne : aucune passerelle n'est nécessaire.
    - **Actualisation planifiée** : activer, fuseau « (UTC+01:00) Afrique centrale de l'Ouest », jusqu'à 8 horaires par jour

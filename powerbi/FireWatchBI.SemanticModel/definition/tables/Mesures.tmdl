@@ -1439,7 +1439,7 @@ table Mesures
 		lineageTag: 80eca22c-0eed-5c23-9938-2a2d2198560c
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État gain à J+1' = SWITCH([Niveau gain à J+1], 0, "Inconnu", 1, "Indice utile", 3, "Aucun gain")
+	measure 'État gain à J+1' = SWITCH([Niveau gain à J+1], 0, "Inconnu", 1, "Indice utile en 2026", 3, "Aucun gain en 2026")
 		displayFolder: 9. Code couleur
 		lineageTag: 3c6f845b-26f8-5e6e-883b-50ea333037c7
 
@@ -1455,7 +1455,7 @@ table Mesures
 		lineageTag: fb3a3fea-2289-5469-93ca-0cf6a14d2131
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État gain à J+7' = SWITCH([Niveau gain à J+7], 0, "Inconnu", 1, "Indice utile", 3, "Aucun gain")
+	measure 'État gain à J+7' = SWITCH([Niveau gain à J+7], 0, "Inconnu", 1, "Indice utile en 2026", 3, "Aucun gain en 2026")
 		displayFolder: 9. Code couleur
 		lineageTag: 7796cbf3-e4a8-5c48-8e48-40af53e8d456
 

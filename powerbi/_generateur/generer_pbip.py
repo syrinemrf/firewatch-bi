@@ -11,6 +11,7 @@ Relancer ce script écrase FireWatchBI.Report et FireWatchBI.SemanticModel.
 import hashlib
 import json
 import os
+import re
 import sys
 import shutil
 import uuid
@@ -897,8 +898,8 @@ ETATS = [
      "Rouge si une zone atteint le seuil le jour de référence, ambre si le seuil n'est atteint que dans les jours suivants, vert sinon."),
     ("satellites", "SWITCH(TRUE(), COUNTROWS(ALL(Satellites)) = 0, 0, [Satellites actifs] >= 2, 1, [Satellites actifs] = 1, 2, 3)",
      ("Inconnu", "Couverture normale", "Couverture réduite", "Aucun satellite"), "Vert avec deux satellites ou plus, ambre avec un seul, rouge sans aucun."),
-    ("gain à J+1", "IF(ISBLANK([Gain à J+1]), 0, IF([Gain à J+1] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
-    ("gain à J+7", "IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
+    ("gain à J+1", "IF(ISBLANK([Gain à J+1]), 0, IF([Gain à J+1] > 0, 1, 3))", ("Inconnu", "Indice utile en 2026", "", "Aucun gain en 2026"), "Vert si l'indice bat la climatologie, rouge sinon."),
+    ("gain à J+7", "IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))", ("Inconnu", "Indice utile en 2026", "", "Aucun gain en 2026"), "Vert si l'indice bat la climatologie, rouge sinon."),
     ("AUC", "SWITCH(TRUE(), ISBLANK([AUC à J+1]), 0, [AUC à J+1] >= 0.8, 1, [AUC à J+1] >= 0.7, 2, 3)", ("Inconnu", "Très bon", "Acceptable", "Faible"),
      "Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous."),
     ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 22) = \"biais non significatif\", 1, 2)",
@@ -1270,6 +1271,7 @@ class Page:
             "objects": objets}, vco=vco)
 
     def segment(self, cle, colonne, titre, x, y, w=220, h=64, liste=False, unique=False, defaut=None, groupe=None):
+        """defaut : valeur présélectionnée à l'ouverture ; None = aucune sélection, le sélecteur affiche « Tout »."""
         objets = {"data": [{"properties": {"mode": lit("Basic" if liste else "Dropdown")}}],
                   "header": [{"properties": {"show": lit(False)}}]}
         if unique:
@@ -1604,6 +1606,7 @@ def page_temps_reel():
 
 def page_activite():
     p = Page("activite", "Activité des feux", "Détections retenues depuis 2024 · volume, saison, zones et satellites")
+    # Sans valeur par défaut, ces trois sélecteurs s'ouvrent sur « Tout » : la page montre toutes les années
     p.segment("s_annee", "Dates.annee", "Année", 16, 64, 130, 76)
     p.segment("s_zone", "Zones.zone", "Zone", 154, 64, 190, 76)
     p.segment("s_sat", "Detections.satellite", "Satellite", 352, 64, 150, 76)
@@ -1904,6 +1907,11 @@ def mesures_coordonnees():
     ])
 
 
+def toutes_les_pages():
+    return [page_accueil(), page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
+            page_scenarios(), page_qualite(), page_methode()]
+
+
 def generer_rapport():
     if RAPPORT.exists():
         shutil.rmtree(RAPPORT)
@@ -1939,8 +1947,7 @@ def generer_rapport():
         "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": "AllowSummarized",
                      "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True,
                      "useEnhancedTooltips": True, "useDefaultAggregateDisplayName": True}})
-    pages = [page_accueil(), page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
-             page_scenarios(), page_qualite(), page_methode()]
+    pages = toutes_les_pages()
     ecrire(d / "pages" / "pages.json", {
         "$schema": f"{SCHEMA}/item/report/definition/pagesMetadata/1.0.0/schema.json",
         "pageOrder": [p.id for p in pages], "activePageName": pages[0].id})
@@ -1960,6 +1967,31 @@ def ecrire_dir(p):
     return p
 
 
+def selection(visuel):
+    """Valeurs enregistrées dans un sélecteur ; « Tout » s'il n'y en a pas."""
+    filtres = [o["properties"]["filter"]["filter"]["Where"] for o in visuel["visual"].get("objects", {}).get("general", [])
+               if "filter" in o.get("properties", {})]
+    valeurs = re.findall(r'"Value": "((?:[^"\\\\]|\\\\.)*)"', json.dumps(filtres, ensure_ascii=False))
+    return ", ".join(valeurs) or "Tout"
+
+
+def controler():
+    """Compare les sélecteurs du rapport enregistré aux valeurs voulues ici. À lancer avant de publier : Power BI Desktop
+    enregistre la dernière sélection faite à l'écran, et le rapport en ligne s'ouvrirait alors filtré."""
+    ecarts = 0
+    for p in toutes_les_pages():
+        for v in p.visuels:
+            if v.get("visual", {}).get("visualType") != "slicer":
+                continue
+            fichier = RAPPORT / "definition" / "pages" / p.id / "visuals" / v["name"] / "visual.json"
+            voulu, lu = selection(v), selection(json.loads(fichier.read_text(encoding="utf-8-sig")))
+            colonne = v["visual"]["query"]["queryState"]["Values"]["projections"][0]["queryRef"]
+            ecarts += voulu != lu
+            print(f"{'ÉCART' if voulu != lu else 'ok':6}{p.titre:28}{colonne:28}{lu}" + (f"   (voulu : {voulu})" if voulu != lu else ""))
+    print(f"{ecarts} écart(s)" + (" : relancer le générateur sans option, puis republier" if ecarts else ""))
+    return ecarts
+
+
 def main():
     mesures_coordonnees()
     generer_modele()
@@ -1973,4 +2005,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--controler" in sys.argv:
+        sys.exit(1 if controler() else 0)
     main()
