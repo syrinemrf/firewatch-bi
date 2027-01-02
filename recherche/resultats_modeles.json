@@ -1,0 +1,130 @@
+{
+ "apprentissage_2024_2025": 4386,
+ "test_2026": 2142,
+ "jours_zone_avec_feu_2026": 634,
+ "meteo": "observée",
+ "modeles": [
+  {
+   "modele": "Régression logistique en production",
+   "reglages_essayes": 0,
+   "reglage": {
+    "C": 1.0
+   },
+   "brier_validation": 0.1206774599908366,
+   "AUC_2026": 0.8887667456007495,
+   "brier_2026": 0.11986613161625148,
+   "gain_vs_climatologie": 0.15738855287264186,
+   "erreur_en_plus_vs_production": 0.0,
+   "erreur_en_plus_IC95": [
+    0.0,
+    0.0
+   ],
+   "ecart_AUC_IC95": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "modele": "Régression logistique réglée",
+   "reglages_essayes": 7,
+   "reglage": {
+    "C": 0.01
+   },
+   "brier_validation": 0.11833032916821554,
+   "AUC_2026": 0.8872574450459798,
+   "brier_2026": 0.12135874316947899,
+   "gain_vs_climatologie": 0.14689608461738435,
+   "erreur_en_plus_vs_production": 0.012452321044330361,
+   "erreur_en_plus_IC95": [
+    0.004434505642959269,
+    0.020276446332960926
+   ],
+   "ecart_AUC_IC95": [
+    -0.0036399735177648357,
+    0.0006840313962015176
+   ]
+  },
+  {
+   "modele": "Random Forest",
+   "reglages_essayes": 15,
+   "reglage": {
+    "max_features": 4,
+    "min_samples_leaf": 20
+   },
+   "brier_validation": 0.11891513364341966,
+   "AUC_2026": 0.8846509467906183,
+   "brier_2026": 0.12423992788065197,
+   "gain_vs_climatologie": 0.1266424968341816,
+   "erreur_en_plus_vs_production": 0.0364890082413194,
+   "erreur_en_plus_IC95": [
+    0.01268809532030198,
+    0.06206498583575197
+   ],
+   "ecart_AUC_IC95": [
+    -0.010145784293575369,
+    0.0011949652690258423
+   ]
+  },
+  {
+   "modele": "Gradient Boosting",
+   "reglages_essayes": 36,
+   "reglage": {
+    "learning_rate": 0.1,
+    "max_iter": 50,
+    "max_leaf_nodes": 4,
+    "min_samples_leaf": 60
+   },
+   "brier_validation": 0.11725444051291363,
+   "AUC_2026": 0.8835835585604432,
+   "brier_2026": 0.12437229745239003,
+   "gain_vs_climatologie": 0.12571199115343668,
+   "erreur_en_plus_vs_production": 0.037593319942658576,
+   "erreur_en_plus_IC95": [
+    0.01549394279084076,
+    0.061582242824880264
+   ],
+   "ecart_AUC_IC95": [
+    -0.010864542482613301,
+    -0.00021621731725066513
+   ]
+  },
+  {
+   "modele": "Réseau de neurones",
+   "reglages_essayes": 9,
+   "reglage": {
+    "alpha": 1,
+    "hidden_layer_sizes": [
+     16
+    ]
+   },
+   "brier_validation": 0.11684608245703582,
+   "AUC_2026": 0.889883816281619,
+   "brier_2026": 0.12041633849467437,
+   "gain_vs_climatologie": 0.15352081635861492,
+   "erreur_en_plus_vs_production": 0.004590177984423072,
+   "erreur_en_plus_IC95": [
+    -0.006095124534560459,
+    0.01632439003115804
+   ],
+   "ecart_AUC_IC95": [
+    -0.0017194765576951626,
+    0.003883080707682154
+   ]
+  },
+  {
+   "modele": "Climatologie",
+   "AUC_2026": 0.8587496548377108,
+   "brier_2026": 0.1422555224295856,
+   "gain_vs_climatologie": 0.0,
+   "erreur_en_plus_vs_production": 0.18678663031366716,
+   "erreur_en_plus_IC95": [
+    0.13187213341021084,
+    0.2489040632647927
+   ],
+   "ecart_AUC_IC95": [
+    -0.04201599467963786,
+    -0.018777912076041972
+   ]
+  }
+ ]
+}

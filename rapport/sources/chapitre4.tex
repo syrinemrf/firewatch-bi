@@ -131,6 +131,34 @@ L'AUC ne juge que le classement. Le score de Brier juge la probabilité elle-mê
     \end{tabularx}
 \end{table}
 
+\subsubsection*{Face à d'autres algorithmes de machine learning}
+
+La régression logistique a été comparée à trois autres algorithmes : un Random Forest~\cite{breiman2001random}, un Gradient Boosting~\cite{friedman2001greedy} et un réseau de neurones à une ou deux couches cachées. Tous reçoivent les mêmes informations : la zone et la saison, la température maximale, l'humidité minimale et l'activité récente. Les réglages (7 à 36 essais par algorithme) ont été choisis par validation croisée entre 2024 et 2025, puis chaque modèle a été réappris sur ces deux années (4~386 jours-zone) et testé une seule fois sur 2026 (2~142 jours-zone). Le tableau~\ref{tab:algorithmes} donne les résultats.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \caption{Comparaison de quatre algorithmes de machine learning (météo observée).}
+    \label{tab:algorithmes}
+    \begin{tabularx}{\linewidth}{@{}Xcccc@{}}
+        \toprule
+        \textbf{Modèle} & \textbf{Brier, validation} & \textbf{AUC 2026} & \textbf{Brier 2026} & \textbf{Gain sur la climatologie} \\
+        \midrule
+        \textbf{Régression logistique en production (IDF)} & \textbf{0,1207} & \textbf{0,889} & \textbf{0,1199} & \textbf{$+15{,}7$~\%} \\
+        Réseau de neurones & 0,1168 & 0,890 & 0,1204 & $+15{,}4$~\% \\
+        Régression logistique réglée & 0,1183 & 0,887 & 0,1214 & $+14{,}7$~\% \\
+        Random Forest & 0,1189 & 0,885 & 0,1242 & $+12{,}7$~\% \\
+        Gradient Boosting & 0,1173 & 0,884 & 0,1244 & $+12{,}6$~\% \\
+        Climatologie & -- & 0,859 & 0,1423 & 0 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Aucun algorithme ne fait significativement mieux que le modèle en production sur 2026. Le réseau de neurones est à égalité : son erreur est plus haute de 0,5~\%, avec un intervalle de $-$0,6 à 1,6~\% qui contient zéro. L'erreur du Random Forest est plus haute de 3,6~\% (1,3 à 6,2~\%) et celle du Gradient Boosting de 3,8~\% (1,5 à 6,2~\%). À performance équivalente, le modèle le plus simple, explicable et calculable dans Talend a été conservé.
+
+Ce résultat a ses limites. La comparaison a été faite après le choix du modèle : elle le vérifie, elle ne l'a pas guidé. En validation sur 2024-2025, l'ordre était différent : le réseau de neurones était premier et le modèle en production dernier, avec des écarts faibles. Les variables avaient été choisies avec la régression logistique et en ayant déjà regardé 2026, ce qui peut l'avantager. Enfin, ces chiffres utilisent la météo observée. Le gain du modèle en production y est de 15,7~\% au lieu de 15,8~\% dans le tableau~\ref{tab:echelle}, car la météo de 20 jours-zone de décembre 2026 a été révisée entre les deux calculs.
+
 \subsubsection*{Des probabilités fiables}
 
 Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée, avec une légère sous-estimation (biais moyen de $-1{,}5$ point à J+1), surtout dans la classe « modéré » : 21~\% annoncés pour 25~\% observés. Le modèle n'a pas été recalibré au vu de ce résultat.

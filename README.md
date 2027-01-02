@@ -46,6 +46,23 @@ Ce qui le distingue : **chaque prévision est archivée, puis confrontée à ce 
 
 **Limites à connaître.** Toutes les années ne sont pas aussi bonnes : avec la météo prévue à l'époque, l'erreur à J+1 baisse de 7,4 % en 2025, mais elle **augmente de 11,9 % en 2024**, où l'indice surestime le danger de 10 points. Ces prévisions n'ont pas été publiées à l'avance : elles sont recalculées avec la météo prévue à l'époque. Celles émises en direct sont encore trop peu nombreuses pour conclure (90 au 01/01/2027). L'indice sous-estime légèrement, surtout dans la classe « modéré » (21 % annoncés, 25 % observés). Le simulateur de propagation n'est pas validé : comparé à 30 feux réels, il a surestimé la surface d'un facteur médian de 52, et il ne répond plus sous 20 km/h de vent.
 
+### Machine learning : quatre algorithmes comparés
+
+L'IDF est une **régression logistique**. Nous l'avons comparée à un Random Forest, un Gradient Boosting et un réseau de neurones, avec les mêmes informations : apprentissage sur 4 386 jours-zone de 2024-2025, réglages choisis par validation croisée entre ces deux années, puis un seul test sur 2 142 jours-zone de 2026.
+
+| Modèle | Réglages essayés | Brier, validation 2024-2025 | AUC 2026 | Brier 2026 | Gain sur la climatologie |
+|---|---|---|---|---|---|
+| **Régression logistique en production (IDF)** | **1, valeur par défaut** | **0,1207** | **0,889** | **0,1199** | **15,7 %** |
+| Réseau de neurones | 9 | 0,1168 | 0,890 | 0,1204 | 15,4 % |
+| Régression logistique réglée | 7 | 0,1183 | 0,887 | 0,1214 | 14,7 % |
+| Random Forest | 15 | 0,1189 | 0,885 | 0,1242 | 12,7 % |
+| Gradient Boosting | 36 | 0,1173 | 0,884 | 0,1244 | 12,6 % |
+| Climatologie | – | – | 0,859 | 0,1423 | 0 (référence) |
+
+Aucun ne fait significativement mieux sur 2026. L'écart avec le réseau de neurones n'est pas significatif ; l'erreur du Random Forest et du Gradient Boosting est plus haute d'environ 4 %. À performance équivalente, nous gardons le modèle le plus simple, explicable et calculable dans Talend.
+
+**À savoir.** La comparaison a été faite après le choix du modèle : elle le vérifie, elle ne l'a pas guidé. En validation sur 2024-2025, l'ordre était différent : le réseau de neurones était premier et le modèle en production dernier, avec des écarts faibles. Les variables avaient été choisies avec la régression logistique et en ayant déjà regardé 2026, ce qui peut l'avantager. Enfin, ces chiffres utilisent la météo observée ; avec la météo prévue, le gain à citer est 14,6 % à J+1. Script : `recherche/comparer_modeles.py`.
+
 Étude reproductible : `recherche/etude_idf.py` (choix de la formule, météo observée), puis `recalculer_previsions.py` et `mesurer_previsions.py` (chiffres ci-dessus), `comparer_simulateur.py` (simulateur). Résultats dans `recherche/*.json` et `data/verification/`.
 Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/ARGUMENTAIRE.md).
 

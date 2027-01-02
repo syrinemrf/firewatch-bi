@@ -92,7 +92,22 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 ## 6. Questions probables et réponses
 
 **Pourquoi une régression logistique et pas un modèle plus puissant ?**
-Elle donne une probabilité, chaque coefficient s'explique, et elle s'écrit en quelques lignes de Java dans un tMap : Talend la calcule lui-même. Avec 4 386 jours-zone d'apprentissage, un modèle complexe aurait surtout appris le bruit. Le gain vient des bonnes variables, pas de la complexité.
+Elle donne une probabilité, chaque coefficient s'explique, et elle s'écrit en quelques lignes de Java dans un tMap : Talend la calcule lui-même. Et nous avons vérifié que nous n'y perdons rien, en la comparant à trois autres algorithmes avec les mêmes informations (question suivante).
+
+**Avez-vous comparé plusieurs modèles de machine learning ?**
+Oui, quatre algorithmes : régression logistique, Random Forest, Gradient Boosting et réseau de neurones. Apprentissage sur 2024-2025 (4 386 jours-zone), réglages choisis par validation croisée entre ces deux années, un seul test sur 2026 (2 142 jours-zone, dont 634 avec feu).
+
+| Modèle | Réglages essayés | Brier, validation 2024-2025 | AUC 2026 | Brier 2026 | Gain sur la climatologie |
+|---|---|---|---|---|---|
+| **Régression logistique en production (IDF)** | **1, valeur par défaut** | **0,1207** | **0,889** | **0,1199** | **15,7 %** |
+| Réseau de neurones | 9 | 0,1168 | 0,890 | 0,1204 | 15,4 % |
+| Régression logistique réglée | 7 | 0,1183 | 0,887 | 0,1214 | 14,7 % |
+| Random Forest | 15 | 0,1189 | 0,885 | 0,1242 | 12,7 % |
+| Gradient Boosting | 36 | 0,1173 | 0,884 | 0,1244 | 12,6 % |
+| Climatologie | – | – | 0,859 | 0,1423 | 0 (référence) |
+
+Aucun ne fait significativement mieux que notre modèle sur 2026. Le réseau de neurones est à égalité : son erreur est plus haute de 0,5 %, avec un intervalle de −0,6 à 1,6 % qui contient zéro. Celle du Random Forest est plus haute de 3,6 % (1,3 à 6,2 %) et celle du Gradient Boosting de 3,8 % (1,5 à 6,2 %). À performance équivalente, nous gardons le plus simple et le plus explicable.
+À dire nous-mêmes : la comparaison a été faite après le choix du modèle : elle le vérifie, elle ne l'a pas guidé. En validation sur 2024-2025, l'ordre était différent : le réseau de neurones était premier et le modèle en production dernier, avec des écarts faibles. Les variables avaient été choisies avec la régression logistique et en ayant déjà regardé 2026, ce qui peut l'avantager. Enfin, ces chiffres utilisent la météo observée. Ne pas dire que la régression logistique est le meilleur modèle pour prédire les feux : c'est le meilleur choix pour ce projet.
 
 **Pourquoi le vent n'est-il pas dans l'indice ?**
 Il a été testé : aucun gain en validation croisée sur trois années. Dans le nord tunisien les feux détectés sont surtout agricoles ou humains, allumés par temps calme. Le vent ne crée pas le feu, il l'étend : il domine la simulation de propagation.
