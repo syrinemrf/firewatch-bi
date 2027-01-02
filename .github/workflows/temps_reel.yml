@@ -5,7 +5,7 @@ name: Chaîne temps réel (Talend)
 # puis conserve dans le dépôt les fichiers d'état mis à jour (détections temps réel et météo).
 on:
   schedule:
-    - cron: "23 * * * *"   # toutes les heures (UTC) : trois satellites, donc jusqu'à six survols par jour
+    - cron: "23 * * * *"   # proposé chaque heure ; GitHub en exécute une partie : environ un passage toutes les 6 h (fréquence annoncée)
   workflow_dispatch:
 
 permissions:

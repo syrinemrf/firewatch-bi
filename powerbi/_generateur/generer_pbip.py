@@ -107,6 +107,7 @@ TABLES = {
     ], filtre='each [date_jour] <= Date.AddDays(Date.From(DateTimeZone.UtcNow()), 20)',
         ajouts=[("jour", "txt", 'each Date.ToText([date_jour], "ddd dd/MM/yy", "fr-FR")', dict(sortBy="date_jour")),
                 ("jour_court", "txt", 'each Date.ToText([date_jour], "ddd dd/MM", "fr-FR")', dict(sortBy="date_jour")),
+                ("mois_court", "txt", 'each {"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}{[mois] - 1}', dict(sortBy="mois")),
                 ("mois_annee", "txt", 'each Date.ToText([date_jour], "MMM yyyy", "fr-FR")', dict(sortBy="cle_mois")),
                 ("cle_mois", "int", 'each [annee] * 100 + [mois]', dict(hidden=True))],
         table_opts=dict(dataCategory="Time")),
@@ -141,26 +142,31 @@ TABLES = {
         ("echeance_j", "int", {}),
     ], ajouts=[("ordre_classe", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger])', dict(hidden=True)),
                ("ordre_decision", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_decision])', dict(hidden=True))]),
-    "FiabiliteEcheance": dict(schema="dwh", vue="v_fiabilite_echeance", cols=[
-        ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
+    "FiabiliteEcheance": dict(schema="dwh", vue="v_fiabilite_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
         ("nb_jours_feu", "int", dict(fmt="#,0")), ("probabilite_annoncee", "num", dict(fmt="0.0%")),
         ("frequence_observee", "num", dict(fmt="0.0%")), ("biais", "num", dict(fmt="+0.0%;-0.0%;0.0%")),
         ("brier", "num", dict(fmt="0.000")), ("brier_climatologie", "num", dict(fmt="0.000")),
-        ("gain_brier", "num", dict(fmt="0.0%")), ("auc", "num", dict(fmt="0.000")),
-    ], filtre='each [annee] >= 2026',      # 2026 et après : années jamais vues à l'apprentissage
+        ("auc", "num", dict(fmt="0.000")),
+    ], filtre='each [origine] = "RECONSTITUEE" and [annee] = 2026',      # coefficients appris sur 2024-2025 ; J+0 exclu par la vue
         ajouts=[("echeance", "txt", 'each "J+" & Text.From([echeance_j])', dict(sortBy="echeance_j"))]),
-    "FiabiliteClasse": dict(schema="dwh", vue="v_fiabilite_classe", cols=[
-        ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("classe_danger", "txt", dict(sortBy="ordre_classe")),
+    "FiabiliteDirect": dict(schema="dwh", vue="v_fiabilite_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("nb_previsions", "int", dict(fmt="#,0")),
+        ("nb_jours_feu", "int", dict(fmt="#,0")), ("premier_jour", "date", {}), ("dernier_jour", "date", {}),
+        ("brier", "num", dict(fmt="0.000")), ("brier_climatologie", "num", dict(fmt="0.000")),
+    ], filtre='each [origine] = "OPERATIONNELLE"'),
+    "FiabiliteClasse": dict(schema="dwh", vue="v_fiabilite_classe_origine", cols=[
+        ("origine", "txt", {}), ("annee", "int", dict(fmt="0")), ("echeance_j", "int", {}), ("classe_danger", "txt", dict(sortBy="ordre_classe")),
         ("nb_previsions", "int", dict(fmt="#,0")), ("probabilite_annoncee", "num", dict(fmt="0.0%")),
         ("frequence_observee", "num", dict(fmt="0.0%")), ("nb_jours_feu", "int", dict(fmt="#,0")),
-    ], filtre='each [annee] >= 2026',
+    ], filtre='each [origine] = "RECONSTITUEE" and [annee] = 2026',
         ajouts=[("ordre_classe", "int", 'each List.PositionOf({"très faible","faible","modéré","élevé","très élevé"}, [classe_danger])', dict(hidden=True))]),
     "GardeFou": dict(schema="dwh", vue="v_garde_fou", cols=[
         ("date_calcul", "date", {}), ("fenetre_debut", "date", {}), ("fenetre_fin", "date", {}),
         ("nb_previsions", "int", dict(fmt="#,0")), ("probabilite_moy", "num", dict(fmt="0.0%")),
         ("frequence_obs", "num", dict(fmt="0.0%")), ("biais", "num", dict(fmt="+0.0%;-0.0%;0.0%")),
         ("z_biais", "num", dict(fmt="0.0")), ("correction_logit", "num", dict(fmt="0.00")), ("etat", "txt", {}),
-    ]),
+    ], ajouts=[("decision", "txt", 'each if Text.StartsWith([etat], "indice fiable") then "biais non significatif, aucune correction" else [etat]', {})]),
     "Satellites": dict(schema="dwh", vue="v_couverture_satellite", cols=[
         ("satellite_code", "txt", {}), ("satellite", "txt", {}), ("nb_detections", "int", dict(fmt="#,0")),
         ("nb_retenues", "int", dict(fmt="#,0")), ("premiere_observation", "dt", {}), ("derniere_observation", "dt", {}),
@@ -174,9 +180,11 @@ TABLES = {
     Source = Table.FromColumns({List.Transform({1..12}, each Number.Round(_ * 0.05, 2))}, type table [seuil = number])
 in
     Source''', cols=[("seuil", "num", dict(fmt="0%"))]),
-    # Jour de référence choisi par l'utilisateur (par défaut aujourd'hui) : permet de rejouer un jour passé
+    # Jour de référence choisi par l'utilisateur (par défaut le jour de la dernière actualisation) : permet de rejouer un jour passé.
+    # La table s'arrête à ce jour : le sélecteur montre donc exactement le jour du danger affiché, jamais un jour de prévision.
     "Reference": dict(m='''let
-    Source = Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})),
+    Auj = Date.From(DateTimeZone.SwitchZone(DateTimeZone.UtcNow(), 1)),
+    Source = Table.SelectRows(Table.Distinct(Table.SelectColumns(JourZone, {"date_jour"})), each [date_jour] <= Auj),
     Tri = Table.Sort(Source, {{"date_jour", Order.Ascending}}),
     Renomme = Table.RenameColumns(Tri, {{"date_jour", "date_ref"}}),
     Types = Table.TransformColumnTypes(Renomme, {{"date_ref", type date}})
@@ -243,7 +251,7 @@ in
     ], ajouts=[("depart", "txt", 'each Date.ToText([date_ref], "dd/MM/yyyy") & " · " & [zone_depart]', {})]),
     "SimulationPas": dict(schema="dwh", vue="v_simulation_pas", cols=[
         ("execution_code", "txt", {}), ("indice_pas", "int", {}), ("date_pas", "date", {}),
-        ("surface_simulee_ha", "num", dict(fmt="#,0")), ("increment_ha", "num", dict(fmt="#,0")),
+        ("surface_depuis_depart_ha", "num", dict(fmt="#,0")), ("increment_ha", "num", dict(fmt="#,0")),
         ("vitesse_propagation_ha_j", "num", dict(fmt="#,0")), ("distance_max_km", "num", dict(fmt="0.0")),
         ("vent_kmh", "num", dict(fmt="0")), ("est_eteint", "int", {}),
     ]),
@@ -259,7 +267,9 @@ in
         ("lot_id", "int", {}), ("job", "txt", {}), ("flux", "txt", {}), ("debut", "dt", {}),
         ("statut", "txt", {}), ("duree_s", "num", dict(fmt="0")), ("lignes_lues", "int", dict(fmt="#,0")),
         ("lignes_chargees", "int", dict(fmt="#,0")), ("lignes_rejetees", "int", dict(fmt="#,0")),
-    ]),
+    ], ajouts=[("source", "txt", 'each if [flux] = "ARCHIVE_SP" then "Détections NASA, archives" else if [flux] = "NRT" then "Détections NASA, temps réel" '
+                                 'else if [flux] = "METEO_ARCHIVE" then "Météo Open-Meteo" else if [flux] = "SIMULATION" then "Simulations" else [flux]', {}),
+               ("resultat", "txt", 'each if [statut] = "SUCCES" then "Réussi" else if [statut] = "ECHEC" then "Échec" else "En cours"', {})]),
     "Rejets": dict(schema="ops", vue="rejet", cols=[
         ("rejet_id", "int", {}), ("lot_id", "int", {}), ("job", "txt", {}), ("cible", "txt", {}),
         ("cause", "txt", {}), ("rejete_le", "dt", {}),
@@ -267,11 +277,15 @@ in
     "Controles": dict(schema="dwh", vue="v_controle_qualite", cols=[
         ("controle", "txt", {}), ("execute_le", "dt", {}), ("ecarts", "int", {}),
         ("total", "int", dict(fmt="#,0")), ("statut", "txt", {}),
-    ]),
+    ], ajouts=[("regle", "txt", 'each if Text.StartsWith([controle], "R9") then "Exclusion des sources fixes" else if Text.StartsWith([controle], "R12") then "Limite du territoire tunisien" '
+                                'else if Text.StartsWith([controle], "Mesure est_retenue") then "Détection retenue ou non" else [controle]', {}),
+               ("resultat", "txt", 'each if [statut] = "CONFORME" then "Conforme" else "Écart"', {})]),
     "QualiteDetections": dict(schema="dwh", vue="v_qualite_detection", cols=[
         ("type_libelle", "txt", {}), ("confiance_niveau", "txt", {}), ("est_dans_pays", "bool", {}),
         ("nb_detections", "int", dict(fmt="#,0")), ("nb_retenues", "int", dict(fmt="#,0")),
-    ]),
+    ], ajouts=[("en_tunisie", "txt", 'each if [est_dans_pays] then "Oui" else "Non"', {}),
+               ("motif", "txt", 'each if not [est_dans_pays] then "Exclue : hors de Tunisie" else if Text.StartsWith([type_libelle], "autre source") then "Exclue : source fixe (industrie)" '
+                                'else if Text.StartsWith([type_libelle], "en mer") then "Exclue : en mer" else "Retenue"', {})]),
 }
 
 RELATIONS = [
@@ -388,12 +402,12 @@ MESURES = [
      "Date du jour à Tunis."),
     ("0. Repères", "Dernière date disponible", "CALCULATE(MAX(JourZone[date_jour]), REMOVEFILTERS())", "dd/mm/yyyy",
      "Dernier jour couvert par la météo (prévision comprise)."),
-    ("0. Repères", "Date de référence",
-     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR choisi = MAX(Reference[date_ref])\n"
-     "RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))", "dd/mm/yyyy",
-     "Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence »."),
+    ("0. Repères", "Jour courant", "CALCULATE(MAX(Reference[date_ref]), REMOVEFILTERS(Reference))", "dd/mm/yyyy",
+     "Jour de la dernière actualisation du rapport (heure de Tunis)."),
+    ("0. Repères", "Date de référence", "COALESCE(MAX(Reference[date_ref]), [Jour courant])", "dd/mm/yyyy",
+     "Jour du danger affiché : celui de la dernière actualisation, sauf si un jour passé est choisi dans le sélecteur « Jour de référence »."),
     ("0. Repères", "Jour rejoué",
-     "VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])\nVAR d = [Date de référence]\n"
+     "VAR courant = [Jour courant]\nVAR d = [Date de référence]\n"
      "RETURN IF(d < courant, \"Jour rejoué : \" & FORMAT(d, \"dd/mm/yyyy\") & \". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.\")",
      None, "Avertissement affiché quand un jour passé est rejoué."),
     ("0. Repères", "Bandeau",
@@ -464,7 +478,7 @@ MESURES = [
     ("2. Feux", "Jours-zone avec feu", "CALCULATE(COUNTROWS(JourZone), JourZone[jour_avec_feu] = TRUE()) + 0", "#,0",
      "Nombre de couples jour × zone ayant au moins une détection."),
     ("0. Repères", "Instant de référence",
-     "VAR d = [Date de référence]\nRETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
+     "VAR d = [Date de référence]\nRETURN IF(d < [Jour courant], d + 1, [Maintenant (Tunis)])", "dd/mm/yyyy hh:nn",
      "Maintenant, ou la fin du jour de référence quand un jour passé est rejoué."),
     ("2. Feux", "Détections (24 h)",
      "VAR n = [Instant de référence]\nRETURN CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Detections[observation_utc] >= n - 1, Detections[observation_utc] < n) + 0",
@@ -495,8 +509,8 @@ MESURES = [
      "0.0", "Heures écoulées depuis le dernier chargement réussi."),
     ("3. Décision", "État des données",
      "VAR h = [Heures depuis la mise à jour]\nVAR couvre = [Dernière date disponible] >= [Aujourd'hui (Tunis)]\n"
-     "RETURN SWITCH(TRUE(), ISBLANK(h), \"Inconnu\", h <= 6 && couvre, \"À jour\", h <= 48, \"En retard\", \"Périmées\")",
-     None, "À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées."),
+     "RETURN SWITCH(TRUE(), ISBLANK(h), \"Inconnu\", h <= 12 && couvre, \"À jour\", h <= 48, \"En retard\", \"Périmées\")",
+     None, "À jour (≤ 12 h, soit deux passages attendus, et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées."),
     ("3. Décision", "Couleur état des données",
      'SWITCH([État des données], "À jour", "#2E7D5B", "En retard", "#9A6700", "#A62B1F")', None,
      "Couleur du bandeau d'état."),
@@ -542,10 +556,18 @@ MESURES = [
     ("3. Décision", "Rapport à la normale (réf.)",
      "DIVIDE([Probabilité de feu (réf.)], [Normale saisonnière (réf.)])", "0.0\" ×\"",
      "Probabilité du jour rapportée à la normale du mois."),
+    ("3. Décision", "Alerte sur la période", "CALCULATE([Jours-zone à mobiliser (7 j)], REMOVEFILTERS(Zones), REMOVEFILTERS(Dates)) > 0", None,
+     "Vrai si au moins une zone atteint le seuil entre le jour de référence et J+7."),
+    ("3. Décision", "Plan sans alerte (texte)",
+     "VAR d = [Date de référence]\nVAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] >= d, JourZone[date_jour] <= d + 7)\n"
+     "VAR m = TOPN(1, t, JourZone[probabilite_decision], DESC)\n"
+     "RETURN IF([Alerte sur la période], \"\", \"Aucune mobilisation : aucune zone n'atteint le seuil de \" & FORMAT([Seuil d'alerte], \"0%\") & \" du \" & FORMAT(d, \"dd/mm\") & \" au \" & FORMAT(d + 7, \"dd/mm\")\n"
+     "    & \". Probabilité la plus forte : \" & FORMAT(MAXX(m, JourZone[probabilite_decision]), \"0%\") & \" (\" & MAXX(m, JourZone[zone_code]) & \", le \" & FORMAT(MAXX(m, JourZone[date_jour]), \"dd/mm\") & \").\")",
+     None, "Phrase unique affichée à la place du plan quand aucune zone n'est en alerte."),
     ("3. Décision", "Action (prévision)",
-     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], \"Mobiliser\", \"Pas d'alerte\"))",
+     "VAR p = [Probabilité (prévision)]\nRETURN IF(ISBLANK(p), BLANK(), IF([Alerte sur la période], IF(p >= [Seuil d'alerte], \"Mobiliser\", \"–\")))",
      None, "Action recommandée pour la zone et le jour, selon le seuil d'alerte."),
-    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")', None, "Fond de la cellule du plan."),
+    ("3. Décision", "Couleur action", 'IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#FFFFFF")', None, "Fond de la cellule du plan."),
     ("3. Décision", "Couleur texte action", 'IF([Action (prévision)] = "Mobiliser", "#FFFFFF", "#5A6B5A")', None, "Texte de la cellule du plan."),
     ("3. Décision", "Jours-zone à mobiliser (7 j)",
      "VAR d = [Date de référence]\nVAR s = [Seuil d'alerte]\n"
@@ -553,7 +575,7 @@ MESURES = [
      "0", "Nombre de couples zone x jour au-dessus du seuil, du jour de référence à J+7."),
 
     ("6. Fiabilité", "Prévisions vérifiées", "SUM(FiabiliteEcheance[nb_previsions])", "#,0",
-     "Prévisions arrivées à échéance et confrontées aux observations (année de test)."),
+     "Prévisions de 2026 reconstituées a posteriori, de J+1 à J+7, confrontées aux observations."),
     ("6. Fiabilité", "AUC (vérification)",
      "DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[auc] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))", "0.000",
      "Pouvoir de discrimination de l'indice (1 = parfait, 0,5 = hasard)."),
@@ -569,9 +591,9 @@ MESURES = [
      "DIVIDE(SUMX(FiabiliteEcheance, FiabiliteEcheance[biais] * FiabiliteEcheance[nb_previsions]), SUM(FiabiliteEcheance[nb_previsions]))", "+0.0%;-0.0%;0.0%",
      "Probabilité annoncée moins fréquence observée."),
     ("6. Fiabilité", "AUC à J+1", "CALCULATE([AUC (vérification)], FiabiliteEcheance[echeance_j] = 1)", "0.00", "AUC des prévisions faites un jour à l'avance."),
-    ("6. Fiabilité", "Gain à J+1", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)", "0%",
+    ("6. Fiabilité", "Gain à J+1", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)", "0.0%",
      "Gain sur la climatologie des prévisions faites un jour à l'avance."),
-    ("6. Fiabilité", "Gain à J+7", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)", "0%",
+    ("6. Fiabilité", "Gain à J+7", "CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)", "0.0%",
      "Gain sur la climatologie des prévisions émises sept jours avant."),
     ("6. Fiabilité", "Biais à J+1", "CALCULATE([Biais (vérification)], FiabiliteEcheance[echeance_j] = 1)", "+0.0%;-0.0%;0.0%", None),
     ("6. Fiabilité", "Probabilité annoncée (J+1)",
@@ -583,14 +605,22 @@ MESURES = [
     ("6. Fiabilité", "État du garde-fou",
      "VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)\n"
      "RETURN IF(COUNTROWS(GardeFou) = 0, \"Garde-fou non encore calculé\",\n"
-     "    MAXX(t, GardeFou[etat]) & \" : biais de \" & FORMAT(MAXX(t, GardeFou[biais]), \"+0.0%;-0.0%;0.0%\") & \" sur \" & FORMAT(MAXX(t, GardeFou[nb_previsions]), \"#,0\") & \" prévisions (\" & FORMAT(MAXX(t, GardeFou[date_calcul]), \"dd/mm/yyyy\") & \")\")",
+     "    MAXX(t, GardeFou[decision]) & \" : biais de \" & FORMAT(MAXX(t, GardeFou[biais]), \"+0.0%;-0.0%;0.0%\") & \" sur \" & FORMAT(MAXX(t, GardeFou[nb_previsions]), \"#,0\") & \" prévisions (\" & FORMAT(MAXX(t, GardeFou[date_calcul]), \"dd/mm/yyyy\") & \")\")",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Garde-fou (verdict)",
-     "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))",
+     "IF(COUNTROWS(GardeFou) = 0, \"non encore calculé\", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[decision]))",
      None, "Dernier verdict du garde-fou de recalibrage."),
     ("6. Fiabilité", "Fiabilité (texte)",
-     "\"Indice vérifié sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions de 2026, année jamais vue à l'apprentissage : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0%\") & \" à J+7).\"",
+     "\"Vérifié sur \" & FORMAT([Prévisions vérifiées], \"#,0\") & \" prévisions de 2026 reconstituées a posteriori : AUC de \" & FORMAT([AUC à J+1], \"0.00\") & \" à J+1, erreur réduite de \" & FORMAT([Gain à J+1], \"0.0%\") & \" face à la climatologie (\" & FORMAT([Gain à J+7], \"0.0%\") & \" à J+7). Le jour même (J+0) n'est pas évalué.\"",
      None, "Phrase de synthèse sur la fiabilité de l'indice."),
+    ("6. Fiabilité", "Résultats en direct (texte)",
+     "VAR n = SUM(FiabiliteDirect[nb_previsions])\nVAR f = SUM(FiabiliteDirect[nb_jours_feu])\n"
+     "VAR jours = DATEDIFF(MIN(FiabiliteDirect[premier_jour]), MAX(FiabiliteDirect[dernier_jour]), DAY) + 1\n"
+     "VAR g = 1 - DIVIDE(SUMX(FiabiliteDirect, FiabiliteDirect[brier] * FiabiliteDirect[nb_previsions]), SUMX(FiabiliteDirect, FiabiliteDirect[brier_climatologie] * FiabiliteDirect[nb_previsions]))\n"
+     "RETURN IF(ISBLANK(n), \"En direct : aucune prévision arrivée à échéance.\",\n"
+     "    \"En direct (J+1 à J+7), compté à part : \" & FORMAT(n, \"#,0\") & \" prévisions émises avant le jour prévu, sur \" & jours & \" jours, dont \" & f & \" avec feu. Gain de \" & FORMAT(g, \"0.0%\") & \" sur la climatologie\"\n"
+     "    & IF(jours < 90 || f < 100, \" : trop peu de cas pour conclure.\", \".\"))",
+     None, "Prévisions réellement émises par la chaîne, séparées des prévisions reconstituées."),
 
     ("7. Collecte", "Satellites actifs", "CALCULATE(COUNTROWS(Satellites), Satellites[etat] = \"actif\") + 0", "0",
      "Satellites ayant publié une détection sur la zone dans les 21 derniers jours."),
@@ -605,6 +635,9 @@ MESURES = [
     ("7. Collecte", "Jours-zone avec feu (satellite)",
      "CALCULATE([Jours-zone avec feu (détections)], REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))", "#,0",
      "Jours-zone avec feu vus par le satellite jusqu'au 02/11/2026, période où les trois satellites publient."),
+    ("7. Collecte", "Détections (satellite)",
+     "CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))", "#,0",
+     "Détections retenues jusqu'au 02/11/2026, même période que les jours-zone comparés."),
     ("7. Collecte", "Part des jours-zone vus",
      "DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))",
      "0%", "Part des jours-zone avec feu que ce satellite seul aurait vus."),
@@ -624,8 +657,8 @@ MESURES = [
     ("7. Collecte", "Dernier passage de la chaîne", "MAX(Continuite[dernier_passage])", "dd/mm/yyyy hh:nn",
      "Heure (Tunis) du dernier passage réussi."),
 
-    ("4. Scénarios", "Surface simulée (ha)", "AVERAGE(SimulationPas[surface_simulee_ha])", "#,0",
-     "Surface brûlée simulée à chaque pas (moyenne si plusieurs départs)."),
+    ("4. Scénarios", "Surface cumulée (ha)", "AVERAGE(SimulationPas[surface_depuis_depart_ha])", "#,0",
+     "Surface brûlée depuis le départ du feu : elle ne peut pas diminuer. Le dernier jour est la surface finale du tableau."),
     ("4. Scénarios", "Surface finale (ha)", "AVERAGE(Simulations[surface_finale_ha])", "#,0", "Surface en fin de simulation."),
     ("4. Scénarios", "Facteur de croissance", "AVERAGE(Simulations[facteur_croissance_final])", "0.0",
      "Surface finale / surface initiale."),
@@ -661,6 +694,11 @@ MESURES = [
 
     ("2. Feux", "Feux par mois (saisonnalité)", "COUNTROWS(Detections) + 0", "#,0",
      "Comptage par mois pour l'analyse saisonnière."),
+    ("2. Feux", "Mois les plus touchés (texte)",
+     "VAR t = ADDCOLUMNS(SUMMARIZE(Detections, Dates[annee]), \"@m\",\n"
+     "    MAXX(TOPN(1, ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(Dates, Dates[mois], Dates[nom_mois])), \"@n\", [Détections de feu]), [@n], DESC), Dates[nom_mois]))\n"
+     "RETURN \"Saison de juin à octobre · mois le plus touché : \" & CONCATENATEX(FILTER(t, CALCULATE(COUNTROWS(Detections)) >= 100), [@m] & \" en \" & Dates[annee], \", \", Dates[annee], ASC)",
+     None, "Mois ayant le plus de détections, année par année, calculé sur les données affichées (années d'au moins 100 détections)."),
     ("2. Feux", "FRP médiane (MW)", "MEDIAN(Detections[frp_mw])", "0.0",
      "Puissance radiative médiane par détection."),
     ("2. Feux", "Part détections nuit",
@@ -696,6 +734,12 @@ VERS = ('SWITCH({d}, 0, "vers le nord", 45, "vers le nord-est", 90, "vers l\'est
 VENANT = ('SWITCH({d}, 0, "du nord", 45, "du nord-est", 90, "de l\'est", 135, "du sud-est", '
           '180, "du sud", 225, "du sud-ouest", 270, "de l\'ouest", 315, "du nord-ouest")')
 F8 = "8. Simulateur"
+# Sous 20 km/h ou au-dessus de 7,5 % d'eau, le simulateur ne dessine rien : voir aussi recherche/comparer_simulateur.py (30 feux réels par vent
+# faible, surface surestimée d'un facteur médian de 52).
+# Domaine de validité : « works best when fine dead fuel moisture content is low (less than 7.5%) ; its use under moister conditions
+# will result in an over-prediction bias » (Alexander et Cruz, Wildland Fire Canada 2019, diapositive 14). Comparaison aux feux réels faite
+# avec des vents de 30 à 100 km/h ; fortes surestimations signalées sous 20 km/h (Cruz et Alexander, Wildfire Magazine, évaluation de 2020).
+HUMIDITE_COMBUSTIBLE_MAX, VENT_SURESTIME = 7.5, 20
 MESURES += [
     (F8, "Sim lieu de départ", f'SELECTEDVALUE(Departs[libelle], "{DEPART_SIM_DEFAUT}")', None, "Lieu de départ du feu simulé."),
     (F8, "Sim latitude départ", "VAR v = SELECTEDVALUE(Departs[latitude])\nRETURN IF(ISBLANK(v), "
@@ -727,8 +771,23 @@ MESURES += [
      "VAR m = [Sim humidité du combustible (%)]\nRETURN IF(NOT ISBLANK(m), MIN(1, 18.35 * POWER(m, -1.495)))", "0.00",
      "Coefficient entre 0 et 1 : 1 par temps sec (combustible à 7 % d'eau ou moins), plus petit quand l'air est humide."),
     (F8, "Sim vitesse du front (km/h)",
-     "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)", "0.0",
-     "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité."),
+     "VAR u = [Sim vent (km/h)]\nVAR f = [Sim frein de l'humidité]\nRETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f) && NOT [Sim hors domaine], 0.1 * u * f)", "0.0",
+     "Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité. Vide hors du domaine de validité."),
+    (F8, "Sim hors domaine",
+     f"VAR m = [Sim humidité du combustible (%)]\nRETURN NOT ISBLANK(m) && (m >= {HUMIDITE_COMBUSTIBLE_MAX} || [Sim vent (km/h)] < {VENT_SURESTIME})", None,
+     "Vrai si le combustible fin atteint 7,5 % d'eau ou si le vent est sous 20 km/h : les auteurs de la règle des 10 % y annoncent une surestimation."),
+    (F8, "Sim mode manuel", 'SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"', None, "Vrai si les réglages manuels sont utilisés."),
+    (F8, "Sim titre vent", 'IF([Sim mode manuel], "Vent (km/h)", "Vent inutilisé")', None, "Titre du réglage du vent."),
+    (F8, "Sim titre direction", 'IF([Sim mode manuel], "Vent venant du", "Direction inutilisée")', None, "Titre du réglage de la direction."),
+    (F8, "Sim titre humidité", 'IF([Sim mode manuel], "Humidité (%)", "Hum. inutilisée")', None, "Titre du réglage de l'humidité."),
+    (F8, "Sim titre température", 'IF([Sim mode manuel], "Température (°C)", "Temp. inutilisée")', None, "Titre du réglage de la température."),
+    (F8, "Sim titre jour", 'IF([Sim mode manuel], "Jour inutilisé", "Jour de référence")', None, "Titre du choix du jour."),
+    (F8, "Sim fond réglages", 'IF([Sim mode manuel], "#FFFFFF", "#DDD8D1")', None, "Fond des réglages manuels : gris quand ils ne servent pas."),
+    (F8, "Sim texte réglages", 'IF([Sim mode manuel], "#2B2B2B", "#5A5A5A")', None, "Couleur du titre des réglages manuels."),
+    (F8, "Sim fond jour", 'IF([Sim mode manuel], "#DDD8D1", "#FFFFFF")', None, "Fond du choix du jour : gris en réglage manuel."),
+    (F8, "Sim vitesse (texte)", 'VAR v = [Sim vitesse du front (km/h)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Vitesse affichée, tiret si aucun calcul valable."),
+    (F8, "Sim distance en 6 h (texte)", 'VAR v = [Sim distance en 6 h (km)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))', None, "Distance affichée, tiret si aucun calcul valable."),
+    (F8, "Sim surface en 6 h (texte)", 'VAR v = [Sim surface en 6 h (ha)]\nRETURN IF(ISBLANK(v), "–", FORMAT(v, "#,0"))', None, "Surface affichée, tiret si aucun calcul valable."),
     (F8, "Sim allongement",
      "VAR u = [Sim vent (km/h)]\nRETURN IF(NOT ISBLANK(u), 1 + 8.729 * POWER(1 - EXP(-0.03 * u), 2.155))", "0.0",
      "Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP)."),
@@ -736,10 +795,10 @@ MESURES += [
      "VAR lb = [Sim allongement]\nVAR e = SQRT(1 - DIVIDE(1, lb * lb))\nRETURN IF(NOT ISBLANK(lb), [Sim vitesse du front (km/h)] * DIVIDE(1 - e, 1 + e))",
      "0.00", "Vitesse du feu contre le vent, déduite de la forme de l'ellipse."),
     (F8, "Sim point est (km)",
-     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * SIN(az) + yp * COS(az)))", "0.0",
+     SIM_POINT + "RETURN SWITCH(ty, \"depart\", 0, \"contour\", IF(NOT ISBLANK(h), xp * SIN(az) + yp * COS(az)))", "0.0",
      "Position du point du contour, en km vers l'est depuis le départ."),
     (F8, "Sim point nord (km)",
-     SIM_POINT + "RETURN IF(NOT ISBLANK(h), SWITCH(ty, \"depart\", 0, \"contour\", xp * COS(az) - yp * SIN(az)))",
+     SIM_POINT + "RETURN SWITCH(ty, \"depart\", 0, \"contour\", IF(NOT ISBLANK(h), xp * COS(az) - yp * SIN(az)))",
      "0.0", "Position du point du contour, en km vers le nord depuis le départ."),
     (F8, "Sim point latitude",
      "VAR n = [Sim point nord (km)]\nRETURN IF(NOT ISBLANK(n), [Sim latitude départ] + n / 111.32)",
@@ -782,11 +841,16 @@ MESURES += [
     (F8, "Sim lecture",
      "VAR u = [Sim vent (km/h)]\nVAR v = [Sim vitesse du front (km/h)]\nVAR manuel = SELECTEDVALUE(SourceMeteo[mode], \"Météo du jour\") = \"Réglage manuel\"\n"
      "VAR source = IF(manuel, \"réglage manuel\", \"météo du \" & FORMAT([Date de référence], \"dd/mm/yyyy\") & \", zone \" & [Sim zone météo])\n"
-     "RETURN IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
+     "VAR m = [Sim humidité du combustible (%)]\n"
+     "VAR motif = IF(m >= 7.5, \"végétation trop humide (\" & FORMAT(m, \"0.0\") & \" % d'eau estimée, limite 7,5 %)\", \"\") & IF(m >= 7.5 && u < 20, \" et \", \"\") & IF(u < 20, \"vent trop faible (\" & FORMAT(u, \"0\") & \" km/h, limite 20 km/h)\", \"\")\n"
+     "RETURN IF([Sim hors domaine], \"Pas de simulation : \" & motif & \". Hors de ces limites, les auteurs de la formule annoncent une forte surestimation (Alexander et Cruz, 2019 et 2020). \"\n"
+     "    & \"Conditions : \" & FORMAT([Sim humidité (%)], \"0\") & \" % d'humidité, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). La pluie n'est pas prise en compte.\",\n"
+     "  IF(ISBLANK(v), \"Météo indisponible pour ce jour : choisir le réglage manuel.\",\n"
      "    \"Départ : \" & [Sim lieu de départ] & \". Vent de \" & FORMAT(u, \"0\") & \" km/h venant \" & " + VENANT.format(d="[Sim direction du vent (°)]")
      + " & \", humidité \" & FORMAT([Sim humidité (%)], \"0\") & \" %, \" & FORMAT([Sim température (°C)], \"0\") & \" °C (\" & source & \"). Le feu avance \" & "
-     + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité])",
-     None, "Phrase de lecture du simulateur."),
+     + VERS.format(d="[Sim cap (°)]") + " & \" à \" & FORMAT(v, \"0.0\") & \" km/h : en 6 h, il parcourt \" & FORMAT(v * 6, \"0\") & \" km et couvre \" & FORMAT([Sim surface en 6 h (ha)], \"#,0\") & \" ha si rien ne l'arrête. \" & [Sim première localité]"
+     + " & \" Calcul théorique, non validé sur des feux tunisiens. La pluie n'est pas prise en compte.\"))",
+     None, "Phrase de lecture du simulateur, ou message quand la formule n'est pas valable."),
     ("1. Danger", "Latitude de la zone", "AVERAGE(Zones[latitude_meteo])", "0.00", "Latitude du point de prévision de la zone."),
     ("1. Danger", "Longitude de la zone", "AVERAGE(Zones[longitude_meteo])", "0.00", "Longitude du point de prévision de la zone."),
     ("1. Danger", "Couleur carte (réf.)",
@@ -837,12 +901,12 @@ ETATS = [
     ("gain à J+7", "IF(ISBLANK([Gain à J+7]), 0, IF([Gain à J+7] > 0, 1, 3))", ("Inconnu", "Indice utile", "", "Aucun gain"), "Vert si l'indice bat la climatologie, rouge sinon."),
     ("AUC", "SWITCH(TRUE(), ISBLANK([AUC à J+1]), 0, [AUC à J+1] >= 0.8, 1, [AUC à J+1] >= 0.7, 2, 3)", ("Inconnu", "Très bon", "Acceptable", "Faible"),
      "Vert à partir de 0,8, ambre à partir de 0,7, rouge en dessous."),
-    ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = \"indice fiable\", 1, 2)",
-     ("Non calculé", "Fiable", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
+    ("garde-fou", "SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 22) = \"biais non significatif\", 1, 2)",
+     ("Non calculé", "Rien à corriger", "Recalibrage", ""), "Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant."),
     ("mise à jour", "SWITCH([État des données], \"À jour\", 1, \"En retard\", 2, \"Périmées\", 3, 0)",
      ("Inconnu", "À jour", "En retard", "Périmées"), "Reprend l'état des données du bandeau."),
-    ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)",
-     ("Inconnu", "Régulier", "Espacé", "Trop long"), "Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà."),
+    ("intervalle de collecte", "SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 8, 1, [Intervalle max sur 7 jours (h)] <= 12, 2, 3)",
+     ("Inconnu", "Comme annoncé", "Espacé", "En retard"), "Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà."),
     ("lots en échec", "IF(COUNTROWS(Fraicheur) = 0, 0, IF([Lots en échec] > 0, 3, 1))", ("Inconnu", "Aucun échec", "", "À corriger"), "Rouge dès qu'un lot est en échec."),
     ("contrôles", "IF(COUNTROWS(ALL(Controles)) = 0, 0, IF([Contrôles non conformes] > 0, 3, 1))", ("Inconnu", "Conforme", "", "À corriger"), "Rouge dès qu'un contrôle croisé est en écart."),
 ]
@@ -1025,7 +1089,7 @@ def conteneur(titre=None, fond=None, bordure=True, sous_titre=None, ombre=False)
 # Barre de navigation : (nom de la page, libellé du bouton, largeur du bouton)
 NAVIGATION = [("accueil", "Accueil", 60), ("synthese", "Synthèse", 68), ("prevision", "Prévision", 70),
               ("temps_reel", "Surveillance", 86), ("simulateur", "Simulateur", 80), ("activite", "Activité", 62),
-              ("fiabilite", "Fiabilité", 66), ("scenarios", "Scénarios", 74), ("qualite", "Qualité", 62)]
+              ("fiabilite", "Fiabilité", 66), ("qualite", "Qualité", 62), ("methode", "Méthode", 70)]
 
 
 OMBRE_DOUCE = [{"properties": {"show": lit(True), "preset": lit("Custom"), "position": lit("Outer"), "color": couleur("#1E2A36"),
@@ -1226,7 +1290,8 @@ class Page:
         return self.ajouter(cle, x, y, w, h, visuel, vco=conteneur(titre))
 
     def graphique(self, cle, type_v, x, y, w, h, titre, categorie, valeurs, serie=None, tri=None,
-                  sous_titre=None, objets=None, noms=None, ref_line=None, legende=None, empile=False):
+                  sous_titre=None, objets=None, noms=None, ref_line=None, legende=None, empile=False, axes=None):
+        """axes : (titre de l'axe des catégories, titre de l'axe des valeurs)."""
         noms = noms or {}
         if empile:
             type_v = {"clusteredColumnChart": "columnChart", "clusteredBarChart": "barChart"}.get(type_v, type_v)
@@ -1277,6 +1342,9 @@ class Page:
         if empile and "labels" in obj_defaut:
             obj_defaut["labels"][0]["properties"]["show"] = lit(False)
         obj_defaut.update(objets or {})
+        for nom_axe, titre_axe in zip(("categoryAxis", "valueAxis"), axes or ()):
+            obj_defaut[nom_axe] = [{"properties": dict(obj_defaut[nom_axe][0]["properties"], showAxisTitle=lit(True), titleText=lit(titre_axe),
+                                                       titleFontSize=lit(9), titleColor=couleur(GRIS_DOUX))}]
         visual = {"visualType": type_v, "query": query, "objects": obj_defaut}
         return self.ajouter(cle, x, y, w, h, visual, vco=conteneur(titre, sous_titre=sous_titre))
 
@@ -1351,6 +1419,7 @@ class Page:
                   "objects": {"data": [{"properties": {"mode": lit("Before")}}],
                               "general": [{"properties": {"responsive": lit(False)}}],
                               "header": [{"properties": {"show": lit(False)}}],
+                              "date": [{"properties": {"textSize": lit(8)}}],
                               "slider": [{"properties": {"show": lit(False)}}]},
                   "syncGroup": {"groupName": "reference", "fieldChanges": True, "filterChanges": True}}
         return self.ajouter(cle, x, y, w, h, visuel, vco=conteneur("Jour de référence"))
@@ -1368,7 +1437,7 @@ def format_cellule(colonne, fond, texte):
 
 
 TUILES = [("synthese", "Synthèse"), ("prevision", "Prévision à 7 jours"), ("temps_reel", "Surveillance"), ("simulateur", "Simulateur"),
-          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("scenarios", "Scénarios"), ("qualite", "Qualité des données")]
+          ("activite", "Activité des feux"), ("fiabilite", "Fiabilité"), ("qualite", "Qualité des données"), ("methode", "Méthode et limites")]
 # zone -> point de prévision météo (latitude, longitude), voir sql/02_dimensions.sql
 POINTS_ZONES = {"N1": (36.55, 8.65), "N2": (36.45, 9.45), "N3": (36.60, 10.50), "N4": (36.85, 8.75), "N5": (37.05, 9.50), "N6": (36.85, 10.75)}
 
@@ -1396,6 +1465,7 @@ def page_accueil():
     p.texte_mesure("risque", "[Risque maximal (texte)]", 44, 146, 420, 118, taille=66, gras=True)
     p.texte_mesure("risque_zone", "[Zone du risque maximal (texte)]", 48, 268, 440, 46, taille=13)
     p.texte_mesure("etat", "[État zones à mobiliser]", 48, 314, 132, 32, taille=11, gras=True, fond="[Couleur zones à mobiliser]")
+    p.texte("Valeur du jour (J+0) : non évaluée", 192, 318, 300, 26, taille=10, couleur_t="#FFFFFF")
     p.texte_mesure("fraicheur", "[État court (accueil)]", 1048, 72, 208, 28, taille=9, fond="[Couleur bandeau (accueil)]")
 
     # Les six zones à leur vraie position sur l'image, dans la couleur de leur état
@@ -1416,7 +1486,7 @@ def page_accueil():
 
     # Quatre chiffres, à cheval sur l'image
     for i, (mesure, titre) in enumerate([("[Zones à mobiliser]", "Zones à mobiliser"), ("[Détections (24 h)]", "Détections en 24 h"),
-                                         ("[Détections (7 j)]", "Détections en 7 jours"), ("[AUC à J+1]", "Fiabilité de l'indice (AUC)")]):
+                                         ("[Détections (7 j)]", "Détections en 7 jours"), ("[AUC à J+1]", "AUC à J+1 (2026 reconstitué)")]):
         v = p.carte(f"k_{i}", mesure, titre, 48 + i * 302, 402, 278, 92, taille=26)
         vco = v["visual"]["visualContainerObjects"]
         vco["title"][0]["properties"].update(alignment=lit("center"), fontColor=couleur(GRIS_DOUX), bold=lit(False), fontSize=lit(10))
@@ -1442,7 +1512,7 @@ def page_synthese():
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 1056, 108, 208, 86, unique=True, defaut=0.3, groupe="seuil")
     y = 204
     p.carte("k_zones", "[Zones à mobiliser]", "Zones au-dessus du seuil", 16, y, 198, 86, taille=22, etat="zones à mobiliser")
-    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="zone la plus exposée")
+    p.carte("k_proba", "[Probabilité max (réf.)]", "Probabilité maximale", 226, y, 198, 86, taille=22, note="jour même (J+0), non évalué")
     p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 436, y, 198, 86, taille=22, etat="détections (24 h)")
     p.carte("k_7j", "[Détections (7 j)]", "Détections de feu (7 j)", 646, y, 198, 86, taille=22, etat="détections (7 j)")
     p.carte("k_sat", "[Satellites actifs]", "Satellites en service", 856, y, 198, 86, taille=22, etat="satellites")
@@ -1462,12 +1532,13 @@ def page_synthese():
                "[Facteur principal (réf.)]"],
               noms={"Zones.zone": "Zone", "[Classe de danger (réf.)]": "Danger", "[Probabilité de feu (réf.)]": "Prob.",
                     "[Rapport à la normale (réf.)]": "× normale", "[Facteur principal (réf.)]": "Facteur dominant"},
-              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond, taille=11, marge=9,
+              tri=("[Probabilité de feu (réf.)]", "Descending"), formats=fond, taille=11, marge=7,
               sous_titre="Danger élevé à partir de 30 % · × normale : rapport à la fréquence habituelle du mois")
     p.graphique("tendance", "lineChart", 930, 300, 334, 336, "Probabilité de feu de J-7 à J+7",
                 "Dates.date_jour", ["[Probabilité (J-7 à J+7)]"], serie="Zones.zone_code",
                 noms={"Dates.date_jour": "Jour", "[Probabilité (J-7 à J+7)]": "Probabilité", "Zones.zone_code": "Zone"},
-                sous_titre="Mobiliser quand une courbe dépasse le seuil")
+                sous_titre="Mobiliser quand une courbe dépasse le seuil",
+                axes=("Jour", "Probabilité de feu"))
     p.carte("fiab", "[Fiabilité (texte)]", None, 16, 646, 1248, 50, taille=10, couleur_v=TEXTE, fond="#EEF3EE", retour=True)
     return p
 
@@ -1477,29 +1548,33 @@ def page_prevision():
     p.segment("s_seuil", "Seuil.seuil", "Seuil d'alerte (coût / perte)", 16, 64, 210, 76, unique=True, defaut=0.3, groupe="seuil")
     p.segment_date("s_ref", 238, 64, 210, 76)
     p.carte("lecture", "[Lecture du seuil]", "Comment lire ce seuil", 460, 64, 612, 76, taille=10, retour=True)
-    p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Jours-zone à mobiliser", 1084, 64, 180, 76, taille=16, etat="jours-zone à mobiliser")
+    p.carte("k_mob", "[Jours-zone à mobiliser (7 j)]", "Alertes sur 7 jours", 1084, 64, 180, 76, taille=16, etat="jours-zone à mobiliser")
     fond = [format_cellule("[Probabilité (prévision)]", "[Couleur probabilité (prévision)]",
                            "[Couleur texte probabilité (prévision)]")]
-    p.tableau("grille", 16, 150, 1248, 272, "Probabilité de feu par zone et par jour",
+    p.tableau("grille", 16, 150, 1248, 278, "Probabilité de feu par zone et par jour",
               ["[Probabilité (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
               noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Probabilité (prévision)]": "Prob."},
               formats=fond, sous_titre="Plus la cellule est foncée, plus le danger est élevé · prévision météo ECMWF et activité satellite du jour précédent",
-              largeur_col=136)
+              largeur_col=132)
     fond2 = [format_cellule("[Action (prévision)]", "[Couleur action]", "[Couleur texte action]")]
-    p.tableau("plan", 16, 432, 850, 272, "Plan de mobilisation selon le seuil choisi",
+    p.carte("plan_vide", "[Plan sans alerte (texte)]", "Plan de mobilisation selon le seuil choisi", 16, 438, 850, 266, taille=14, retour=True,
+            note="Une case « Mobiliser » quand la probabilité prévue atteint le seuil")
+    p.tableau("plan", 18, 486, 846, 216, None,
               ["[Action (prévision)]"], type_v="pivotTable", lignes=["Zones.zone"], colonnes_mat=["Dates.jour_court"],
-              noms={"Zones.zone": "Zone", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
-              formats=fond2, sous_titre="Mobiliser : la probabilité prévue atteint le seuil · Pas d'alerte : elle reste en dessous",
-              largeur_col=86)
-    p.graphique("normale", "clusteredBarChart", 878, 432, 386, 272, "Le jour de référence face à la normale",
+              noms={"Zones.zone": " ", "Dates.jour_court": "Jour", "[Action (prévision)]": "Action"},
+              formats=fond2, largeur_col=86)
+    # Sans alerte, le tableau est vide et transparent : la phrase placée dessous se lit
+    p.visuels[-1]["visual"]["visualContainerObjects"].update(background=[{"properties": {"show": lit(False)}}], border=[{"properties": {"show": lit(False)}}])
+    p.graphique("normale", "clusteredBarChart", 878, 438, 386, 266, "Indice du jour et normale du mois",
                 "Zones.zone_code", ["[Probabilité de feu (réf.)]", "[Normale saisonnière (réf.)]"],
                 noms={"Zones.zone_code": "Zone", "[Probabilité de feu (réf.)]": "Indice du jour", "[Normale saisonnière (réf.)]": "Normale du mois"},
-                sous_titre="Indice du jour et fréquence habituelle de feu ce mois-ci", legende=True)
+                legende=True,
+                axes=("Zone", "Probabilité de feu"))
     return p
 
 
 def page_temps_reel():
-    p = Page("temps_reel", "Surveillance en temps quasi réel", "Détections de feu par satellite sur les trente derniers jours · état de la collecte")
+    p = Page("temps_reel", "Surveillance en temps quasi réel", "Détections de feu par satellite sur les trente derniers jours · collecte environ toutes les 6 h, retard signalé au-delà de 12 h")
     p.bandeau()
     y = 108
     p.carte("k_24h", "[Détections (24 h)]", "Détections de feu (24 h)", 16, y, 186, 80, taille=18, etat="détections (24 h)")
@@ -1507,7 +1582,7 @@ def page_temps_reel():
     p.carte("k_dern", "[Dernière détection]", "Dernière détection", 408, y, 200, 80, taille=14)
     p.carte("k_sat", "[Satellites (texte)]", "Satellites en service", 618, y, 226, 80, taille=14, etat="satellites", retour=True)
     p.carte("k_pass", "[Dernier passage de la chaîne]", "Dernier passage", 854, y, 200, 80, taille=14, etat="mise à jour")
-    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Intervalle maximal (h)", 1064, y, 200, 80, taille=18, etat="intervalle de collecte")
+    p.carte("k_int", "[Intervalle max sur 7 jours (h)]", "Plus long écart, 7 j (h)", 1064, y, 200, 80, taille=18, etat="intervalle de collecte")
     p.carte_sat("carte", 16, 198, 600, 506, "Position des détections des trente derniers jours",
                 "Image satellite · un point par détection · taille : puissance radiative", "haut",
                 "Detections.detection_key", taille="[FRP (30 j)]", x_mes="[Longitude (30 j)]", y_mes="[Latitude (30 j)]",
@@ -1515,7 +1590,8 @@ def page_temps_reel():
     p.graphique("jours", "clusteredColumnChart", 628, 198, 636, 240, "Détections de feu par jour et par satellite",
                 "Dates.date_jour", ["[Détections (30 j)]"], serie="Detections.satellite",
                 noms={"Dates.date_jour": "Jour", "[Détections (30 j)]": "Détections", "Detections.satellite": "Satellite"},
-                sous_titre="repères", empile=True)
+                sous_titre="repères", empile=True,
+                axes=("Jour", "Détections"))
     p.visuels[-1]["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Repères (texte)]")}
     p.tableau("liste", 628, 448, 636, 256, "Dernières détections",
               ["Detections.observation_utc", "Zones.zone", "Detections.satellite", "Detections.frp_mw",
@@ -1542,20 +1618,23 @@ def page_activite():
                 "Detections.detection_key", x_mes="[Longitude (point)]", y_mes="[Latitude (point)]", bulle=-30,
                 noms={"Detections.detection_key": "Détection"})
     p.graphique("mois", "clusteredColumnChart", 668, 150, 596, 180, "Détections de feu par mois",
-                "Dates.nom_mois", ["[Détections de feu]"], serie="Dates.annee",
-                noms={"Dates.nom_mois": "Mois", "Dates.annee": "Année"},
-                sous_titre="La saison des feux va de juin à octobre, avec un maximum en juillet et août",
-                objets={"labels": [{"properties": {"show": lit(False)}}]})
+                "Dates.mois_court", ["[Détections de feu]"], serie="Dates.annee",
+                noms={"Dates.mois_court": "Mois", "Dates.annee": "Année"},
+                sous_titre="mois",
+                objets={"labels": [{"properties": {"show": lit(False)}}]},
+                axes=("Mois", "Nombre"))
+    p.visuels[-1]["visual"]["visualContainerObjects"]["subTitle"][0]["properties"]["text"] = {"expr": champ("[Mois les plus touchés (texte)]")}
     marge = {"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
                                               "showAxisTitle": lit(False), "maxMarginFactor": lit(45)}}]}
     sans_axe = {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False), "showAxisTitle": lit(False)}}]}
-    p.graphique("zones", "clusteredBarChart", 668, 340, 292, 190, "Par zone", "Zones.zone_code",
-                ["[Détections de feu]"], tri=("[Détections de feu]", "Descending"), noms={"Zones.zone_code": "Zone"}, objets=sans_axe)
-    p.graphique("sat", "clusteredBarChart", 972, 340, 292, 190, "Jours-zone avec feu par satellite",
+    p.graphique("zones", "clusteredBarChart", 668, 340, 322, 190, "Détections de feu par zone", "Zones.zone",
+                ["[Détections de feu]"], tri=("[Détections de feu]", "Descending"), noms={"Zones.zone": "Zone"},
+                objets=dict(marge, **dict(sans_axe, valueAxis=[{"properties": dict(sans_axe["valueAxis"][0]["properties"], end=lit(5000))}])))
+    p.graphique("sat", "clusteredBarChart", 1002, 340, 262, 190, "Jours-zone avec feu par satellite",
                 "Detections.satellite", ["[Jours-zone avec feu (détections)]"],
                 noms={"Detections.satellite": "Satellite", "[Jours-zone avec feu (détections)]": "Jours-zone"},
-                sous_titre="Jour-zone : un jour compté dans une zone", objets=dict(marge, **sans_axe))
-    p.graphique("type", "clusteredBarChart", 668, 540, 596, 164, "Par niveau de confiance et moment de la journée",
+                sous_titre="Toute la période, jusqu'à aujourd'hui", objets=dict(marge, **sans_axe))
+    p.graphique("type", "clusteredBarChart", 668, 540, 596, 164, "Détections de feu par niveau de confiance et moment de la journée",
                 "Detections.confiance_niveau", ["[Détections de feu]"], serie="Detections.moment",
                 noms={"Detections.confiance_niveau": "Confiance", "Detections.moment": "Moment"},
                 tri=("[Détections de feu]", "Descending"), empile=True,
@@ -1565,57 +1644,66 @@ def page_activite():
 
 
 def page_fiabilite():
-    p = Page("fiabilite", "Fiabilité de l'indice", "L'indice se vérifie lui-même : chaque prévision archivée est confrontée à ce que les satellites ont vu")
+    p = Page("fiabilite", "Fiabilité de l'indice", "Prévisions de 2026 reconstituées a posteriori, J+1 à J+7, confrontées aux satellites · coefficients appris sur 2024-2025")
     y = 64
-    p.carte("k_n", "[Prévisions vérifiées]", "Prévisions vérifiées", 16, y, 180, 80, taille=24)
+    p.carte("k_n", "[Prévisions vérifiées]", "Prévisions vérifiées", 16, y, 180, 80, taille=18, note="reconstituées, 2026")
     p.carte("k_auc", "[AUC à J+1]", "AUC à J+1", 208, y, 150, 80, taille=18, etat="AUC")
     p.carte("k_gain1", "[Gain à J+1]", "Gain à J+1", 370, y, 160, 80, taille=18, etat="gain à J+1")
     p.carte("k_gain7", "[Gain à J+7]", "Gain à J+7", 542, y, 160, 80, taille=18, etat="gain à J+7")
-    p.carte("k_biais", "[Biais à J+1]", "Biais à J+1", 714, y, 160, 80, taille=24)
+    p.carte("k_biais", "[Biais à J+1]", "Biais à J+1", 714, y, 160, 80, taille=18, note="toute l'année 2026")
+    p.carte("direct", "[Résultats en direct (texte)]", None, 16, 150, 1248, 38, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
     p.carte("k_gf", "[Garde-fou (verdict)]", "Verdict du garde-fou", 886, y, 378, 80, taille=13, etat="garde-fou")
-    p.graphique("brier", "clusteredColumnChart", 16, 154, 620, 220, "Erreur de prévision selon l'échéance (score de Brier, plus bas = meilleur)",
+    p.graphique("brier", "clusteredColumnChart", 16, 194, 620, 200, "Erreur de prévision selon l'échéance (score de Brier, plus bas = meilleur)",
                 "FiabiliteEcheance.echeance", ["[Brier de l'indice]", "[Brier de la climatologie]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[Brier de l'indice]": "Indice FireWatch",
                       "[Brier de la climatologie]": "Climatologie par zone et par mois"},
-                sous_titre="L'indice reste meilleur que la climatologie jusqu'à sept jours d'avance", legende=True)
-    p.graphique("auc", "lineChart", 648, 154, 300, 220, "Pouvoir de discrimination (AUC)",
+                sous_titre="L'indice reste meilleur que la climatologie jusqu'à sept jours d'avance", legende=True,
+                axes=("Échéance de la prévision", "Score de Brier"))
+    p.graphique("auc", "lineChart", 648, 194, 300, 200, "Pouvoir de discrimination (AUC)",
                 "FiabiliteEcheance.echeance", ["[AUC (vérification)]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[AUC (vérification)]": "AUC"},
                 sous_titre="1 = parfait, 0,5 = hasard",
                 objets={"valueAxis": [{"properties": {"show": lit(True), "fontSize": lit(9), "labelColor": couleur(NEUTRE),
                                                       "start": lit(0.5), "end": lit(1), "showAxisTitle": lit(False),
-                                                      "gridlineShow": lit(True), "gridlineColor": couleur(GRILLE)}}]})
-    p.graphique("gain", "clusteredColumnChart", 960, 154, 304, 220, "Gain sur la climatologie",
+                                                      "gridlineShow": lit(True), "gridlineColor": couleur(GRILLE)}}]},
+                axes=("Échéance", "AUC"))
+    p.graphique("gain", "clusteredColumnChart", 960, 194, 304, 200, "Gain sur la climatologie",
                 "FiabiliteEcheance.echeance", ["[Gain sur la climatologie]"],
                 noms={"FiabiliteEcheance.echeance": "Échéance", "[Gain sur la climatologie]": "Gain"},
-                sous_titre="Part de l'erreur supprimée")
-    p.graphique("classe", "clusteredColumnChart", 16, 384, 620, 320, "Ce que l'indice annonce et ce qui se produit (prévisions à J+1)",
+                sous_titre="Part de l'erreur supprimée",
+                axes=("Échéance", "Gain"))
+    p.graphique("classe", "clusteredColumnChart", 16, 402, 620, 302, "Ce que l'indice annonce et ce qui se produit (prévisions à J+1)",
                 "FiabiliteClasse.classe_danger", ["[Probabilité annoncée (J+1)]", "[Fréquence observée (J+1)]"],
                 noms={"FiabiliteClasse.classe_danger": "Classe de danger", "[Probabilité annoncée (J+1)]": "Probabilité annoncée",
                       "[Fréquence observée (J+1)]": "Fréquence de feu observée"},
-                sous_titre="Des barres proches : quand l'indice annonce 40 %, il y a feu environ 4 fois sur 10", legende=True)
-    p.tableau("gf", 648, 384, 616, 138, "Garde-fou : biais mesuré sur les prévisions arrivées à échéance",
-              ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.etat"],
+                sous_titre="Légère sous-estimation : le feu est un peu plus fréquent qu'annoncé, surtout dans la classe « modéré »", legende=True,
+                axes=("Classe de danger annoncée", "Probabilité / fréquence"))
+    p.tableau("gf", 648, 402, 616, 126, "Garde-fou : biais à J+1 sur les 180 derniers jours seulement",
+              ["GardeFou.date_calcul", "GardeFou.nb_previsions", "GardeFou.biais", "GardeFou.z_biais", "GardeFou.decision"],
               noms={"GardeFou.date_calcul": "Calcul du", "GardeFou.nb_previsions": "Prévisions", "GardeFou.biais": "Biais",
-                    "GardeFou.z_biais": "Écart réduit", "GardeFou.etat": "Décision"},
+                    "GardeFou.z_biais": "Écart réduit", "GardeFou.decision": "Décision"},
               tri=("GardeFou.date_calcul", "Descending"),
-              sous_titre="Fenêtre de 180 jours · correction appliquée seulement si l'écart réduit dépasse 3")
-    p.tableau("sat", 648, 532, 616, 172, "Apport de chaque satellite : aucun ne voit tous les jours-zone avec feu",
-              ["Satellites.satellite", "Satellites.etat", "Satellites.nb_retenues", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
-              noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État", "Satellites.nb_retenues": "Détections retenues",
-                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"})
+              sous_titre="Autre période que le biais annuel ci-dessus, donc autre valeur · correction si l'écart réduit dépasse 3")
+    p.tableau("sat", 648, 536, 616, 168, "Apport de chaque satellite (01/01/2024 au 02/11/2026, période commune)",
+              ["Satellites.satellite", "Satellites.etat", "[Détections (satellite)]", "[Jours-zone avec feu (satellite)]", "[Part des jours-zone vus]"],
+              noms={"Satellites.satellite": "Satellite", "Satellites.etat": "État actuel", "[Détections (satellite)]": "Détections",
+                    "[Jours-zone avec feu (satellite)]": "Jours-zone avec feu", "[Part des jours-zone vus]": "Part vue"}, marge=3)
     return p
 
 
 def page_scenarios():
-    p = Page("scenarios", "Scénarios de propagation", "Surface brûlée simulée selon cinq scénarios météo · départs de feu réels")
+    # Page conservée mais masquée, sans lien : le modèle U-Net réagit mal à la météo (14 départs-scénarios sur 17 sans croissance)
+    # et ses poids ne sont pas disponibles pour le vérifier. Les valeurs SHAP expliquent ce même modèle : elles suivent la même décision.
+    p = Page("scenarios", "Scénarios de propagation", "Expérimental : sorties d'un modèle U-Net dont la réaction à la météo n'est pas validée")
+    p.masquee = True
     p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 64, 300, 76, unique=True, defaut=DEPART_DEFAUT)
     p.carte("k_pire", "[Scénario le plus défavorable]", "Scénario le plus défavorable", 328, 64, 400, 76, taille=14, retour=True)
     p.carte("k_ecart", "[Écart entre scénarios]", "Écart entre scénarios", 740, 64, 220, 76, taille=18)
     p.carte("k_dist", "[Distance max (km)]", "Portée du front (km)", 972, 64, 292, 76, taille=18)
-    p.graphique("courbe", "lineChart", 16, 150, 760, 236, "Surface brûlée simulée jour après jour",
-                "SimulationPas.indice_pas", ["[Surface simulée (ha)]"], serie="Simulations.scenario_libelle",
-                noms={"SimulationPas.indice_pas": "Jour", "Simulations.scenario_libelle": "Scénario"})
+    p.graphique("courbe", "lineChart", 16, 150, 760, 236, "Surface brûlée cumulée depuis le départ du feu",
+                "SimulationPas.indice_pas", ["[Surface cumulée (ha)]"], serie="Simulations.scenario_libelle",
+                noms={"SimulationPas.indice_pas": "Jour", "[Surface cumulée (ha)]": "Surface cumulée (ha)", "Simulations.scenario_libelle": "Scénario"},
+                axes=("Jour de simulation", "Hectares"))
     p.tableau("resume", 788, 150, 476, 236, "Résultats par scénario",
               ["Simulations.scenario_libelle", "[Surface finale (ha)]", "[Facteur de croissance]", "[Distance max (km)]"],
               noms={"Simulations.scenario_libelle": "Scénario", "[Surface finale (ha)]": "Surface (ha)",
@@ -1627,7 +1715,8 @@ def page_scenarios():
                 noms={"SimulationShap.libelle": "Variable", "[Effet de la variable (ha)]": "Effet (ha)"},
                 sous_titre="Moyenne des cinq scénarios · cliquer sur un scénario du tableau pour voir le sien · positif : aggrave le feu, négatif : le limite",
                 objets={"categoryAxis": [{"properties": {"show": lit(True), "fontSize": lit(10), "labelColor": couleur(TEXTE),
-                                                         "showAxisTitle": lit(False), "maxMarginFactor": lit(30)}}]})
+                                                         "showAxisTitle": lit(False), "maxMarginFactor": lit(30)}}]},
+                axes=("Variable météo", "Effet sur la surface (ha)"))
     return p
 
 
@@ -1643,7 +1732,7 @@ def couleurs_contours():
 
 def page_simulateur():
     p = Page("simulateur", "Simulateur de propagation",
-             "Si un feu se déclenche ici, où peut-il aller ? Contours atteints en 1, 2, 3, 6 et 12 h, sans intervention")
+             "Calcul théorique, non validé sur des feux réels · contours atteints en 1, 2, 3, 6 et 12 h sans intervention, par vent d'au moins 20 km/h")
     y = 64
     p.segment("s_depart", "Departs.libelle", "1. Lieu de départ du feu", 16, y, 236, 72, unique=True, defaut=DEPART_SIM_DEFAUT)
     p.segment("s_mode", "SourceMeteo.mode", "2. Météo utilisée", 262, y, 176, 72, unique=True, defaut=DEMO.get("mode", "Météo du jour"))
@@ -1652,15 +1741,22 @@ def page_simulateur():
     p.segment("s_hum", "Humidite.humidite_pct", "Humidité (%)", 740, y, 120, 72, unique=True, defaut=DEMO.get("humidite", 30))
     p.segment("s_temp", "Temperature.temperature_c", "Température (°C)", 870, y, 160, 72, unique=True, defaut=DEMO.get("temperature", 30))
     p.segment_date("s_ref", 1040, y, 224, 72)
+    # Les réglages qui ne servent pas dans le mode choisi deviennent gris et leur titre le dit
+    for v, titre, fond in zip(p.visuels[-5:], ("vent", "direction", "humidité", "température", "jour"), ["réglages"] * 4 + ["jour"]):
+        vco = v["visual"]["visualContainerObjects"]
+        vco["title"][0]["properties"].update(text={"expr": champ(f"[Sim titre {titre}]")}, fontSize=lit(10))
+        vco["background"][0]["properties"]["color"] = couleur_mesure(f"[Sim fond {fond}]")
+        if fond == "réglages":
+            vco["title"][0]["properties"]["fontColor"] = couleur_mesure("[Sim texte réglages]")
     p.carte("lecture", "[Sim lecture]", None, 16, 144, 1248, 76, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
     p.carte_sat("carte", 16, 228, 640, 476, "Où le feu peut aller",
                 "Chaque contour est la limite atteinte par le feu au bout du délai indiqué · météo supposée constante",
                 "large", "Front.point_id", serie="Front.contour", x_mes="[Sim point longitude]", y_mes="[Sim point latitude]",
                 legende=True, bulle=-24, noms={"Front.point_id": "Point", "Front.contour": "Délai"},
                 objets={"dataPoint": couleurs_contours()})
-    p.carte("k_vit", "[Sim vitesse du front (km/h)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20)
-    p.carte("k_dist", "[Sim distance en 6 h (km)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
-    p.carte("k_surf", "[Sim surface en 6 h (ha)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
+    p.carte("k_vit", "[Sim vitesse (texte)]", "Vitesse du front (km/h)", 668, 228, 190, 72, taille=20)
+    p.carte("k_dist", "[Sim distance en 6 h (texte)]", "Distance en 6 h (km)", 868, 228, 190, 72, taille=20)
+    p.carte("k_surf", "[Sim surface en 6 h (texte)]", "Surface en 6 h (ha)", 1068, 228, 196, 72, taille=20)
     axe = {"show": lit(False), "showAxisTitle": lit(False), "gridlineShow": lit(False)}
     vco = conteneur("Forme du front", fond="#2B2B2B", sous_titre="Nord en haut · point blanc : départ du feu")
     vco["title"][0]["properties"]["text"] = {"expr": champ("[Sim titre du plan]")}
@@ -1682,11 +1778,11 @@ def page_simulateur():
             "plotArea": [{"properties": {"transparency": lit(0)}}],
             "dataPoint": couleurs_contours(),
         }}, vco=vco)
-    p.tableau("echeances", 978, 308, 286, 216, "Étendue du feu selon le délai",
+    p.tableau("echeances", 978, 308, 286, 232, "Étendue du feu selon le délai",
               ["Front.contour", "[Sim distance parcourue (km)]", "[Sim largeur (km)]", "[Sim surface (ha)]"],
               noms={"Front.contour": "Délai", "[Sim distance parcourue (km)]": "Avancée", "[Sim largeur (km)]": "Largeur",
                     "[Sim surface (ha)]": "Surface"}, marge=3, sous_titre="Avancée et largeur en km, surface en ha")
-    p.tableau("localites", 668, 532, 596, 172, "Localités atteintes en moins de 24 h si la météo se maintient",
+    p.tableau("localites", 668, 548, 596, 156, "Localités atteintes en moins de 24 h si la météo se maintient",
               ["Localites.nom", "[Sim arrivée]", "[Sim distance de la localité (km)]", "[Sim arrivée (h)]"],
               noms={"Localites.nom": "Localité", "[Sim arrivée]": "Atteinte en", "[Sim distance de la localité (km)]": "Distance (km)",
                     "[Sim arrivée (h)]": "Délai (h)"},
@@ -1696,33 +1792,69 @@ def page_simulateur():
 
 
 def page_qualite():
-    p = Page("qualite", "Qualité des données et chaîne de collecte", "Fraîcheur, continuité, rejets et contrôles croisés de la chaîne Talend")
+    p = Page("qualite", "Qualité des données et chaîne de collecte", "Fraîcheur, continuité, rejets et contrôles de la chaîne de collecte")
     p.bandeau()
     y = 108
     p.carte("k_maj", "[Dernière mise à jour]", "Dernière mise à jour", 16, y, 200, 80, taille=14, etat="mise à jour")
     p.carte("k_pass", "[Passages sur 7 jours]", "Passages en 7 jours", 228, y, 200, 80, taille=22)
-    p.carte("k_echec", "[Lots en échec]", "Lots en échec", 440, y, 200, 80, taille=18, etat="lots en échec")
+    p.carte("k_echec", "[Lots en échec]", "Chargements en échec", 440, y, 200, 80, taille=18, etat="lots en échec")
     p.carte("k_rejet", "[Taux de rejet]", "Taux de rejet", 652, y, 200, 80, taille=22)
     p.carte("k_part", "[Part retenue]", "Détections retenues", 864, y, 200, 80, taille=22)
     p.carte("k_ctrl", "[Contrôles non conformes]", "Contrôles en écart", 1076, y, 188, 80, taille=18, etat="contrôles")
     p.graphique("continuite", "clusteredColumnChart", 16, 198, 620, 200, "Continuité de la collecte : passages réussis par jour",
                 "Continuite.jour", ["[Passages]"], noms={"Continuite.jour": "Jour", "[Passages]": "Passages"},
-                sous_titre="Un passage par heure est planifié sur GitHub Actions")
-    p.tableau("controles", 648, 198, 616, 200, "Contrôles croisés : chaque règle Java est recalculée en SQL",
-              ["Controles.controle", "Controles.statut", "Controles.ecarts", "Controles.total", "Controles.execute_le"],
-              noms={"Controles.controle": "Contrôle", "Controles.statut": "Statut", "Controles.ecarts": "Écarts",
-                    "Controles.total": "Lignes", "Controles.execute_le": "Exécuté le"})
-    p.tableau("detections", 16, 408, 620, 296, "Filtrage des détections brutes",
-              ["QualiteDetections.type_libelle", "QualiteDetections.confiance_niveau", "QualiteDetections.est_dans_pays",
-               "[Détections brutes]", "[Détections retenues]"],
-              noms={"QualiteDetections.type_libelle": "Type", "QualiteDetections.confiance_niveau": "Confiance",
-                    "QualiteDetections.est_dans_pays": "En Tunisie"},
-              tri=("[Détections brutes]", "Descending"))
-    p.tableau("lots", 648, 408, 616, 296, "Derniers lots de chargement",
-              ["Lots.debut", "Lots.job", "Lots.flux", "Lots.statut", "[Lignes lues]", "[Lignes chargées]", "[Lignes rejetées]"],
-              noms={"Lots.debut": "Début", "Lots.job": "Job", "Lots.flux": "Flux", "Lots.statut": "Statut",
-                    "[Lignes lues]": "Lues", "[Lignes chargées]": "Chargées", "[Lignes rejetées]": "Rejetées"},
-              tri=("Lots.debut", "Descending"))
+                sous_titre="Environ un passage toutes les 6 h sur GitHub Actions · retard signalé au-delà de 12 h",
+                axes=("Jour", "Passages réussis"))
+    p.tableau("controles", 648, 198, 616, 200, "Trois règles de la chaîne recalculées une seconde fois dans la base",
+              ["Controles.regle", "Controles.resultat", "Controles.ecarts", "Controles.total", "Controles.execute_le"],
+              noms={"Controles.regle": "Règle vérifiée", "Controles.resultat": "Résultat", "Controles.ecarts": "Écarts",
+                    "Controles.total": "Lignes", "Controles.execute_le": "Vérifié le"})
+    p.tableau("detections", 16, 408, 620, 296, "Tri des détections brutes depuis 2024",
+              ["QualiteDetections.motif", "[Détections brutes]", "[Détections retenues]"],
+              noms={"QualiteDetections.motif": "Décision", "[Détections brutes]": "Détections reçues", "[Détections retenues]": "Détections gardées"},
+              tri=("[Détections brutes]", "Descending"), marge=8)
+    p.tableau("lots", 648, 408, 616, 296, "Derniers chargements",
+              ["Lots.debut", "Lots.source", "Lots.resultat", "[Lignes lues]", "[Lignes chargées]"],
+              noms={"Lots.debut": "Début", "Lots.source": "Source", "Lots.resultat": "Résultat",
+                    "[Lignes lues]": "Lignes lues", "[Lignes chargées]": "Chargées"},
+              tri=("Lots.debut", "Descending"), sous_titre="Du plus récent au plus ancien · faire défiler pour voir la suite")
+    return p
+
+
+def page_methode():
+    """Sources, chaîne, modèle, résultats et limites : tout ce qu'il faut pour juger les chiffres des autres pages."""
+    p = Page("methode", "Méthode et limites", "D'où viennent les chiffres, comment ils sont vérifiés et ce que l'outil ne sait pas faire")
+    p.onglet = "Méthode et limites"
+
+    def bloc(x, y, w, h, titre, points):
+        p.ajouter(f"bloc{len(p.visuels)}", x, y, w, h, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+            {"textRuns": [{"value": "• " + debut + " : ", "textStyle": {"fontSize": "10pt", "color": TEXTE, "fontWeight": "bold"}},
+                          {"value": suite, "textStyle": {"fontSize": "10pt", "color": TEXTE}}]} for debut, suite in points]}}]}}, vco=conteneur(titre))
+
+    bloc(16, 64, 618, 212, "1. Sources et chaîne", [
+        ("Feux", "points chauds des satellites S-NPP, NOAA-20 et NOAA-21 (NASA FIRMS, VIIRS 375 m). Les sources fixes, comme l'industrie, et les points hors de Tunisie sont écartés."),
+        ("Météo", "Open-Meteo, réanalyse ERA5 pour le passé et modèle ECMWF pour la prévision, un point par zone."),
+        ("Chaîne", "GitHub Actions, Kafka, Talend, PostgreSQL (Neon), puis Power BI. Un passage environ toutes les 6 h, retard signalé au-delà de 12 h."),
+    ])
+    bloc(646, 64, 618, 212, "2. Modèle", [
+        ("Indice", "régression logistique qui donne la probabilité qu'un satellite détecte au moins un feu dans la zone ce jour-là."),
+        ("Variables", "saison de la zone, température maximale, humidité minimale, feu la veille, jours avec feu sur sept jours. Ni le vent ni la pluie n'entrent dans l'indice."),
+        ("Coefficients", "appris sur 2024-2025, non modifiés au vu de 2026. Le choix des variables avait tenu compte de 2026 ; refait sur 2024-2025 seul, il est le même."),
+    ])
+    bloc(16, 286, 618, 262, "3. Résultats", [
+        ("Nature", "prévisions de 2026 reconstituées a posteriori avec la météo prévue à l'époque et le tri des détections du temps réel. Ce ne sont pas des prévisions publiées à l'avance."),
+        ("Calibration", "légère sous-estimation, surtout dans la classe « modéré » : 21 % annoncés, 25 % observés à J+1. Le modèle n'a pas été recalibré."),
+        ("Simulateur", "formule publiée, comparée à 30 feux réels choisis par une règle fixée d'avance, tous par vent faible : surface surestimée d'environ 50 fois, direction pas meilleure que le hasard. Il ne répond donc plus sous 20 km/h. Au-dessus, il n'a été comparé à aucun feu tunisien. De juin à octobre 2026, seules 13 journées-zone sur 918 étaient dans ce domaine."),
+    ])
+    bloc(646, 286, 618, 262, "4. Limites", [
+        ("En direct", "trop peu de prévisions arrivées à échéance pour conclure (compte à jour ci-dessous)."),
+        ("Détections d'archive", "les prévisions reconstituées s'appuient sur elles ; elles peuvent différer un peu de celles reçues en temps réel."),
+        ("J+1", "la météo des heures du soir peut venir d'un calcul publié juste après minuit. Le jour même (J+0) n'est pas évalué."),
+        ("Satellites", "ils ne voient que les feux actifs à leur passage et sans nuages. Une détection n'est pas un incendie confirmé au sol."),
+        ("Usage", "projet étudiant d'aide à la décision ; il ne remplace pas les services officiels."),
+    ])
+    p.carte("fiab", "[Fiabilité (texte)]", "Prévisions reconstituées", 16, 558, 1248, 68, taille=10, couleur_v=TEXTE, fond="#EEF3EE", retour=True)
+    p.carte("direct", "[Résultats en direct (texte)]", "Prévisions émises en direct", 16, 636, 1248, 68, taille=10, couleur_v=TEXTE, fond="#FBEFE6", retour=True)
     return p
 
 
@@ -1807,7 +1939,7 @@ def generer_rapport():
                      "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True,
                      "useEnhancedTooltips": True, "useDefaultAggregateDisplayName": True}})
     pages = [page_accueil(), page_synthese(), page_prevision(), page_temps_reel(), page_simulateur(), page_activite(), page_fiabilite(),
-             page_scenarios(), page_qualite()]
+             page_scenarios(), page_qualite(), page_methode()]
     ecrire(d / "pages" / "pages.json", {
         "$schema": f"{SCHEMA}/item/report/definition/pagesMetadata/1.0.0/schema.json",
         "pageOrder": [p.id for p in pages], "activePageName": pages[0].id})
@@ -1815,7 +1947,8 @@ def generer_rapport():
         dp = d / "pages" / p.id
         ecrire(dp / "page.json", {"$schema": f"{SCHEMA}/item/report/definition/page/2.0.0/schema.json",
                                   "name": p.id, "displayName": getattr(p, "onglet", p.titre), "displayOption": "FitToPage",
-                                  "height": 720, "width": 1280})
+                                  "height": 720, "width": 1280,
+                                  **({"visibility": "HiddenInViewMode"} if getattr(p, "masquee", False) else {})})
         for v in p.visuels:
             ecrire(dp / "visuals" / v["name"] / "visual.json", v)
     return pages

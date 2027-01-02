@@ -3,11 +3,11 @@
   "name": "7333db46841326c8f204",
   "position": {
     "x": 648,
-    "y": 532,
-    "z": 23000,
-    "height": 172,
+    "y": 536,
+    "z": 24000,
+    "height": 168,
     "width": 616,
-    "tabOrder": 23000
+    "tabOrder": 24000
   },
   "visual": {
     "visualType": "tableEx",
@@ -43,22 +43,22 @@
               },
               "queryRef": "Satellites.etat",
               "nativeQueryRef": "etat",
-              "displayName": "État"
+              "displayName": "État actuel"
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Satellites"
+                      "Entity": "Mesures"
                     }
                   },
-                  "Property": "nb_retenues"
+                  "Property": "Détections (satellite)"
                 }
               },
-              "queryRef": "Satellites.nb_retenues",
-              "nativeQueryRef": "nb_retenues",
-              "displayName": "Détections retenues"
+              "queryRef": "Mesures.Détections (satellite)",
+              "nativeQueryRef": "Détections (satellite)",
+              "displayName": "Détections"
             },
             {
               "field": {
@@ -133,7 +133,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
+                  "Value": "3D"
                 }
               }
             },
@@ -224,7 +224,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Apport de chaque satellite : aucun ne voit tous les jours-zone avec feu'"
+                  "Value": "'Apport de chaque satellite (01/01/2024 au 02/11/2026, période commune)'"
                 }
               }
             },

@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Sim surface en 6 h (ha)"
+                  "Property": "Sim surface en 6 h (texte)"
                 }
               },
-              "queryRef": "Mesures.Sim surface en 6 h (ha)",
-              "nativeQueryRef": "Sim surface en 6 h (ha)"
+              "queryRef": "Mesures.Sim surface en 6 h (texte)",
+              "nativeQueryRef": "Sim surface en 6 h (texte)"
             }
           ]
         }

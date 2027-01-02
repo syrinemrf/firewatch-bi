@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "L'indice se vérifie lui-même : chaque prévision archivée est confrontée à ce que les satellites ont vu",
+                    "value": "Prévisions de 2026 reconstituées a posteriori, J+1 à J+7, confrontées aux satellites · coefficients appris sur 2024-2025",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#FFFFFFCC"

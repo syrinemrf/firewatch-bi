@@ -75,6 +75,19 @@
           }
         }
       ],
+      "date": [
+        {
+          "properties": {
+            "textSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
       "slider": [
         {
           "properties": {

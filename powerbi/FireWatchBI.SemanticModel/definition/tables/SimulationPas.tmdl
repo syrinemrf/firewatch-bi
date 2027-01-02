@@ -30,12 +30,12 @@ table SimulationPas
 
 		annotation UnderlyingDateTimeDataType = Date
 
-	column surface_simulee_ha
+	column surface_depuis_depart_ha
 		dataType: double
 		formatString: #,0
-		lineageTag: cb8f9f28-1850-5d5c-bcd7-2abbadb6dcea
+		lineageTag: 7d083096-0558-52d9-9a17-327027d31af6
 		summarizeBy: none
-		sourceColumn: surface_simulee_ha
+		sourceColumn: surface_depuis_depart_ha
 
 		annotation SummarizationSetBy = Automatic
 
@@ -90,9 +90,9 @@ table SimulationPas
 				let
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_simulation_pas"]}[Data],
-				    Colonnes = Table.SelectColumns(Vue, {"execution_code", "indice_pas", "date_pas", "surface_simulee_ha", "increment_ha", "vitesse_propagation_ha_j", "distance_max_km", "vent_kmh", "est_eteint"}),
+				    Colonnes = Table.SelectColumns(Vue, {"execution_code", "indice_pas", "date_pas", "surface_depuis_depart_ha", "increment_ha", "vitesse_propagation_ha_j", "distance_max_km", "vent_kmh", "est_eteint"}),
 				    TypesDates = Table.TransformColumns(Colonnes, {{"date_pas", each if _ = null then null else Date.From(_), type date}}),
-				    Types = Table.TransformColumnTypes(TypesDates, {{"execution_code", type text}, {"indice_pas", Int64.Type}, {"surface_simulee_ha", type number}, {"increment_ha", type number}, {"vitesse_propagation_ha_j", type number}, {"distance_max_km", type number}, {"vent_kmh", type number}, {"est_eteint", Int64.Type}})
+				    Types = Table.TransformColumnTypes(TypesDates, {{"execution_code", type text}, {"indice_pas", Int64.Type}, {"surface_depuis_depart_ha", type number}, {"increment_ha", type number}, {"vitesse_propagation_ha_j", type number}, {"distance_max_km", type number}, {"vent_kmh", type number}, {"est_eteint", Int64.Type}})
 				in
 				    Types
 

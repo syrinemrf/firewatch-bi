@@ -3,11 +3,11 @@
   "name": "254394cfc3cbe9e21c1f",
   "position": {
     "x": 16,
-    "y": 384,
-    "z": 21000,
-    "height": 320,
+    "y": 402,
+    "z": 22000,
+    "height": 302,
     "width": 620,
-    "tabOrder": 21000
+    "tabOrder": 22000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -139,7 +139,32 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Classe de danger annoncée'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
+                    }
+                  }
                 }
               }
             }
@@ -184,7 +209,7 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -208,6 +233,31 @@
                   "expr": {
                     "Literal": {
                       "Value": "'#E8E4DF'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Probabilité / fréquence'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -321,7 +371,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Des barres proches : quand l''indice annonce 40 %, il y a feu environ 4 fois sur 10'"
+                  "Value": "'Légère sous-estimation : le feu est un peu plus fréquent qu''annoncé, surtout dans la classe « modéré »'"
                 }
               }
             },

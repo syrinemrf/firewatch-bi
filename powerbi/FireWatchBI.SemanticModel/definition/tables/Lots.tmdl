@@ -80,6 +80,22 @@ table Lots
 
 		annotation SummarizationSetBy = Automatic
 
+	column source
+		dataType: string
+		lineageTag: 0a311f7c-49cb-5a1b-80be-d1d5370edcd0
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column resultat
+		dataType: string
+		lineageTag: 8c629cd0-5001-5741-a950-11bf08111cd2
+		summarizeBy: none
+		sourceColumn: resultat
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Lots = m
 		mode: import
 		source =
@@ -88,8 +104,10 @@ table Lots
 				    Vue = Source{[Schema="dwh", Item="v_kpi_technique"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"lot_id", "job", "flux", "debut", "statut", "duree_s", "lignes_lues", "lignes_chargees", "lignes_rejetees"}),
 				    Heures = Table.TransformColumns(Colonnes, {{"debut", each if _ = null then null else DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From(_), 1)), type datetime}}),
-				    Types = Table.TransformColumnTypes(Heures, {{"lot_id", Int64.Type}, {"job", type text}, {"flux", type text}, {"statut", type text}, {"duree_s", type number}, {"lignes_lues", Int64.Type}, {"lignes_chargees", Int64.Type}, {"lignes_rejetees", Int64.Type}})
+				    Types = Table.TransformColumnTypes(Heures, {{"lot_id", Int64.Type}, {"job", type text}, {"flux", type text}, {"statut", type text}, {"duree_s", type number}, {"lignes_lues", Int64.Type}, {"lignes_chargees", Int64.Type}, {"lignes_rejetees", Int64.Type}}),
+				    Ajout0 = Table.AddColumn(Types, "source", each if [flux] = "ARCHIVE_SP" then "Détections NASA, archives" else if [flux] = "NRT" then "Détections NASA, temps réel" else if [flux] = "METEO_ARCHIVE" then "Météo Open-Meteo" else if [flux] = "SIMULATION" then "Simulations" else [flux], type text),
+				    Ajout1 = Table.AddColumn(Ajout0, "resultat", each if [statut] = "SUCCES" then "Réussi" else if [statut] = "ECHEC" then "Échec" else "En cours", type text)
 				in
-				    Types
+				    Ajout1
 
 	annotation PBI_ResultType = Table

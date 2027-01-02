@@ -373,7 +373,7 @@ Les besoins non fonctionnels fixent les qualités attendues du système. Ils son
         \textbf{Besoin} & \textbf{Exigence} & \textbf{Réponse dans FireWatch BI} \\
         \midrule
         Fiabilité & Aucune donnée perdue, aucune règle faussée & Lots tracés, rejets conservés, contrôles croisés Java / SQL \\
-        Fraîcheur & Données de moins de quelques heures & Chaîne planifiée toutes les heures \\
+        Fraîcheur & Données de moins de quelques heures & Un passage environ toutes les six heures, retard signalé au-delà de douze heures \\
         Continuité & Pas d'arrêt si un composant externe manque & Trois satellites collectés ; mode direct si Kafka est injoignable \\
         Explicabilité & Chaque niveau de danger justifié & Facteur principal stocké avec la probabilité \\
         Vérifiabilité & Fiabilité de l'indice visible par l'utilisateur & Prévisions archivées, comparées aux feux observés, page dédiée dans le rapport \\

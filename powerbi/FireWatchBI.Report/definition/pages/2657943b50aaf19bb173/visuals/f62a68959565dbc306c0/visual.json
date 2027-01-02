@@ -23,11 +23,11 @@
                       "Entity": "Dates"
                     }
                   },
-                  "Property": "nom_mois"
+                  "Property": "mois_court"
                 }
               },
-              "queryRef": "Dates.nom_mois",
-              "nativeQueryRef": "nom_mois",
+              "queryRef": "Dates.mois_court",
+              "nativeQueryRef": "mois_court",
               "displayName": "Mois",
               "active": true
             }
@@ -142,7 +142,32 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mois'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
+                    }
+                  }
                 }
               }
             }
@@ -187,7 +212,7 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -211,6 +236,31 @@
                   "expr": {
                     "Literal": {
                       "Value": "'#E8E4DF'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Nombre'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -298,8 +348,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'La saison des feux va de juin à octobre, avec un maximum en juillet et août'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Mois les plus touchés (texte)"
                 }
               }
             },

@@ -21,7 +21,7 @@ La première version de notre indice souffrait du même défaut. Elle combinait 
 
 La cible est définie au grain de la table de faits météo : pour une zone et un jour donnés, elle vaut 1 si au moins une détection retenue par les règles de qualité est observée dans la zone ce jour-là, et 0 sinon. Les détections des trois satellites VIIRS sont réunies, ce qui change beaucoup la cible, comme le montre la section~\ref{sec:multisat}.
 
-Le modèle est appris sur 2024 et 2025 (4~386 jours-zone, dont 22,1~\% avec feu) et évalué sur 2026, année qu'il n'a jamais vue (2~142 jours-zone, dont 29,6~\% avec feu). Trois mesures sont utilisées :
+Les coefficients du modèle sont appris sur 2024 et 2025 (4~386 jours-zone, dont 22,1~\% avec feu) et l'évaluation porte sur 2026 (2~142 jours-zone, dont 29,6~\% avec feu). L'année 2026 n'a pas servi à calculer les coefficients, mais elle avait été regardée lors du choix des variables ; refait sur 2024-2025 seules, ce choix est le même. Trois mesures sont utilisées :
 \begin{itemize}
     \item l'AUC~\cite{fawcett2006roc}, qui mesure la capacité à classer les jours-zone avec feu au-dessus des jours-zone sans feu (0,5 pour le hasard, 1 pour un classement parfait) ;
     \item le score de Brier~\cite{brier1950verification}, moyenne du carré de l'écart entre la probabilité annoncée et ce qui s'est produit (plus il est bas, meilleure est la prévision) ;
@@ -72,7 +72,7 @@ public static String classeDanger(Double p) {
 }
 \end{lstlisting}
 
-Deux autres fonctions donnent l'explication de chaque prévision : \texttt{facteurPrincipal} désigne le terme qui fait le plus monter le danger ce jour-là (chaleur, air sec, feux récents dans la zone ou pleine saison des feux) et \texttt{contributionPrincipale} en donne la valeur. Comme le modèle est additif, cette explication est exacte et non approchée. Pour une journée à venir, l'activité récente est celle du dernier jour connu : l'indice n'utilise jamais une information du futur.
+Deux autres fonctions donnent l'explication de chaque prévision : \texttt{facteurPrincipal} désigne le terme qui fait le plus monter le danger ce jour-là (chaleur, air sec, feux récents dans la zone, pleine saison des feux de juin à octobre ou, hors de ces mois, habitude de la zone) et \texttt{contributionPrincipale} en donne la valeur. Comme le modèle est additif, cette explication est exacte et non approchée. Pour une journée à venir, l'activité récente est celle du dernier jour connu : l'indice n'utilise jamais une information du futur.
 
 Le calcul Java a été comparé au calcul de référence en Python sur les 6~528 jours-zone de l'historique : aucune différence supérieure à $10^{-4}$.
 
@@ -93,7 +93,7 @@ Pour ne pas attendre des mois avant de disposer d'un recul suffisant, l'historiq
 
 \subsubsection*{Face aux indices de référence}
 
-La figure~\ref{fig:comparaison} classe les indicateurs comparés sur 2026. Les indices purement météorologiques (score à seuils, HDW, FWI brut) sont loin derrière. Le FWI calibré sur la zone, la première version de l'indice et la climatologie sont proches. L'IDF atteint une AUC de 0,889 (intervalle de 0,873 à 0,903). Son avance sur la climatologie est de 0,030 point d'AUC, avec un intervalle de 0,019 à 0,042 qui exclut zéro : l'écart n'est pas dû au hasard.
+Cette première comparaison utilise la météo observée : elle mesure la qualité de la formule, pas celle d'une prévision. Les résultats des prévisions, les seuls affichés dans le tableau de bord, sont dans le tableau~\ref{tab:echeances}. La figure~\ref{fig:comparaison} classe les indicateurs comparés sur 2026. Les indices purement météorologiques (score à seuils, HDW, FWI brut) sont loin derrière. Le FWI calibré sur la zone, la première version de l'indice et la climatologie sont proches. L'IDF atteint une AUC de 0,889 (intervalle de 0,873 à 0,903). Son avance sur la climatologie est de 0,030 point d'AUC, avec un intervalle de 0,019 à 0,042 qui exclut zéro : l'écart n'est pas dû au hasard.
 
 \begin{figure}[H]
     \centering
@@ -115,7 +115,7 @@ L'AUC ne juge que le classement. Le score de Brier juge la probabilité elle-mê
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \caption{Apport de chaque source à l'indice (année de test 2026).}
+    \caption{Apport de chaque source à l'indice (2026, météo observée).}
     \label{tab:echelle}
     \begin{tabularx}{\linewidth}{@{}Xccc@{}}
         \toprule
@@ -133,12 +133,12 @@ L'AUC ne juge que le classement. Le score de Brier juge la probabilité elle-mê
 
 \subsubsection*{Des probabilités fiables}
 
-Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée. L'indice reste un peu prudent (biais moyen de $-3{,}3$ points), parce que 2026 a compté plus de jours-zone avec feu que les deux années d'apprentissage.
+Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un feu est observé environ quatre fois sur dix. La figure~\ref{fig:fiabilite} le vérifie pour les cinq classes de danger : la fréquence observée suit la probabilité annoncée, avec une légère sous-estimation (biais moyen de $-1{,}5$ point à J+1), surtout dans la classe « modéré » : 21~\% annoncés pour 25~\% observés. Le modèle n'a pas été recalibré au vu de ce résultat.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{innovation/fiabilite_classes.png}
-    \caption{Probabilité annoncée et fréquence de feu observée, par classe de danger (2026).}
+    \caption{Probabilité annoncée et fréquence de feu observée, par classe de danger (prévisions à J+1 de 2026, reconstituées).}
     \label{fig:fiabilite}
 \end{figure}
 
@@ -155,26 +155,27 @@ Pour vérifier que le résultat ne dépend pas de l'année choisie, chaque anné
 
 \subsubsection*{Jusqu'à sept jours à l'avance}
 
-La question la plus utile pour un décideur est celle de l'échéance : la prévision reste-t-elle valable quand elle repose sur une météo prévue et non observée ? Le tableau~\ref{tab:echeances} et la figure~\ref{fig:echeances} répondent avec les prévisions d'époque. L'erreur de la température prévue double entre le jour même et J+7, mais l'indice se dégrade peu : le gain sur la climatologie passe de 17,0~\% à 10,8~\%, et l'intervalle de confiance reste au-dessus de zéro à toutes les échéances.
+La question la plus utile pour un décideur est celle de l'échéance : la prévision reste-t-elle valable quand elle repose sur une météo prévue et non observée ? Le tableau~\ref{tab:echeances} et la figure~\ref{fig:echeances} répondent avec les prévisions météorologiques d'époque. L'erreur de la température prévue double entre J+1 et J+7, mais l'indice se dégrade peu : le gain sur la climatologie passe de 14,6~\% à 10,3~\%, et l'intervalle de confiance reste au-dessus de zéro à toutes les échéances.
+
+Ces chiffres ont été corrigés le 1er janvier 2027. Le premier calcul utilisait, pour l'activité récente, le type de détection que la NASA ne publie que dans ses archives, environ cinq mois plus tard. Les 49~110 prévisions ont été recalculées avec le seul tri possible en direct, et les anciennes ont été conservées à part. L'effet est faible (le gain à J+1 passe de 14,7~\% à 14,6~\%, celui à J+7 de 10,8~\% à 10,3~\%). Le jour même (J+0) n'est plus évalué, car la prévision du jour peut être publiée après les premières heures de la journée visée.
 
 \begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.2}
-    \caption{Qualité de l'indice selon l'échéance, prévisions émises pour 2026.}
+    \caption{Qualité de l'indice selon l'échéance, prévisions de 2026 reconstituées a posteriori.}
     \label{tab:echeances}
     \begin{tabularx}{0.95\linewidth}{@{}cXcc@{}}
         \toprule
         \textbf{Échéance} & \textbf{Gain de Brier sur la climatologie [IC 95~\%]} & \textbf{AUC} & \textbf{Erreur sur $T_{\max}$} \\
         \midrule
-        J+0 & 17,0~\% [11,8 ; 22,2] & 0,888 & 0,9~°C \\
-        J+1 & 14,7~\% [9,2 ; 19,7] & 0,883 & 1,0~°C \\
-        J+2 & 14,5~\% & 0,883 & \\
-        J+3 & 14,4~\% & 0,882 & \\
-        J+4 & 13,2~\% & 0,880 & \\
-        J+5 & 13,3~\% & 0,880 & \\
-        J+6 & 10,0~\% [5,3 ; 14,9] & 0,873 & \\
-        J+7 & 10,8~\% [5,9 ; 15,3] & 0,874 & 2,0~°C \\
+        J+1 & 14,6~\% [9,6 ; 19,4] & 0,883 & 1,0~°C \\
+        J+2 & 14,2~\% [9,5 ; 18,9] & 0,882 & \\
+        J+3 & 13,8~\% [9,1 ; 18,4] & 0,882 & \\
+        J+4 & 12,9~\% [8,0 ; 17,8] & 0,879 & \\
+        J+5 & 12,8~\% [7,8 ; 17,6] & 0,879 & \\
+        J+6 & 9,7~\% [4,8 ; 14,4] & 0,872 & \\
+        J+7 & 10,3~\% [5,5 ; 14,7] & 0,873 & 2,0~°C \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -186,7 +187,7 @@ La question la plus utile pour un décideur est celle de l'échéance : la prév
     \label{fig:echeances}
 \end{figure}
 
-Ces mêmes mesures sont recalculées dans l'entrepôt par deux vues SQL du schéma \texttt{dwh}, \texttt{v\_fiabilite\_echeance} et \texttt{v\_fiabilite\_classe}, que Power BI affiche dans la page « Fiabilité de l'indice ». Les valeurs obtenues en SQL reproduisent celles de l'étude en Python (AUC de 0,888 le jour même et de 0,883 à J+1).
+Ces mêmes mesures sont recalculées dans l'entrepôt par deux vues SQL du schéma \texttt{dwh}, \texttt{v\_fiabilite\_origine} et \texttt{v\_fiabilite\_classe\_origine}, qui séparent les prévisions reconstituées des prévisions émises en direct et que Power BI affiche dans la page « Fiabilité de l'indice ». Les valeurs obtenues en SQL reproduisent celles du calcul en Python (AUC de 0,883 à J+1 et de 0,873 à J+7).
 
 \subsection{Le garde-fou de recalibrage}
 
@@ -216,9 +217,9 @@ Une première version de cette boucle corrigeait deux paramètres à la fois, le
 
 Un décideur qui dispose de moyens limités doit choisir où les placer. Deux mesures traduisent la qualité statistique en valeur opérationnelle.
 
-\textbf{Où surveiller.} En 2026, en surveillant chaque jour le tiers des jours-zone que l'indice calculé un jour à l'avance classait comme les plus dangereux, on couvre 74,7~\% des jours-zone où un feu a été détecté, contre 68,3~\% avec la climatologie. En ne suivant chaque jour que les trois zones les plus exposées, on en couvre 67,0~\%, contre 65,4~\%.
+\textbf{Où surveiller.} En 2026, en surveillant chaque jour le tiers des jours-zone que l'indice calculé un jour à l'avance classait comme les plus dangereux, on couvre 74,5~\% des jours-zone où un feu a été détecté, contre 71,1~\% avec la climatologie, à nombre égal de jours-zone surveillés. L'avantage est réel mais modeste : 3,4 points, avec un intervalle de 0,2 à 6,6 points. En ne suivant chaque jour que les trois zones les plus exposées, on en couvre 66,7~\%, contre 65,5~\% : la différence est minime.
 
-\textbf{Quand mobiliser.} Le modèle coût/perte~\cite{richardson2000value} donne une règle simple : si une mobilisation préventive coûte $C$ et qu'un feu non anticipé fait perdre $L$, il faut mobiliser dès que la probabilité de feu dépasse le rapport $C/L$. La figure~\ref{fig:coutperte} mesure, pour chaque rapport, la part de l'économie maximale possible que la prévision permet de réaliser. L'IDF fait mieux que la climatologie sur presque toute la plage : la valeur maximale atteint 0,61 contre 0,54, et la valeur moyenne pour des rapports de 0,1 à 0,6 est de 0,47 contre 0,37.
+\textbf{Quand mobiliser.} Le modèle coût/perte~\cite{richardson2000value} donne une règle simple : si une mobilisation préventive coûte $C$ et qu'un feu non anticipé fait perdre $L$, il faut mobiliser dès que la probabilité de feu dépasse le rapport $C/L$. La figure~\ref{fig:coutperte} mesure, pour chaque rapport, la part de l'économie maximale possible que la prévision permet de réaliser. L'IDF fait mieux que la climatologie sur presque toute la plage : la valeur maximale atteint 0,61 contre 0,54, et la valeur moyenne pour des rapports de 0,1 à 0,6 est de 0,47 contre 0,37. Ces mesures portent sur les prévisions à J+1 reconstituées.
 
 \begin{figure}[H]
     \centering
@@ -233,6 +234,9 @@ Cette règle est mise entre les mains du décideur dans Power BI : le segment «
 
 Ces résultats ont des limites que nous préférons énoncer clairement.
 \begin{itemize}
+    \item Les prévisions évaluées sont reconstituées a posteriori avec la météo prévue à l'époque. Ce ne sont pas des prévisions publiées à l'avance. Les prévisions émises en direct et arrivées à échéance ne sont que 90 au 1er janvier 2027, sur 5 jours dont 9 jours-zone avec feu : c'est trop peu pour conclure.
+    \item L'activité récente des prévisions reconstituées vient des détections d'archive, qui peuvent différer un peu de celles reçues en temps réel.
+    \item À J+1, la météo des heures du soir peut venir d'un calcul publié juste après minuit, donc un peu plus récent que la date d'émission.
     \item L'historique ne couvre que trois années et six zones. Les intervalles de confiance en tiennent compte, mais une année exceptionnelle pourrait donner d'autres chiffres.
     \item La cible est une détection satellitaire, pas un départ de feu constaté au sol : un feu sous les nuages ou trop petit n'est pas vu, et un brûlage agricole compte comme un feu.
     \item L'essentiel du pouvoir de l'indice vient du lieu et de la saison. À l'intérieur d'une même zone et d'un même mois, l'AUC tombe à 0,656 : l'indice départage alors les jours grâce à la météo et à l'activité récente, mais plus modestement.
@@ -293,15 +297,15 @@ Kafka ne doit pas devenir un point de défaillance. Si aucun courtier n'est joig
 
 \subsection{Ce que Kafka apporte au projet}
 
-Dans un projet de cette taille, un passage par heure pourrait se passer de Kafka. Son intérêt est ailleurs. Il découple la collecte du chargement : un autre consommateur (une alerte par message, un second entrepôt) peut s'abonner aux mêmes sujets sans modifier les jobs. Il conserve les messages, ce qui permet de rejouer une période. Enfin, il prépare le passage à une collecte plus fréquente, par exemple à chaque survol d'un satellite, sans changer l'architecture.
+Dans un projet de cette taille, quelques passages par jour pourraient se passer de Kafka. Son intérêt est ailleurs. Il découple la collecte du chargement : un autre consommateur (une alerte par message, un second entrepôt) peut s'abonner aux mêmes sujets sans modifier les jobs. Il conserve les messages, ce qui permet de rejouer une période. Enfin, il prépare le passage à une collecte plus fréquente, par exemple à chaque survol d'un satellite, sans changer l'architecture.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Automatisation et déploiement à coût nul}
 \label{sec:deploiement}
 
-\subsection{Un passage par heure, sans poste allumé}
+\subsection{Un passage environ toutes les six heures, sans poste allumé}
 
-La chaîne ne dépend d'aucun ordinateur personnel. Un flux de travail GitHub Actions~\cite{githubactions} est planifié toutes les heures ; en pratique, GitHub espace les passages de quelques heures. À chaque passage, il démarre une machine éphémère, y lance un courtier Kafka comme conteneur de service (image \texttt{apache/kafka:3.9.0}), exécute le job Talend \texttt{J\_TEMPS\_REEL} exporté en Java, puis enregistre les fichiers de données mis à jour dans le dépôt. L'entrepôt de production est une base PostgreSQL hébergée par Neon~\cite{neon} ; les identifiants de la base et la clé de l'API de la NASA sont des secrets du dépôt et n'apparaissent dans aucun fichier.
+La chaîne ne dépend d'aucun ordinateur personnel. Un flux de travail GitHub Actions~\cite{githubactions} est proposé toutes les heures ; en pratique, GitHub en exécute environ un toutes les six heures, et le tableau de bord signale un retard au-delà de douze heures. À chaque passage, il démarre une machine éphémère, y lance un courtier Kafka comme conteneur de service (image \texttt{apache/kafka:3.9.0}), exécute le job Talend \texttt{J\_TEMPS\_REEL} exporté en Java, puis enregistre les fichiers de données mis à jour dans le dépôt. L'entrepôt de production est une base PostgreSQL hébergée par Neon~\cite{neon} ; les identifiants de la base et la clé de l'API de la NASA sont des secrets du dépôt et n'apparaissent dans aucun fichier.
 
 Un passage complet dure environ une minute quinze. S'il n'y a rien de nouveau, la chaîne le constate et ne réécrit rien. Si une source ne répond pas, l'avertissement est remonté dans le résumé de l'exécution et les données existantes sont conservées : une panne de la NASA ou d'Open-Meteo ne fait plus échouer le passage.
 
@@ -323,7 +327,7 @@ Le tableau~\ref{tab:couts} récapitule les services utilisés. Tous restent dans
         \toprule
         \textbf{Service} & \textbf{Rôle dans le projet} & \textbf{Coût} \\
         \midrule
-        GitHub Actions & Planification horaire et exécution de la chaîne Talend & Gratuit (dépôt public) \\
+        GitHub Actions & Planification et exécution de la chaîne Talend & Gratuit (dépôt public) \\
         Apache Kafka (Docker) & Transport des flux, démarré à chaque passage & Gratuit (logiciel libre) \\
         Neon & Entrepôt PostgreSQL de production & Offre gratuite \\
         NASA FIRMS, Open-Meteo & Sources de données ouvertes & Gratuit \\
@@ -385,11 +389,11 @@ Le modèle est appliqué à de vrais départs de feu du nord tunisien, choisis d
     \end{tabularx}
 \end{table}
 
-Pour le départ du 2 juillet 2024 en zone N2 (Béja), la surface reste de 400~ha avec la météo observée, alors qu'un vent fort la porte à 3~100~ha et un vent très fort à 3~300~ha dès le premier jour. C'est l'information utile au dimensionnement des moyens ; la page « Scénarios de propagation » de Power BI la présente pour chaque départ simulé (chapitre~\ref{chap:bi}).
+Pour le départ du 2 juillet 2024 en zone N2 (Béja), la surface reste de 400~ha avec la météo observée, alors qu'un vent fort la porte à 3~100~ha et un vent très fort à 3~300~ha dès le premier jour. Ces surfaces n'ont pas été comparées à des feux réels et les poids du modèle n'étaient pas disponibles pour les recalculer : elles sont expérimentales, et la page qui les présente est masquée dans le rapport publié (chapitre~\ref{chap:bi}).
 
 \subsection{Explication par les valeurs SHAP}
 
-Pour chaque exécution, la contribution de chaque variable météorologique à la surface simulée au premier jour est estimée par la méthode SHAP~\cite{lundberg2017shap}, qui répartit l'écart à une prévision de référence entre les variables. Ces valeurs sont stockées dans une table de faits de l'entrepôt. Sur l'ensemble des simulations, le vent maximal est de loin la variable la plus influente : en vent très fort, il pèse en moyenne 3~217~ha au premier jour, contre 52~ha pour la température maximale. Cela confirme la complémentarité avec l'indice : la chaleur et la sécheresse annoncent l'apparition des feux, le vent commande leur extension.
+Pour chaque exécution, la contribution de chaque variable météorologique à la surface simulée au premier jour est estimée par la méthode SHAP~\cite{lundberg2017shap}, qui répartit l'écart à une prévision de référence entre les variables. Ces valeurs sont stockées dans une table de faits de l'entrepôt. Sur l'ensemble des simulations, le vent maximal est de loin la variable la plus influente : en vent très fort, il pèse en moyenne 3~217~ha au premier jour, contre 52~ha pour la température maximale. Ces valeurs décrivent le comportement du modèle et non celui de feux observés ; elles ont le même statut expérimental que les surfaces simulées.
 
 \subsection{Intégration dans l'entrepôt par Talend}
 
@@ -398,4 +402,4 @@ L'inférence du réseau de neurones est réalisée hors ligne, une fois par dép
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}
 
-Ce chapitre a présenté l'apport propre du projet. L'Indice de Danger FireWatch combine trois sources de l'entrepôt, se calcule dans Talend et se vérifie lui-même : ses prévisions archivées montrent qu'il réduit l'erreur de 15,8~\% par rapport à la climatologie sur une année jamais vue, qu'il reste utile jusqu'à sept jours à l'avance et que ses probabilités sont fiables. Un garde-fou le surveille et ne le corrige qu'en cas de dérive avérée. Autour de lui, la collecte sur trois satellites, l'intégration de Kafka dans Talend Open Studio et le déploiement horaire sur des services gratuits assurent une alimentation continue. La simulation de propagation, héritée d'un travail antérieur, complète l'ensemble en éclairant l'étape suivante de la décision.
+Ce chapitre a présenté l'apport propre du projet. L'Indice de Danger FireWatch combine trois sources de l'entrepôt, se calcule dans Talend et se vérifie lui-même : ses prévisions de 2026, reconstituées a posteriori, réduisent l'erreur de 14,6~\% à J+1 par rapport à la climatologie et restent utiles jusqu'à sept jours à l'avance (10,3~\%), avec des probabilités proches des fréquences observées et légèrement sous-estimées. Un garde-fou le surveille et ne le corrige qu'en cas de dérive avérée. Autour de lui, la collecte sur trois satellites, l'intégration de Kafka dans Talend Open Studio et le déploiement automatique sur des services gratuits assurent une alimentation continue. La simulation de propagation, héritée d'un travail antérieur, complète l'ensemble à titre expérimental.

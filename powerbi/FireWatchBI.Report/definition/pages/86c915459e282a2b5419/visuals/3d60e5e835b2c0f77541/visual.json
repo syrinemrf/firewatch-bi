@@ -118,7 +118,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Intervalle maximal (h)'"
+                  "Value": "'Plus long écart, 7 j (h)'"
                 }
               }
             },

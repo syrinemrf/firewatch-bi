@@ -7,8 +7,8 @@ Ce document donne, pour chaque choix du projet, l'argument à avancer devant le 
 > Les plateformes existantes (EFFIS, GWIS, FIRMS) montrent des feux et des indices météo, mais aucune ne dit au décideur tunisien si l'indice affiché hier s'est révélé juste. FireWatch BI construit avec Talend un entrepôt qui réunit feux, météo et simulations, et y ajoute un indice de danger **qui se vérifie lui-même** : il annonce une probabilité de feu par zone jusqu'à 7 jours à l'avance, archive chaque prévision, la confronte à ce que les satellites ont vu, et se recalibre seulement si un biais est prouvé. Le décideur lit dans Power BI où surveiller, quand mobiliser, et quelle confiance accorder à l'indice.
 
 Trois chiffres à retenir :
-- **0,889** : AUC de l'indice sur 2026, année jamais vue à l'apprentissage.
-- **15,8 %** d'erreur en moins que la climatologie par zone et par mois (encore **10,8 %** à 7 jours).
+- **0,883** : AUC à J+1 des prévisions de 2026, reconstituées a posteriori, avec des coefficients appris sur 2024-2025.
+- **14,6 %** d'erreur en moins que la climatologie par zone et par mois à J+1 (encore **10,3 %** à 7 jours).
 - **42,8 %** des jours-zone avec feu auraient été manqués avec un seul satellite (un jour-zone = un jour compté dans une zone).
 
 ## 2. Choix méthodologiques
@@ -34,7 +34,7 @@ Trois chiffres à retenir :
 | **Power BI** à la place de Streamlit | Outil de restitution de référence en entreprise, modèle sémantique et mesures DAX, filtres croisés, publication et actualisation planifiée sans serveur à maintenir. Streamlit était un prototype : il demandait du code pour chaque interaction et un hébergement à surveiller. |
 | **Rapport Power BI généré par script** (`powerbi/_generateur/generer_pbip.py`, format PBIP) | Le rapport est du texte versionné : reproductible, comparable d'une version à l'autre, et reconstruit en une commande si le modèle change. |
 | **Apache Kafka** | Découple la collecte du chargement, conserve les messages, permet d'ajouter un consommateur (alerte) sans toucher aux jobs. Voir section 5 pour l'intégration à Talend. |
-| **GitHub Actions, planifié toutes les heures** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
+| **GitHub Actions, environ toutes les 6 h** | Gratuit pour un dépôt public, planification intégrée, secrets chiffrés, journal de chaque passage. Aucun poste ne doit rester allumé. |
 | **Docker** | Kafka en local (`deploy/docker-compose.yml`) et comme service du flux de travail ; base de test identique à la production. Même environnement partout. |
 | **Données ouvertes NASA FIRMS et Open-Meteo** | Gratuites, mondiales, mises à jour plusieurs fois par jour, documentées. VIIRS 375 m détecte des feux plus petits que MODIS 1 km. ERA5 pour le passé, ECMWF IFS pour le récent et la prévision : la meilleure prévision globale disponible gratuitement. |
 | **Six zones** | Compromis entre finesse et nombre d'observations : assez de jours avec feu par zone pour apprendre une saison propre à chacune. |
@@ -79,7 +79,7 @@ Le modèle U-Net de propagation vient d'un projet antérieur : le présenter com
 1. **Le problème.** « Tous les systèmes affichent un indice de danger. Aucun ne montre s'il avait raison. »
 2. **Notre première version nous a trompées.** « Elle avait une AUC de 0,85, cela semblait bon. Nous l'avons comparée à une référence triviale, la fréquence habituelle par zone et par mois : 0,86. Notre indice ne servait à rien de plus qu'un calendrier. » Cette honnêteté est un point fort : elle montre une démarche scientifique.
 3. **Ce que nous avons changé.** Saison propre à chaque zone, météo, feux récents vus par satellite. Trois sources déjà dans l'entrepôt. Montrer le tableau d'apport de chaque source (rapport, chapitre 4).
-4. **La preuve.** AUC 0,889 ; 15,8 % d'erreur en moins que la climatologie, intervalle de confiance qui exclut zéro ; stable sur trois années ; encore 10,8 % à 7 jours avec les prévisions météo réellement émises à l'époque.
+4. **La preuve.** À J+1, AUC 0,883 et 14,6 % d'erreur en moins que la climatologie, intervalle de confiance qui exclut zéro ; encore 10,3 % à 7 jours, avec les prévisions météo réellement émises à l'époque. Dire soi-même que ces prévisions sont reconstituées et que le direct (90 prévisions) est trop court pour conclure.
 5. **Le garde-fou.** Montrer la figure du biais : l'ancien indice dérive jusqu'à −28 points, le garde-fou le corrige 351 jours sur 351 ; le nouvel indice n'est jamais touché.
 6. **La décision.** Ouvrir Power BI, page « Prévision à sept jours », passer le seuil de 30 % à 10 % : le plan de mobilisation change sous les yeux du jury. Puis page « Fiabilité de l'indice ».
 
@@ -107,15 +107,15 @@ La moyenne du carré de l'écart entre la probabilité annoncée et ce qui s'est
 Oui. Open-Meteo conserve les prévisions ECMWF telles qu'elles ont été émises depuis mars 2024. Nous avons recalculé l'indice avec ces prévisions d'époque, jamais avec la météo observée après coup. Ces lignes sont marquées RECONSTITUEE dans la table ; les prévisions émises par la chaîne sont marquées OPERATIONNELLE.
 
 **L'indice n'utilise-t-il pas le futur ?**
-Non. Pour un jour à venir, l'activité récente est celle du dernier jour connu au moment de l'émission.
+Plus maintenant, et nous l'avons corrigé nous-mêmes. Le premier calcul triait les détections avec un type que la NASA ne publie que dans ses archives, environ cinq mois plus tard. Les 49 110 prévisions ont été recalculées avec le seul tri possible en direct : le gain à J+1 passe de 14,7 % à 14,6 %. Limite restante : à J+1, la météo du soir peut venir d'un calcul publié juste après minuit. Les coefficients sont appris sur 2024-2025 ; 2026 avait été regardée lors du choix des variables, mais ce choix refait sur 2024-2025 est le même.
 
-**Le gain de 15,8 % est-il significatif ?**
-Oui : réduction de Brier de 0,0224, intervalle à 95 % de 0,0158 à 0,0297, obtenu en rééchantillonnant des journées entières (les six zones d'un même jour ne sont pas indépendantes).
+**Le gain de 14,6 % est-il significatif ?**
+Oui : intervalle à 95 % de 9,6 % à 19,4 % à J+1, et de 5,5 % à 14,7 % à J+7, obtenu en rééchantillonnant des journées entières (les six zones d'un même jour ne sont pas indépendantes).
 
 **Pourquoi le garde-fou ne corrige-t-il qu'un paramètre ?**
 Nous avons essayé d'en corriger deux (niveau et pente) : sur un indice déjà correct, cela dégradait l'AUC de 0,84 à 0,79. Corriger le niveau seulement, et seulement si le biais est significatif, répare un indice qui dérive sans abîmer un indice juste.
 
-**Kafka est-il vraiment utile pour un passage par heure ?**
+**Kafka est-il vraiment utile pour quelques passages par jour ?**
 Pour le volume actuel, non, et nous le disons. Il apporte le découplage (ajouter une alerte sans modifier les jobs), la conservation des messages et la possibilité de passer à une collecte à chaque survol. Et si Kafka tombe, la chaîne continue en mode direct.
 
 **Comment Kafka est-il relié à Talend sans composant Kafka ?**
@@ -136,8 +136,8 @@ Du temps quasi réel. Les satellites passent quelques fois par jour et la NASA p
 **Que se passe-t-il si la NASA ne répond pas ?**
 L'appel est réessayé, un avertissement est journalisé et affiché dans le résumé du passage, les données existantes sont conservées. Le bandeau de Power BI passe à « en retard » si la dernière mise à jour est trop ancienne.
 
-**La chaîne passe-t-elle vraiment toutes les heures ?**
-Elle est planifiée toutes les heures, mais GitHub n'exécute les tâches planifiées qu'au mieux de ses ressources. Du 26 au 28 décembre 2026, l'écart réel entre deux passages a varié de 3 h 30 à 9 h. Aucune détection n'est perdue : chaque passage relit les quatorze derniers jours et rattrape ce qui manquait. La page Qualité affiche l'écart réel. Pour une fréquence garantie, il suffirait de déclencher le même flux depuis un ordonnanceur externe, sans changer la chaîne.
+**À quelle fréquence la chaîne passe-t-elle ?**
+Environ toutes les 6 h. Un passage est proposé toutes les heures, mais GitHub n'exécute les tâches planifiées qu'au mieux de ses ressources ; le tableau de bord signale un retard au-delà de 12 h. Aucune détection n'est perdue : chaque passage relit les quatorze derniers jours et rattrape ce qui manquait. La page Qualité affiche l'écart réel. Pour une fréquence garantie, il suffirait de déclencher le même flux depuis un ordonnanceur externe, sans changer la chaîne.
 
 **Quelles sont les limites ?**
 Trois années et six zones ; la cible est une détection satellitaire (feux sous nuages non vus, brûlages agricoles comptés) ; à l'intérieur d'une même zone et d'un même mois l'AUC n'est que de 0,656, donc l'essentiel du pouvoir vient du lieu et de la saison ; le modèle de propagation a été appris sur des feux américains.
@@ -149,10 +149,10 @@ Nous avons comparé les deux. À deux personnes, sans Product Owner ni Scrum Mas
 Aucune tâche planifiée ne couvre cette semaine, entre la phase 2 et la phase 3. (À compléter par ce que vous avez réellement fait cette semaine-là.)
 
 **Le simulateur est-il fiable ? D'où viennent ses formules ?**
-Il donne un ordre de grandeur, et la page le dit. Les trois relations sont publiées : la règle des 10 % du vent (Cruz et Alexander, 2019, établie sur 118 feux de forêt et de maquis), la fonction d'humidité du projet Vesta (Gould et al., 2007) et l'ellipse de la méthode canadienne (Forestry Canada, 1992). Limites à dire nous-mêmes : météo supposée constante, pas de relief, pas de végétation, pas de moyens de lutte, relations établies en Australie et en Amérique du Nord et non calées sur des feux tunisiens. Avec la météo du jour, il prend le vent maximal et l'humidité minimale : c'est donc une estimation prudente.
+Non, il n'est pas validé, et la page le dit. Comparé à 30 feux réels choisis par une règle fixée d'avance, tous par vent inférieur à 20 km/h, il a surestimé la surface 30 fois sur 30, d'un facteur médian de 52, et sa direction ne valait pas mieux que le hasard. Il ne répond donc plus sous 20 km/h ni quand la végétation est trop humide, comme le recommandent les auteurs de la formule : en saison 2026, 13 journées-zone sur 918 seulement remplissaient ces conditions. Au-dessus, il n'a été comparé à aucun feu tunisien. Les trois relations sont publiées : la règle des 10 % du vent (Cruz et Alexander, 2019, établie sur 118 feux de forêt et de maquis), la fonction d'humidité du projet Vesta (Gould et al., 2007) et l'ellipse de la méthode canadienne (Forestry Canada, 1992). Limites à dire nous-mêmes : météo supposée constante, pas de relief, pas de végétation, pas de moyens de lutte, relations établies en Australie et en Amérique du Nord et non calées sur des feux tunisiens. Avec la météo du jour, il prend le vent maximal et l'humidité minimale : c'est donc une estimation prudente.
 
-**Quelle différence entre le simulateur et la page des scénarios ?**
-Les scénarios viennent du modèle d'apprentissage profond, calculé hors ligne sur des départs de feu réels et stocké dans l'entrepôt. Le simulateur est calculé dans Power BI au moment où le décideur pose sa question, pour n'importe quel lieu. Il ne remplace pas le modèle : il répond tout de suite, avec moins de finesse.
+**Pourquoi la page des scénarios est-elle masquée ?**
+Les poids du modèle n'étaient pas disponibles pour recalculer et vérifier ses résultats. Les scénarios viennent du modèle d'apprentissage profond, calculé hors ligne sur des départs de feu réels et stocké dans l'entrepôt. Le simulateur est calculé dans Power BI au moment où le décideur pose sa question, pour n'importe quel lieu. Il ne remplace pas le modèle : il répond tout de suite, avec moins de finesse.
 
 **Pourquoi la carte n'est-elle pas une carte Power BI classique ?**
 Pour qu'elle s'affiche partout, y compris dans un rapport publié sur le web, et pour avoir une vraie image satellite comme sur le site FIRMS de la NASA. En contrepartie, on ne peut pas zoomer dans l'image.

@@ -13,7 +13,7 @@ queryGroup Parametres
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["Serveur", "Base", "Dates", "Zones", "Detections", "Heures", "JourZone", "FiabiliteEcheance", "FiabiliteClasse", "GardeFou", "Satellites", "Continuite", "Seuil", "Reference", "Localites", "Departs", "Front", "SourceMeteo", "Vent", "DirectionVent", "Humidite", "Temperature", "Simulations", "SimulationPas", "SimulationShap", "Fraicheur", "Lots", "Rejets", "Controles", "QualiteDetections", "Mesures"]
+annotation PBI_QueryOrder = ["Serveur", "Base", "Dates", "Zones", "Detections", "Heures", "JourZone", "FiabiliteEcheance", "FiabiliteDirect", "FiabiliteClasse", "GardeFou", "Satellites", "Continuite", "Seuil", "Reference", "Localites", "Departs", "Front", "SourceMeteo", "Vent", "DirectionVent", "Humidite", "Temperature", "Simulations", "SimulationPas", "SimulationShap", "Fraicheur", "Lots", "Rejets", "Controles", "QualiteDetections", "Mesures"]
 
 ref table Dates
 ref table Zones
@@ -21,6 +21,7 @@ ref table Detections
 ref table Heures
 ref table JourZone
 ref table FiabiliteEcheance
+ref table FiabiliteDirect
 ref table FiabiliteClasse
 ref table GardeFou
 ref table Satellites

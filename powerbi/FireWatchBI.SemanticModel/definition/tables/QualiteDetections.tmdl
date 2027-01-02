@@ -43,6 +43,22 @@ table QualiteDetections
 
 		annotation SummarizationSetBy = Automatic
 
+	column en_tunisie
+		dataType: string
+		lineageTag: 0002d170-1682-58ba-b964-8b868e6f0dae
+		summarizeBy: none
+		sourceColumn: en_tunisie
+
+		annotation SummarizationSetBy = Automatic
+
+	column motif
+		dataType: string
+		lineageTag: 844d5ab0-f9d5-58c8-b561-91fd58d8400b
+		summarizeBy: none
+		sourceColumn: motif
+
+		annotation SummarizationSetBy = Automatic
+
 	partition QualiteDetections = m
 		mode: import
 		source =
@@ -50,8 +66,10 @@ table QualiteDetections
 				    Source = PostgreSQL.Database(Serveur, Base),
 				    Vue = Source{[Schema="dwh", Item="v_qualite_detection"]}[Data],
 				    Colonnes = Table.SelectColumns(Vue, {"type_libelle", "confiance_niveau", "est_dans_pays", "nb_detections", "nb_retenues"}),
-				    Types = Table.TransformColumnTypes(Colonnes, {{"type_libelle", type text}, {"confiance_niveau", type text}, {"est_dans_pays", type logical}, {"nb_detections", Int64.Type}, {"nb_retenues", Int64.Type}})
+				    Types = Table.TransformColumnTypes(Colonnes, {{"type_libelle", type text}, {"confiance_niveau", type text}, {"est_dans_pays", type logical}, {"nb_detections", Int64.Type}, {"nb_retenues", Int64.Type}}),
+				    Ajout0 = Table.AddColumn(Types, "en_tunisie", each if [est_dans_pays] then "Oui" else "Non", type text),
+				    Ajout1 = Table.AddColumn(Ajout0, "motif", each if not [est_dans_pays] then "Exclue : hors de Tunisie" else if Text.StartsWith([type_libelle], "autre source") then "Exclue : source fixe (industrie)" else if Text.StartsWith([type_libelle], "en mer") then "Exclue : en mer" else "Retenue", type text)
 				in
-				    Types
+				    Ajout1
 
 	annotation PBI_ResultType = Table

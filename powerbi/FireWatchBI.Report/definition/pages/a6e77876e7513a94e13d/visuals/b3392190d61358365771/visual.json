@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Surface brûlée simulée selon cinq scénarios météo · départs de feu réels",
+                    "value": "Expérimental : sorties d'un modèle U-Net dont la réaction à la météo n'est pas validée",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#FFFFFFCC"

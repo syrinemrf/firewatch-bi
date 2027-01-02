@@ -43,11 +43,12 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Surface simulée (ha)"
+                  "Property": "Surface cumulée (ha)"
                 }
               },
-              "queryRef": "Mesures.Surface simulée (ha)",
-              "nativeQueryRef": "Surface simulée (ha)"
+              "queryRef": "Mesures.Surface cumulée (ha)",
+              "nativeQueryRef": "Surface cumulée (ha)",
+              "displayName": "Surface cumulée (ha)"
             }
           ]
         },
@@ -149,7 +150,32 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Jour de simulation'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
+                    }
+                  }
                 }
               }
             }
@@ -194,7 +220,7 @@
             "showAxisTitle": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -218,6 +244,31 @@
                   "expr": {
                     "Literal": {
                       "Value": "'#E8E4DF'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Hectares'"
+                }
+              }
+            },
+            "titleFontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6B6B6B'"
                     }
                   }
                 }
@@ -268,7 +319,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Surface brûlée simulée jour après jour'"
+                  "Value": "'Surface brûlée cumulée depuis le départ du feu'"
                 }
               }
             },

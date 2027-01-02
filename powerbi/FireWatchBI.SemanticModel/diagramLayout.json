@@ -133,7 +133,7 @@
             "x": 280,
             "y": 720
           },
-          "nodeIndex": "FiabiliteClasse",
+          "nodeIndex": "FiabiliteDirect",
           "size": {
             "height": 210,
             "width": 250
@@ -143,6 +143,18 @@
         {
           "location": {
             "x": 560,
+            "y": 720
+          },
+          "nodeIndex": "FiabiliteClasse",
+          "size": {
+            "height": 210,
+            "width": 250
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 840,
             "y": 720
           },
           "nodeIndex": "GardeFou",
@@ -154,7 +166,7 @@
         },
         {
           "location": {
-            "x": 840,
+            "x": 1120,
             "y": 720
           },
           "nodeIndex": "Continuite",
@@ -166,7 +178,7 @@
         },
         {
           "location": {
-            "x": 1120,
+            "x": 1400,
             "y": 720
           },
           "nodeIndex": "Seuil",
@@ -178,8 +190,8 @@
         },
         {
           "location": {
-            "x": 1400,
-            "y": 720
+            "x": 0,
+            "y": 960
           },
           "nodeIndex": "Reference",
           "size": {
@@ -190,7 +202,7 @@
         },
         {
           "location": {
-            "x": 0,
+            "x": 280,
             "y": 960
           },
           "nodeIndex": "Localites",
@@ -202,7 +214,7 @@
         },
         {
           "location": {
-            "x": 280,
+            "x": 560,
             "y": 960
           },
           "nodeIndex": "Departs",
@@ -214,7 +226,7 @@
         },
         {
           "location": {
-            "x": 560,
+            "x": 840,
             "y": 960
           },
           "nodeIndex": "Front",
@@ -226,7 +238,7 @@
         },
         {
           "location": {
-            "x": 840,
+            "x": 1120,
             "y": 960
           },
           "nodeIndex": "SourceMeteo",
@@ -238,7 +250,7 @@
         },
         {
           "location": {
-            "x": 1120,
+            "x": 1400,
             "y": 960
           },
           "nodeIndex": "Vent",
@@ -250,8 +262,8 @@
         },
         {
           "location": {
-            "x": 1400,
-            "y": 960
+            "x": 0,
+            "y": 1200
           },
           "nodeIndex": "DirectionVent",
           "size": {
@@ -262,7 +274,7 @@
         },
         {
           "location": {
-            "x": 0,
+            "x": 280,
             "y": 1200
           },
           "nodeIndex": "Humidite",
@@ -274,7 +286,7 @@
         },
         {
           "location": {
-            "x": 280,
+            "x": 560,
             "y": 1200
           },
           "nodeIndex": "Temperature",
@@ -286,7 +298,7 @@
         },
         {
           "location": {
-            "x": 560,
+            "x": 840,
             "y": 1200
           },
           "nodeIndex": "Fraicheur",
@@ -298,7 +310,7 @@
         },
         {
           "location": {
-            "x": 840,
+            "x": 1120,
             "y": 1200
           },
           "nodeIndex": "Lots",
@@ -310,7 +322,7 @@
         },
         {
           "location": {
-            "x": 1120,
+            "x": 1400,
             "y": 1200
           },
           "nodeIndex": "Rejets",
@@ -322,8 +334,8 @@
         },
         {
           "location": {
-            "x": 1400,
-            "y": 1200
+            "x": 0,
+            "y": 1440
           },
           "nodeIndex": "Controles",
           "size": {
@@ -334,7 +346,7 @@
         },
         {
           "location": {
-            "x": 0,
+            "x": 280,
             "y": 1440
           },
           "nodeIndex": "QualiteDetections",
@@ -346,7 +358,7 @@
         },
         {
           "location": {
-            "x": 280,
+            "x": 560,
             "y": 1440
           },
           "nodeIndex": "Mesures",

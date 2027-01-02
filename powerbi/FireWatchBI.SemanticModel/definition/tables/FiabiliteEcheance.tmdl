@@ -1,6 +1,14 @@
 table FiabiliteEcheance
 	lineageTag: fff0828b-b153-5edd-bfab-ac407fe997ee
 
+	column origine
+		dataType: string
+		lineageTag: c7f3c274-6771-5792-abe2-f0524f199089
+		summarizeBy: none
+		sourceColumn: origine
+
+		annotation SummarizationSetBy = Automatic
+
 	column annee
 		dataType: int64
 		formatString: 0
@@ -82,15 +90,6 @@ table FiabiliteEcheance
 
 		annotation SummarizationSetBy = Automatic
 
-	column gain_brier
-		dataType: double
-		formatString: 0.0%
-		lineageTag: 8edf1285-85d8-5820-aba4-6c0ecdd6e469
-		summarizeBy: none
-		sourceColumn: gain_brier
-
-		annotation SummarizationSetBy = Automatic
-
 	column auc
 		dataType: double
 		formatString: 0.000
@@ -114,10 +113,10 @@ table FiabiliteEcheance
 		source =
 				let
 				    Source = PostgreSQL.Database(Serveur, Base),
-				    Vue = Source{[Schema="dwh", Item="v_fiabilite_echeance"]}[Data],
-				    Colonnes = Table.SelectColumns(Vue, {"annee", "echeance_j", "nb_previsions", "nb_jours_feu", "probabilite_annoncee", "frequence_observee", "biais", "brier", "brier_climatologie", "gain_brier", "auc"}),
-				    Types = Table.TransformColumnTypes(Colonnes, {{"annee", Int64.Type}, {"echeance_j", Int64.Type}, {"nb_previsions", Int64.Type}, {"nb_jours_feu", Int64.Type}, {"probabilite_annoncee", type number}, {"frequence_observee", type number}, {"biais", type number}, {"brier", type number}, {"brier_climatologie", type number}, {"gain_brier", type number}, {"auc", type number}}),
-				    Filtre = Table.SelectRows(Types, each [annee] >= 2026),
+				    Vue = Source{[Schema="dwh", Item="v_fiabilite_origine"]}[Data],
+				    Colonnes = Table.SelectColumns(Vue, {"origine", "annee", "echeance_j", "nb_previsions", "nb_jours_feu", "probabilite_annoncee", "frequence_observee", "biais", "brier", "brier_climatologie", "auc"}),
+				    Types = Table.TransformColumnTypes(Colonnes, {{"origine", type text}, {"annee", Int64.Type}, {"echeance_j", Int64.Type}, {"nb_previsions", Int64.Type}, {"nb_jours_feu", Int64.Type}, {"probabilite_annoncee", type number}, {"frequence_observee", type number}, {"biais", type number}, {"brier", type number}, {"brier_climatologie", type number}, {"auc", type number}}),
+				    Filtre = Table.SelectRows(Types, each [origine] = "RECONSTITUEE" and [annee] = 2026),
 				    Ajout0 = Table.AddColumn(Filtre, "echeance", each "J+" & Text.From([echeance_j]), type text)
 				in
 				    Ajout0

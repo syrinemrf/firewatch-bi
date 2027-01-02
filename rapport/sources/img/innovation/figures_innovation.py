@@ -13,6 +13,7 @@ from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.abspath(os.path.join(ICI, "..", "..", "..", ".."))
 R = json.load(open(os.path.join(RACINE, "recherche", "resultats_etude.json"), encoding="utf-8"))
+P = json.load(open(os.path.join(RACINE, "recherche", "resultats_previsions.json"), encoding="utf-8"))  # J+1 à J+7, prévisions recalculées
 M = json.load(open(os.path.join(RACINE, "recherche", "idf_modele.json"), encoding="utf-8"))
 V = os.path.join(RACINE, "data", "verification")
 
@@ -84,7 +85,7 @@ ax.set_title("Erreur des probabilités annoncées", loc="left")
 sauver(fig, "brier_indicateurs.png")
 
 # 3. fiabilité par classe de danger
-fc = R["test_2026"]["fiabilite_par_classe"]
+fc = P["fiabilite_par_classe_j1"]
 fig, ax = plt.subplots(figsize=(10, 5))
 x = np.arange(len(fc)); w = 0.38
 ax.bar(x - w / 2, [c["annonce"] for c in fc], w, color=BRIQUE, label="Probabilité annoncée par l'indice")
@@ -95,11 +96,11 @@ for k, c in enumerate(fc):
 ax.set_xticks(x); ax.set_xticklabels([f"{c['classe']}\n({c['n']} jours-zone)" for c in fc])
 ax.set_ylim(0, 0.9); ax.set_yticks([0, .2, .4, .6, .8]); ax.set_yticklabels(["0 %", "20 %", "40 %", "60 %", "80 %"])
 ax.yaxis.grid(True, color=GRILLE); ax.set_axisbelow(True); ax.legend(frameon=False, loc="upper left")
-ax.set_title("Fiabilité par classe de danger en 2026", loc="left")
+ax.set_title("Fiabilité par classe de danger, prévisions à J+1 de 2026", loc="left")
 sauver(fig, "fiabilite_classes.png")
 
 # 4. gain selon l'échéance
-pe = R["par_echeance_2026"]
+pe = P["par_echeance_2026"]
 fig, ax = plt.subplots(figsize=(10, 4.8))
 x = [p["echeance_j"] for p in pe]
 g = [p["gain_brier_vs_climatologie"] for p in pe]
@@ -149,10 +150,12 @@ sauver(fig, "garde_fou_biais.png")
 
 # 7. garde-fou : effet sur l'erreur
 gf = {(g["indice"][:6], g["echeance_j"]): g for g in R["garde_fou"]["resultats_2026"]}
-anc, idf = gf[("ancien", 1)], gf[("IDF Fi", 1)]
+anc = gf[("ancien", 1)]
 fig, ax = plt.subplots(figsize=(10, 4.4))
 noms = ["Ancien indice\nsans garde-fou", "Ancien indice\navec garde-fou", "IDF FireWatch\nsans garde-fou", "IDF FireWatch\navec garde-fou"]
-vals = [anc["brier_sans_garde_fou"], anc["brier_avec_garde_fou"], idf["brier_sans_garde_fou"], idf["brier_avec_garde_fou"]]
+b1 = P["par_echeance_2026"][0]["brier"]
+assert P["garde_fou_idf_j1"]["jours_corriges"] == 0        # jamais déclenché : même erreur avec et sans
+vals = [anc["brier_sans_garde_fou"], anc["brier_avec_garde_fou"], b1, b1]
 ax.bar(range(4), vals, color=[SARCELLE, SARCELLE, BRIQUE, BRIQUE], width=0.6)
 ax.axhline(anc["brier_climatologie"], color=MARINE, lw=1.6, ls="--")
 ax.text(3.42, anc["brier_climatologie"] + 0.003, "climatologie", color=MARINE, ha="right", fontsize=11)

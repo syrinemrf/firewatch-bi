@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Sim distance en 6 h (km)"
+                  "Property": "Sim distance en 6 h (texte)"
                 }
               },
-              "queryRef": "Mesures.Sim distance en 6 h (km)",
-              "nativeQueryRef": "Sim distance en 6 h (km)"
+              "queryRef": "Mesures.Sim distance en 6 h (texte)",
+              "nativeQueryRef": "Sim distance en 6 h (texte)"
             }
           ]
         }

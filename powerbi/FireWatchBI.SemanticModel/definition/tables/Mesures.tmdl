@@ -22,19 +22,21 @@ table Mesures
 		displayFolder: 0. Repères
 		lineageTag: b4e00990-4162-5988-8f79-7680052d788b
 
-	/// Aujourd'hui (ou le dernier jour disponible), sauf si un jour passé est choisi dans le sélecteur « Jour de référence ».
-	measure 'Date de référence' = ```
-			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
-			VAR choisi = MAX(Reference[date_ref])
-			RETURN IF(ISBLANK(choisi), courant, MIN(choisi, courant))
-			```
+	/// Jour de la dernière actualisation du rapport (heure de Tunis).
+	measure 'Jour courant' = CALCULATE(MAX(Reference[date_ref]), REMOVEFILTERS(Reference))
+		formatString: dd/mm/yyyy
+		displayFolder: 0. Repères
+		lineageTag: ae0fbc4f-c3a7-569f-aa81-7b3631b06199
+
+	/// Jour du danger affiché : celui de la dernière actualisation, sauf si un jour passé est choisi dans le sélecteur « Jour de référence ».
+	measure 'Date de référence' = COALESCE(MAX(Reference[date_ref]), [Jour courant])
 		formatString: dd/mm/yyyy
 		displayFolder: 0. Repères
 		lineageTag: c60da151-0c6a-5b64-a3d0-84010fdbfbdb
 
 	/// Avertissement affiché quand un jour passé est rejoué.
 	measure 'Jour rejoué' = ```
-			VAR courant = MIN([Aujourd'hui (Tunis)], [Dernière date disponible])
+			VAR courant = [Jour courant]
 			VAR d = [Date de référence]
 			RETURN IF(d < courant, "Jour rejoué : " & FORMAT(d, "dd/mm/yyyy") & ". Les valeurs sont celles enregistrées dans l'entrepôt pour chaque jour, et non la prévision émise ce jour-là.")
 			```
@@ -199,7 +201,7 @@ table Mesures
 	/// Maintenant, ou la fin du jour de référence quand un jour passé est rejoué.
 	measure 'Instant de référence' = ```
 			VAR d = [Date de référence]
-			RETURN IF(d < [Aujourd'hui (Tunis)], d + 1, [Maintenant (Tunis)])
+			RETURN IF(d < [Jour courant], d + 1, [Maintenant (Tunis)])
 			```
 		formatString: dd/mm/yyyy hh:nn
 		displayFolder: 0. Repères
@@ -272,11 +274,11 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 6d1a4b84-06dd-5bfa-841d-51e631ddbace
 
-	/// À jour (≤ 6 h et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées.
+	/// À jour (≤ 12 h, soit deux passages attendus, et prévision couvrant aujourd'hui), En retard (≤ 48 h), Périmées.
 	measure 'État des données' = ```
 			VAR h = [Heures depuis la mise à jour]
 			VAR couvre = [Dernière date disponible] >= [Aujourd'hui (Tunis)]
-			RETURN SWITCH(TRUE(), ISBLANK(h), "Inconnu", h <= 6 && couvre, "À jour", h <= 48, "En retard", "Périmées")
+			RETURN SWITCH(TRUE(), ISBLANK(h), "Inconnu", h <= 12 && couvre, "À jour", h <= 48, "En retard", "Périmées")
 			```
 		displayFolder: 3. Décision
 		lineageTag: 5fb925c9-4cfc-5ce9-9fc4-49f1ff41e3b6
@@ -382,16 +384,32 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: fd9f6e9f-0038-5ae6-aa9f-7b49eab9f248
 
+	/// Vrai si au moins une zone atteint le seuil entre le jour de référence et J+7.
+	measure 'Alerte sur la période' = CALCULATE([Jours-zone à mobiliser (7 j)], REMOVEFILTERS(Zones), REMOVEFILTERS(Dates)) > 0
+		displayFolder: 3. Décision
+		lineageTag: ff579492-32cf-5bd9-aaec-254986173f96
+
+	/// Phrase unique affichée à la place du plan quand aucune zone n'est en alerte.
+	measure 'Plan sans alerte (texte)' = ```
+			VAR d = [Date de référence]
+			VAR t = CALCULATETABLE(JourZone, REMOVEFILTERS(Dates), JourZone[date_jour] >= d, JourZone[date_jour] <= d + 7)
+			VAR m = TOPN(1, t, JourZone[probabilite_decision], DESC)
+			RETURN IF([Alerte sur la période], "", "Aucune mobilisation : aucune zone n'atteint le seuil de " & FORMAT([Seuil d'alerte], "0%") & " du " & FORMAT(d, "dd/mm") & " au " & FORMAT(d + 7, "dd/mm")
+			    & ". Probabilité la plus forte : " & FORMAT(MAXX(m, JourZone[probabilite_decision]), "0%") & " (" & MAXX(m, JourZone[zone_code]) & ", le " & FORMAT(MAXX(m, JourZone[date_jour]), "dd/mm") & ").")
+			```
+		displayFolder: 3. Décision
+		lineageTag: c1b16399-70ad-538b-a43e-b49e16ca387e
+
 	/// Action recommandée pour la zone et le jour, selon le seuil d'alerte.
 	measure 'Action (prévision)' = ```
 			VAR p = [Probabilité (prévision)]
-			RETURN IF(ISBLANK(p), BLANK(), IF(p >= [Seuil d'alerte], "Mobiliser", "Pas d'alerte"))
+			RETURN IF(ISBLANK(p), BLANK(), IF([Alerte sur la période], IF(p >= [Seuil d'alerte], "Mobiliser", "–")))
 			```
 		displayFolder: 3. Décision
 		lineageTag: d7d97709-f277-5147-953b-125875d0d7eb
 
 	/// Fond de la cellule du plan.
-	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#EEF3EE")
+	measure 'Couleur action' = IF([Action (prévision)] = "Mobiliser", "#A62B1F", "#FFFFFF")
 		displayFolder: 3. Décision
 		lineageTag: 5b5d729a-ced4-5399-a717-e005ca5ad6b9
 
@@ -410,7 +428,7 @@ table Mesures
 		displayFolder: 3. Décision
 		lineageTag: 2eaa7746-464d-5ec7-bed1-4a1007c4bea4
 
-	/// Prévisions arrivées à échéance et confrontées aux observations (année de test).
+	/// Prévisions de 2026 reconstituées a posteriori, de J+1 à J+7, confrontées aux observations.
 	measure 'Prévisions vérifiées' = SUM(FiabiliteEcheance[nb_previsions])
 		formatString: #,0
 		displayFolder: 6. Fiabilité
@@ -454,13 +472,13 @@ table Mesures
 
 	/// Gain sur la climatologie des prévisions faites un jour à l'avance.
 	measure 'Gain à J+1' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 1)
-		formatString: 0%
+		formatString: 0.0%
 		displayFolder: 6. Fiabilité
 		lineageTag: 2ac889b1-9428-55fb-9ffc-877fdcb0b6a5
 
 	/// Gain sur la climatologie des prévisions émises sept jours avant.
 	measure 'Gain à J+7' = CALCULATE([Gain sur la climatologie], FiabiliteEcheance[echeance_j] = 7)
-		formatString: 0%
+		formatString: 0.0%
 		displayFolder: 6. Fiabilité
 		lineageTag: 4f7a9ba4-5c9a-50f8-b4e2-30d5db406e1d
 
@@ -485,20 +503,33 @@ table Mesures
 	measure 'État du garde-fou' = ```
 			VAR t = TOPN(1, GardeFou, GardeFou[date_calcul], DESC)
 			RETURN IF(COUNTROWS(GardeFou) = 0, "Garde-fou non encore calculé",
-			    MAXX(t, GardeFou[etat]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
+			    MAXX(t, GardeFou[decision]) & " : biais de " & FORMAT(MAXX(t, GardeFou[biais]), "+0.0%;-0.0%;0.0%") & " sur " & FORMAT(MAXX(t, GardeFou[nb_previsions]), "#,0") & " prévisions (" & FORMAT(MAXX(t, GardeFou[date_calcul]), "dd/mm/yyyy") & ")")
 			```
 		displayFolder: 6. Fiabilité
 		lineageTag: f1773c82-17d5-5079-8fae-431f5918f824
 
 	/// Dernier verdict du garde-fou de recalibrage.
-	measure 'Garde-fou (verdict)' = IF(COUNTROWS(GardeFou) = 0, "non encore calculé", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[etat]))
+	measure 'Garde-fou (verdict)' = IF(COUNTROWS(GardeFou) = 0, "non encore calculé", MAXX(TOPN(1, GardeFou, GardeFou[date_calcul], DESC), GardeFou[decision]))
 		displayFolder: 6. Fiabilité
 		lineageTag: e49d6160-91aa-5b9f-b124-a72bc7f02a2a
 
 	/// Phrase de synthèse sur la fiabilité de l'indice.
-	measure 'Fiabilité (texte)' = "Indice vérifié sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions de 2026, année jamais vue à l'apprentissage : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0%") & " à J+7)."
+	measure 'Fiabilité (texte)' = "Vérifié sur " & FORMAT([Prévisions vérifiées], "#,0") & " prévisions de 2026 reconstituées a posteriori : AUC de " & FORMAT([AUC à J+1], "0.00") & " à J+1, erreur réduite de " & FORMAT([Gain à J+1], "0.0%") & " face à la climatologie (" & FORMAT([Gain à J+7], "0.0%") & " à J+7). Le jour même (J+0) n'est pas évalué."
 		displayFolder: 6. Fiabilité
 		lineageTag: 94153801-0071-5457-b816-263f36c1c2c7
+
+	/// Prévisions réellement émises par la chaîne, séparées des prévisions reconstituées.
+	measure 'Résultats en direct (texte)' = ```
+			VAR n = SUM(FiabiliteDirect[nb_previsions])
+			VAR f = SUM(FiabiliteDirect[nb_jours_feu])
+			VAR jours = DATEDIFF(MIN(FiabiliteDirect[premier_jour]), MAX(FiabiliteDirect[dernier_jour]), DAY) + 1
+			VAR g = 1 - DIVIDE(SUMX(FiabiliteDirect, FiabiliteDirect[brier] * FiabiliteDirect[nb_previsions]), SUMX(FiabiliteDirect, FiabiliteDirect[brier_climatologie] * FiabiliteDirect[nb_previsions]))
+			RETURN IF(ISBLANK(n), "En direct : aucune prévision arrivée à échéance.",
+			    "En direct (J+1 à J+7), compté à part : " & FORMAT(n, "#,0") & " prévisions émises avant le jour prévu, sur " & jours & " jours, dont " & f & " avec feu. Gain de " & FORMAT(g, "0.0%") & " sur la climatologie"
+			    & IF(jours < 90 || f < 100, " : trop peu de cas pour conclure.", "."))
+			```
+		displayFolder: 6. Fiabilité
+		lineageTag: bac2636a-dcf3-5ec2-8038-b21c2a4ee350
 
 	/// Satellites ayant publié une détection sur la zone dans les 21 derniers jours.
 	measure 'Satellites actifs' = CALCULATE(COUNTROWS(Satellites), Satellites[etat] = "actif") + 0
@@ -528,6 +559,12 @@ table Mesures
 		formatString: #,0
 		displayFolder: 7. Collecte
 		lineageTag: 02e1efce-952e-5cc6-ae57-d522ff0d1d53
+
+	/// Détections retenues jusqu'au 02/11/2026, même période que les jours-zone comparés.
+	measure 'Détections (satellite)' = CALCULATE(COUNTROWS(Detections), REMOVEFILTERS(Dates), Dates[date_jour] <= DATE(2026, 11, 2))
+		formatString: #,0
+		displayFolder: 7. Collecte
+		lineageTag: 3446c430-262c-56f5-97f4-3807a3ea3b86
 
 	/// Part des jours-zone avec feu que ce satellite seul aurait vus.
 	measure 'Part des jours-zone vus' = DIVIDE([Jours-zone avec feu (satellite)], CALCULATE([Jours-zone avec feu (satellite)], REMOVEFILTERS(Satellites), REMOVEFILTERS(Detections[satellite])))
@@ -589,11 +626,11 @@ table Mesures
 		displayFolder: 7. Collecte
 		lineageTag: 49417c98-8ede-5b5b-a0f1-24ed7acb93ec
 
-	/// Surface brûlée simulée à chaque pas (moyenne si plusieurs départs).
-	measure 'Surface simulée (ha)' = AVERAGE(SimulationPas[surface_simulee_ha])
+	/// Surface brûlée depuis le départ du feu : elle ne peut pas diminuer. Le dernier jour est la surface finale du tableau.
+	measure 'Surface cumulée (ha)' = AVERAGE(SimulationPas[surface_depuis_depart_ha])
 		formatString: #,0
 		displayFolder: 4. Scénarios
-		lineageTag: 183941fc-5369-5458-a214-4ed90960762a
+		lineageTag: 833fec3f-46ae-5ca8-98c7-e98e05bfcc05
 
 	/// Surface en fin de simulation.
 	measure 'Surface finale (ha)' = AVERAGE(Simulations[surface_finale_ha])
@@ -709,6 +746,15 @@ table Mesures
 		formatString: #,0
 		displayFolder: 2. Feux
 		lineageTag: f5bf188b-754d-5fe9-a4d4-8af5163ac83c
+
+	/// Mois ayant le plus de détections, année par année, calculé sur les données affichées (années d'au moins 100 détections).
+	measure 'Mois les plus touchés (texte)' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE(Detections, Dates[annee]), "@m",
+			    MAXX(TOPN(1, ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(Dates, Dates[mois], Dates[nom_mois])), "@n", [Détections de feu]), [@n], DESC), Dates[nom_mois]))
+			RETURN "Saison de juin à octobre · mois le plus touché : " & CONCATENATEX(FILTER(t, CALCULATE(COUNTROWS(Detections)) >= 100), [@m] & " en " & Dates[annee], ", ", Dates[annee], ASC)
+			```
+		displayFolder: 2. Feux
+		lineageTag: 11499c55-bb6a-5ef3-8168-3475ffc9f1b9
 
 	/// Puissance radiative médiane par détection.
 	measure 'FRP médiane (MW)' = MEDIAN(Detections[frp_mw])
@@ -827,15 +873,92 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: 55681d0f-5b31-5e13-99fc-481e4c9adae0
 
-	/// Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité.
+	/// Vitesse d'avancée de la tête du feu : 10 % du vent à 10 m (Cruz et Alexander, 2019), freinée par l'humidité. Vide hors du domaine de validité.
 	measure 'Sim vitesse du front (km/h)' = ```
 			VAR u = [Sim vent (km/h)]
 			VAR f = [Sim frein de l'humidité]
-			RETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f), 0.1 * u * f)
+			RETURN IF(NOT ISBLANK(u) && NOT ISBLANK(f) && NOT [Sim hors domaine], 0.1 * u * f)
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
 		lineageTag: c185be83-7c99-5a20-a116-c2d16e42fd89
+
+	/// Vrai si le combustible fin atteint 7,5 % d'eau ou si le vent est sous 20 km/h : les auteurs de la règle des 10 % y annoncent une surestimation.
+	measure 'Sim hors domaine' = ```
+			VAR m = [Sim humidité du combustible (%)]
+			RETURN NOT ISBLANK(m) && (m >= 7.5 || [Sim vent (km/h)] < 20)
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: ae140e84-4de7-5b1b-a4f3-8325d657be5c
+
+	/// Vrai si les réglages manuels sont utilisés.
+	measure 'Sim mode manuel' = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
+		displayFolder: 8. Simulateur
+		lineageTag: 65159f72-3f31-54e0-9891-e48994f246dc
+
+	/// Titre du réglage du vent.
+	measure 'Sim titre vent' = IF([Sim mode manuel], "Vent (km/h)", "Vent inutilisé")
+		displayFolder: 8. Simulateur
+		lineageTag: bb64baed-5c6e-5b42-8b6c-b8b9f91a1d76
+
+	/// Titre du réglage de la direction.
+	measure 'Sim titre direction' = IF([Sim mode manuel], "Vent venant du", "Direction inutilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: 8dfc2c69-a8af-5dfb-bed0-af1b8e5ddef7
+
+	/// Titre du réglage de l'humidité.
+	measure 'Sim titre humidité' = IF([Sim mode manuel], "Humidité (%)", "Hum. inutilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: da673a83-f7b1-5ab3-b8e0-181df094cf92
+
+	/// Titre du réglage de la température.
+	measure 'Sim titre température' = IF([Sim mode manuel], "Température (°C)", "Temp. inutilisée")
+		displayFolder: 8. Simulateur
+		lineageTag: 97f47ed6-f4d6-5d3e-9459-1d9cc77c114b
+
+	/// Titre du choix du jour.
+	measure 'Sim titre jour' = IF([Sim mode manuel], "Jour inutilisé", "Jour de référence")
+		displayFolder: 8. Simulateur
+		lineageTag: 2954d1de-f9f5-55cc-9f24-306a6c9d7ca7
+
+	/// Fond des réglages manuels : gris quand ils ne servent pas.
+	measure 'Sim fond réglages' = IF([Sim mode manuel], "#FFFFFF", "#DDD8D1")
+		displayFolder: 8. Simulateur
+		lineageTag: 444006de-e000-5786-9968-82a1d3b9b288
+
+	/// Couleur du titre des réglages manuels.
+	measure 'Sim texte réglages' = IF([Sim mode manuel], "#2B2B2B", "#5A5A5A")
+		displayFolder: 8. Simulateur
+		lineageTag: 41cffdd2-79d1-549f-90f7-7252c265dec7
+
+	/// Fond du choix du jour : gris en réglage manuel.
+	measure 'Sim fond jour' = IF([Sim mode manuel], "#DDD8D1", "#FFFFFF")
+		displayFolder: 8. Simulateur
+		lineageTag: a0f4c776-e371-5aa8-aed5-e278c6ea73b1
+
+	/// Vitesse affichée, tiret si aucun calcul valable.
+	measure 'Sim vitesse (texte)' = ```
+			VAR v = [Sim vitesse du front (km/h)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: 650fb67d-6892-50d3-953d-247d98244d37
+
+	/// Distance affichée, tiret si aucun calcul valable.
+	measure 'Sim distance en 6 h (texte)' = ```
+			VAR v = [Sim distance en 6 h (km)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "0.0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: bf416d88-5933-5e3a-9c6c-c707093556f5
+
+	/// Surface affichée, tiret si aucun calcul valable.
+	measure 'Sim surface en 6 h (texte)' = ```
+			VAR v = [Sim surface en 6 h (ha)]
+			RETURN IF(ISBLANK(v), "–", FORMAT(v, "#,0"))
+			```
+		displayFolder: 8. Simulateur
+		lineageTag: 7f926e5b-35dd-58a2-9bb2-38aa468f6724
 
 	/// Rapport longueur / largeur de l'ellipse de feu selon le vent (méthode canadienne FBP).
 	measure 'Sim allongement' = ```
@@ -870,7 +993,7 @@ table Mesures
 			VAR az = RADIANS([Sim cap (°)])
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
-			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * SIN(az) + yp * COS(az)))
+			RETURN SWITCH(ty, "depart", 0, "contour", IF(NOT ISBLANK(h), xp * SIN(az) + yp * COS(az)))
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
@@ -890,7 +1013,7 @@ table Mesures
 			VAR az = RADIANS([Sim cap (°)])
 			VAR xp = t * (c1 + a1 * COS(th))
 			VAR yp = t * b1 * SIN(th)
-			RETURN IF(NOT ISBLANK(h), SWITCH(ty, "depart", 0, "contour", xp * COS(az) - yp * SIN(az)))
+			RETURN SWITCH(ty, "depart", 0, "contour", IF(NOT ISBLANK(h), xp * COS(az) - yp * SIN(az)))
 			```
 		formatString: 0.0
 		displayFolder: 8. Simulateur
@@ -1115,14 +1238,18 @@ table Mesures
 		displayFolder: 8. Simulateur
 		lineageTag: e87928f5-f855-5926-8bfd-de97aba2ba3a
 
-	/// Phrase de lecture du simulateur.
+	/// Phrase de lecture du simulateur, ou message quand la formule n'est pas valable.
 	measure 'Sim lecture' = ```
 			VAR u = [Sim vent (km/h)]
 			VAR v = [Sim vitesse du front (km/h)]
 			VAR manuel = SELECTEDVALUE(SourceMeteo[mode], "Météo du jour") = "Réglage manuel"
 			VAR source = IF(manuel, "réglage manuel", "météo du " & FORMAT([Date de référence], "dd/mm/yyyy") & ", zone " & [Sim zone météo])
-			RETURN IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
-			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité])
+			VAR m = [Sim humidité du combustible (%)]
+			VAR motif = IF(m >= 7.5, "végétation trop humide (" & FORMAT(m, "0.0") & " % d'eau estimée, limite 7,5 %)", "") & IF(m >= 7.5 && u < 20, " et ", "") & IF(u < 20, "vent trop faible (" & FORMAT(u, "0") & " km/h, limite 20 km/h)", "")
+			RETURN IF([Sim hors domaine], "Pas de simulation : " & motif & ". Hors de ces limites, les auteurs de la formule annoncent une forte surestimation (Alexander et Cruz, 2019 et 2020). "
+			    & "Conditions : " & FORMAT([Sim humidité (%)], "0") & " % d'humidité, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). La pluie n'est pas prise en compte.",
+			  IF(ISBLANK(v), "Météo indisponible pour ce jour : choisir le réglage manuel.",
+			    "Départ : " & [Sim lieu de départ] & ". Vent de " & FORMAT(u, "0") & " km/h venant " & SWITCH([Sim direction du vent (°)], 0, "du nord", 45, "du nord-est", 90, "de l'est", 135, "du sud-est", 180, "du sud", 225, "du sud-ouest", 270, "de l'ouest", 315, "du nord-ouest") & ", humidité " & FORMAT([Sim humidité (%)], "0") & " %, " & FORMAT([Sim température (°C)], "0") & " °C (" & source & "). Le feu avance " & SWITCH([Sim cap (°)], 0, "vers le nord", 45, "vers le nord-est", 90, "vers l'est", 135, "vers le sud-est", 180, "vers le sud", 225, "vers le sud-ouest", 270, "vers l'ouest", 315, "vers le nord-ouest") & " à " & FORMAT(v, "0.0") & " km/h : en 6 h, il parcourt " & FORMAT(v * 6, "0") & " km et couvre " & FORMAT([Sim surface en 6 h (ha)], "#,0") & " ha si rien ne l'arrête. " & [Sim première localité] & " Calcul théorique, non validé sur des feux tunisiens. La pluie n'est pas prise en compte."))
 			```
 		displayFolder: 8. Simulateur
 		lineageTag: cd086670-fec7-5f5e-89f7-044627cd7f14
@@ -1349,7 +1476,7 @@ table Mesures
 		lineageTag: fc947dd9-5368-5dab-8b4f-4313ca49a9d4
 
 	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert si l'indice est jugé fiable, ambre si une correction est appliquée ou si l'historique est insuffisant.
-	measure 'Niveau garde-fou' = SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 13) = "indice fiable", 1, 2)
+	measure 'Niveau garde-fou' = SWITCH(TRUE(), COUNTROWS(GardeFou) = 0, 0, LEFT([Garde-fou (verdict)], 22) = "biais non significatif", 1, 2)
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: c49447a3-f335-5b6a-965d-d59a146a6632
@@ -1360,7 +1487,7 @@ table Mesures
 		lineageTag: ee39060b-a031-55d0-b215-3e60df4452b7
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État garde-fou' = SWITCH([Niveau garde-fou], 0, "Non calculé", 1, "Fiable", 2, "Recalibrage")
+	measure 'État garde-fou' = SWITCH([Niveau garde-fou], 0, "Non calculé", 1, "Rien à corriger", 2, "Recalibrage")
 		displayFolder: 9. Code couleur
 		lineageTag: 258cdb72-6eba-5bab-ab99-3ef62b01d818
 
@@ -1380,19 +1507,19 @@ table Mesures
 		displayFolder: 9. Code couleur
 		lineageTag: 704a7e52-b700-52e7-8c73-774eb18e37b0
 
-	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
-	measure 'Niveau intervalle de collecte' = SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 12, 1, [Intervalle max sur 7 jours (h)] <= 24, 2, 3)
+	/// 0 gris, 1 vert, 2 ambre, 3 rouge. Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà.
+	measure 'Niveau intervalle de collecte' = SWITCH(TRUE(), ISBLANK([Intervalle max sur 7 jours (h)]), 0, [Intervalle max sur 7 jours (h)] <= 8, 1, [Intervalle max sur 7 jours (h)] <= 12, 2, 3)
 		formatString: 0
 		displayFolder: 9. Code couleur
 		lineageTag: d8a92c6d-c421-5ada-ba33-c4933b15f159
 
-	/// Vert jusqu'à 12 h entre deux passages, ambre jusqu'à 24 h, rouge au-delà.
+	/// Vert jusqu'à 8 h entre deux passages (6 h annoncées), ambre jusqu'à 12 h, rouge au-delà.
 	measure 'Couleur intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "#5A6B7B", 1, "#2E7D5B", 2, "#9A6700", 3, "#A62B1F")
 		displayFolder: 9. Code couleur
 		lineageTag: 9722a536-1bd4-5287-aad9-2b8ad3773657
 
 	/// Mot affiché à côté de la couleur, pour ne pas dépendre de la seule couleur.
-	measure 'État intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "Inconnu", 1, "Régulier", 2, "Espacé", 3, "Trop long")
+	measure 'État intervalle de collecte' = SWITCH([Niveau intervalle de collecte], 0, "Inconnu", 1, "Comme annoncé", 2, "Espacé", 3, "En retard")
 		displayFolder: 9. Code couleur
 		lineageTag: 82fa5b9b-923b-579b-b8a5-1bcb2be54094
 

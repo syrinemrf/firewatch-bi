@@ -225,7 +225,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Par niveau de confiance et moment de la journée'"
+                  "Value": "'Détections de feu par niveau de confiance et moment de la journée'"
                 }
               }
             },

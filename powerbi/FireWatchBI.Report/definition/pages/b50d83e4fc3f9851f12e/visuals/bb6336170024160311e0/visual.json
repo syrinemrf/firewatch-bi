@@ -23,42 +23,12 @@
                       "Entity": "QualiteDetections"
                     }
                   },
-                  "Property": "type_libelle"
+                  "Property": "motif"
                 }
               },
-              "queryRef": "QualiteDetections.type_libelle",
-              "nativeQueryRef": "type_libelle",
-              "displayName": "Type"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "QualiteDetections"
-                    }
-                  },
-                  "Property": "confiance_niveau"
-                }
-              },
-              "queryRef": "QualiteDetections.confiance_niveau",
-              "nativeQueryRef": "confiance_niveau",
-              "displayName": "Confiance"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "QualiteDetections"
-                    }
-                  },
-                  "Property": "est_dans_pays"
-                }
-              },
-              "queryRef": "QualiteDetections.est_dans_pays",
-              "nativeQueryRef": "est_dans_pays",
-              "displayName": "En Tunisie"
+              "queryRef": "QualiteDetections.motif",
+              "nativeQueryRef": "motif",
+              "displayName": "Décision"
             },
             {
               "field": {
@@ -72,7 +42,8 @@
                 }
               },
               "queryRef": "Mesures.Détections brutes",
-              "nativeQueryRef": "Détections brutes"
+              "nativeQueryRef": "Détections brutes",
+              "displayName": "Détections reçues"
             },
             {
               "field": {
@@ -86,7 +57,8 @@
                 }
               },
               "queryRef": "Mesures.Détections retenues",
-              "nativeQueryRef": "Détections retenues"
+              "nativeQueryRef": "Détections retenues",
+              "displayName": "Détections gardées"
             }
           ]
         }
@@ -149,7 +121,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
+                  "Value": "8D"
                 }
               }
             },
@@ -240,7 +212,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Filtrage des détections brutes'"
+                  "Value": "'Tri des détections brutes depuis 2024'"
                 }
               }
             },
