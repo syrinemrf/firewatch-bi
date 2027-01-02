@@ -142,9 +142,11 @@ Une probabilité est fiable si, parmi les jours où l'indice annonce 40~\%, un f
     \label{fig:fiabilite}
 \end{figure}
 
-\subsubsection*{Un résultat stable d'une année à l'autre}
+\subsubsection*{Un résultat variable d'une année à l'autre}
 
-Pour vérifier que le résultat ne dépend pas de l'année choisie, chaque année a servi de test à son tour, le modèle étant appris sur les deux autres. L'IDF devance la climatologie dans les trois cas (figure~\ref{fig:validation}), avec un gain de Brier de 11,8~\% en 2024, 12,1~\% en 2025 et 15,8~\% en 2026.
+Pour vérifier que le résultat ne dépend pas de l'année choisie, chaque année a servi de test à son tour, le modèle étant appris sur les deux autres. L'IDF devance la climatologie dans les trois cas (figure~\ref{fig:validation}), avec un gain de Brier de 11,8~\% en 2024, 12,1~\% en 2025 et 15,8~\% en 2026. Cette validation utilise la météo observée.
+
+Avec la météo prévue à l'époque, le résultat n'est pas stable. L'erreur à J+1 baisse de 14,6~\% en 2026 et de 7,4~\% en 2025, mais elle augmente de 11,9~\% en 2024 (mars à décembre) : l'indice y fait moins bien que la climatologie et surestime le danger de 10 points, alors que 2024 et 2025 ont servi à l'apprentissage. Une partie de l'écart vient du début de l'historique : les sources industrielles fixes n'étaient pas encore reconnues et comptaient comme des feux récents. Avec le tri fait après coup, la perte est encore d'environ 4~\% ; le reste n'est pas expliqué.
 
 \begin{figure}[H]
     \centering
@@ -237,7 +239,7 @@ Ces résultats ont des limites que nous préférons énoncer clairement.
     \item Les prévisions évaluées sont reconstituées a posteriori avec la météo prévue à l'époque. Ce ne sont pas des prévisions publiées à l'avance. Les prévisions émises en direct et arrivées à échéance ne sont que 90 au 1er janvier 2027, sur 5 jours dont 9 jours-zone avec feu : c'est trop peu pour conclure.
     \item L'activité récente des prévisions reconstituées vient des détections d'archive, qui peuvent différer un peu de celles reçues en temps réel.
     \item À J+1, la météo des heures du soir peut venir d'un calcul publié juste après minuit, donc un peu plus récent que la date d'émission.
-    \item L'historique ne couvre que trois années et six zones. Les intervalles de confiance en tiennent compte, mais une année exceptionnelle pourrait donner d'autres chiffres.
+    \item L'historique ne couvre que trois années et six zones. Les intervalles de confiance en tiennent compte, mais le résultat change d'une année à l'autre : avec la météo prévue, l'indice fait moins bien que la climatologie en 2024.
     \item La cible est une détection satellitaire, pas un départ de feu constaté au sol : un feu sous les nuages ou trop petit n'est pas vu, et un brûlage agricole compte comme un feu.
     \item L'essentiel du pouvoir de l'indice vient du lieu et de la saison. À l'intérieur d'une même zone et d'un même mois, l'AUC tombe à 0,656 : l'indice départage alors les jours grâce à la météo et à l'activité récente, mais plus modestement.
     \item Le garde-fou corrige le niveau de l'indice, pas sa structure. Un changement profond (nouvelle zone, nouveau capteur) demanderait de réapprendre les coefficients.
@@ -389,7 +391,7 @@ Le modèle est appliqué à de vrais départs de feu du nord tunisien, choisis d
     \end{tabularx}
 \end{table}
 
-Pour le départ du 2 juillet 2024 en zone N2 (Béja), la surface reste de 400~ha avec la météo observée, alors qu'un vent fort la porte à 3~100~ha et un vent très fort à 3~300~ha dès le premier jour. Ces surfaces n'ont pas été comparées à des feux réels et les poids du modèle n'étaient pas disponibles pour les recalculer : elles sont expérimentales, et la page qui les présente est masquée dans le rapport publié (chapitre~\ref{chap:bi}).
+Pour le départ du 2 juillet 2024 en zone N2 (Béja), la surface reste de 400~ha avec la météo observée, alors qu'un vent fort la porte à 3~100~ha et un vent très fort à 3~300~ha dès le premier jour. Le calcul a été refait le 2 janvier 2027 avec les poids et les fichiers d'origine : les 136 surfaces sont retrouvées exactement. Le résultat est donc reproductible, mais il n'est pas validé. Dans 14 simulations sur 17, le feu ne grandit pas : seul un vent fort ou très fort le fait avancer, et pas partout ; les départs ne contiennent que les détections de Suomi NPP, et avec les trois satellites la surface de départ change jusqu'à 600~ha ; enfin, aucune surface n'a été comparée à un feu réel. Ces résultats sont expérimentaux, et la page qui les présente est masquée dans le rapport publié (chapitre~\ref{chap:bi}).
 
 \subsection{Explication par les valeurs SHAP}
 

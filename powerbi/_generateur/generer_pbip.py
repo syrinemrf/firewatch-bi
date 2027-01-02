@@ -1693,7 +1693,7 @@ def page_fiabilite():
 
 def page_scenarios():
     # Page conservée mais masquée, sans lien : le modèle U-Net réagit mal à la météo (14 départs-scénarios sur 17 sans croissance)
-    # et ses poids ne sont pas disponibles pour le vérifier. Les valeurs SHAP expliquent ce même modèle : elles suivent la même décision.
+    # et ses surfaces n'ont jamais été comparées à des feux réels (calcul refait à l'identique le 02/01/2027). Les valeurs SHAP expliquent ce même modèle : elles suivent la même décision.
     p = Page("scenarios", "Scénarios de propagation", "Expérimental : sorties d'un modèle U-Net dont la réaction à la météo n'est pas validée")
     p.masquee = True
     p.segment("s_depart", "Simulations.depart", "Départ de feu simulé", 16, 64, 300, 76, unique=True, defaut=DEPART_DEFAUT)
@@ -1844,6 +1844,7 @@ def page_methode():
     bloc(16, 286, 618, 262, "3. Résultats", [
         ("Nature", "prévisions de 2026 reconstituées a posteriori avec la météo prévue à l'époque et le tri des détections du temps réel. Ce ne sont pas des prévisions publiées à l'avance."),
         ("Calibration", "légère sous-estimation, surtout dans la classe « modéré » : 21 % annoncés, 25 % observés à J+1. Le modèle n'a pas été recalibré."),
+        ("Autres années", "en 2025, erreur réduite de 7,4 % à J+1. En 2024, l'indice fait moins bien que la climatologie : erreur augmentée de 11,9 % et danger surestimé de 10 points. Ces deux années ont servi à l'apprentissage."),
         ("Simulateur", "formule publiée, comparée à 30 feux réels choisis par une règle fixée d'avance, tous par vent faible : surface surestimée d'environ 50 fois, direction pas meilleure que le hasard. Il ne répond donc plus sous 20 km/h. Au-dessus, il n'a été comparé à aucun feu tunisien. De juin à octobre 2026, seules 13 journées-zone sur 918 étaient dans ce domaine."),
     ])
     bloc(646, 286, 618, 262, "4. Limites", [

@@ -57,6 +57,25 @@
               {
                 "textRuns": [
                   {
+                    "value": "• Autres années : ",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#2B2B2B",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "en 2025, erreur réduite de 7,4 % à J+1. En 2024, l'indice fait moins bien que la climatologie : erreur augmentée de 11,9 % et danger surestimé de 10 points. Ces deux années ont servi à l'apprentissage.",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#2B2B2B"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
                     "value": "• Simulateur : ",
                     "textStyle": {
                       "fontSize": "10pt",

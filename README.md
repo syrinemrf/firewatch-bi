@@ -44,7 +44,7 @@ Ce qui le distingue : **chaque prévision est archivée, puis confrontée à ce 
 | Jours-zone avec feu couverts en surveillant le tiers le plus dangereux | 74,5 % (climatologie : 71,1 %) |
 | Jours-zone avec feu qu'un seul satellite aurait manqués | 42,8 % |
 
-**Limites à connaître.** Ces prévisions n'ont pas été publiées à l'avance : elles sont recalculées avec la météo prévue à l'époque. Celles émises en direct sont encore trop peu nombreuses pour conclure (90 au 01/01/2027). L'indice sous-estime légèrement, surtout dans la classe « modéré » (21 % annoncés, 25 % observés). Le simulateur de propagation n'est pas validé : comparé à 30 feux réels, il a surestimé la surface d'un facteur médian de 52, et il ne répond plus sous 20 km/h de vent.
+**Limites à connaître.** Toutes les années ne sont pas aussi bonnes : avec la météo prévue à l'époque, l'erreur à J+1 baisse de 7,4 % en 2025, mais elle **augmente de 11,9 % en 2024**, où l'indice surestime le danger de 10 points. Ces prévisions n'ont pas été publiées à l'avance : elles sont recalculées avec la météo prévue à l'époque. Celles émises en direct sont encore trop peu nombreuses pour conclure (90 au 01/01/2027). L'indice sous-estime légèrement, surtout dans la classe « modéré » (21 % annoncés, 25 % observés). Le simulateur de propagation n'est pas validé : comparé à 30 feux réels, il a surestimé la surface d'un facteur médian de 52, et il ne répond plus sous 20 km/h de vent.
 
 Étude reproductible : `recherche/etude_idf.py` (choix de la formule, météo observée), puis `recalculer_previsions.py` et `mesurer_previsions.py` (chiffres ci-dessus), `comparer_simulateur.py` (simulateur). Résultats dans `recherche/*.json` et `data/verification/`.
 Les arguments de chaque choix du projet sont dans [`docs/ARGUMENTAIRE.md`](docs/ARGUMENTAIRE.md).
@@ -68,7 +68,7 @@ Open-Meteo (obs. + J+7)   ──▶  J0_nasa_nrt, J0_meteo ──▶ Apache Kafk
 
 ## Tableaux de bord Power BI
 
-Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, qualité et chaîne de collecte, méthode et limites. La page des scénarios est masquée, car ses résultats n'ont pas pu être recalculés. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
+Neuf pages : accueil (carte des six zones), synthèse décisionnelle, prévision à sept jours, surveillance en temps quasi réel, simulateur de propagation, activité des feux, fiabilité de l'indice, qualité et chaîne de collecte, méthode et limites. La page des scénarios est masquée, car le modèle n'est pas validé : ses résultats ont été recalculés à l'identique, mais 14 simulations sur 17 ne montrent aucune croissance et aucune n'a été comparée à un feu réel. Le segment « seuil d'alerte » traduit le rapport coût / perte du décideur et recalcule le plan de mobilisation.
 
 Ouverture, actualisation et publication : [`docs/PUBLIER_POWER_BI.md`](docs/PUBLIER_POWER_BI.md).
 

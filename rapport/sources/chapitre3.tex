@@ -769,7 +769,7 @@ Le calcul est écrit en DAX et se refait à chaque changement de sélection, san
     \label{fig:dash-fiabilite}
 \end{figure}
 
-\textbf{Scénarios de propagation (page masquée).} Une page compare cinq scénarios météorologiques pour cinq départs de feu réels, à partir du modèle d'apprentissage profond décrit au chapitre~\ref{chap:innovation}. Elle existe dans le projet mais elle est masquée dans le rapport publié : les poids du modèle n'étaient pas disponibles au moment de la contre-vérification, ses résultats n'ont donc pu être ni recalculés ni vérifiés. Ils sont à considérer comme expérimentaux.
+\textbf{Scénarios de propagation (page masquée).} Une page compare cinq scénarios météorologiques pour cinq départs de feu réels, à partir du modèle d'apprentissage profond décrit au chapitre~\ref{chap:innovation}. Elle existe dans le projet mais elle est masquée dans le rapport publié : ses résultats ont été recalculés à l'identique, mais le modèle n'a pas été validé sur des feux réels et 14 simulations sur 17 ne montrent aucune croissance du feu. Ils sont à considérer comme expérimentaux.
 
 \textbf{Qualité des données et chaîne de collecte.} La page de la figure~\ref{fig:dash-qualite} s'adresse à l'administrateur de la chaîne. Elle affiche la dernière mise à jour, le nombre de passages réussis, les lots en échec, le taux de rejet, la part de détections retenues et les contrôles croisés, tous conformes. Le tableau de filtrage détaille ce que deviennent les détections brutes par type, par confiance et selon l'appartenance au pays. En cas d'anomalie, cette page indique où chercher : collecte interrompue, lot en échec ou règle en écart.
 
@@ -785,7 +785,7 @@ Le calcul est écrit en DAX et se refait à chaque changement de sélection, san
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{powerbi/pbi_methode.png}
-    \caption{Page « Méthode et limites » : sources, modèle, résultats et limites.}
+    \caption{Page « Méthode et limites » : sources, modèle, résultats et limites (capture du 1er janvier 2027 ; une ligne sur les années 2024 et 2025 a été ajoutée depuis).}
     \label{fig:dash-methode}
 \end{figure}
 
